@@ -101,7 +101,7 @@
 ### K-015 · Sensörler: INA3221 ve BMP180 (INA226 ve BME280 yerine)
 - **Karar:** Akım ölçümü INA3221 ile, faydalı yük ölçümü BMP180 ile yapılır. Her birinden bir yedek alındı.
 - **Neden INA3221:** Üç kanalı var, yani üç LED yükünün akımı ayrı ayrı ölçülebilir. INA226 yalnızca toplamı görürdü.
-  Her kanalın kendi aşırı akım eşiği olması Faz 9'daki latch-up taklidini de kolaylaştırır.
+  Her kanalın kendi aşırı akım eşiği olması Faz 8'deki latch-up taklidini de kolaylaştırır.
 - **Neden BMP180:** Faydalı yükün görevi periyodik ölçüm üretmek; sıcaklık ve basınç buna yeter. BME280'den çok daha ucuz.
 - **Bedeli:** INA3221 daha kaba ölçer: şönt gerilimi adımı 40 µV, yani 0,1 Ω şöntle yaklaşık 0,4 mA. Gücü kendisi
   hesaplamaz, yazılım akım ile gerilimi çarpar. BMP180 nem ölçmez ve ham değerleri, sensörün içindeki kalibrasyon

@@ -37,6 +37,16 @@ cmake --build --preset simulasyon
 Tek deney için `d1`, `d2` veya `d3`, farklı seed için ikinci parametre verilir (ör. `kupuydu_simulator d2 42`).
 Ölçüm, kod commit edildikten **sonra** alınır. Aksi halde CSV'deki commit kimliğinin sonunda `-dirty` yazar.
 
+## Grafikler
+
+Rapor grafikleri ham veriden, proje kökünden tek komutla üretilir (yalnızca biri için sonuna `G2` gibi kodu yazılır).
+İkinci komut betiklerin kendi testleridir. Gerekenler: `numpy` ve `matplotlib` (`araclar/requirements.txt`).
+
+```bash
+python -m araclar.analiz
+python -m unittest discover -s testler/analiz
+```
+
 ## Faz testleri
 
 | Faz | Faz testi | Geçme ölçütü |

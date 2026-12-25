@@ -13,10 +13,10 @@
 | 4–6 Oca | Faz 5 · Kampanya ve ölçümler | G6, G9, T1, T3 | Evet |
 | 6–8 Oca | Faz 6 · Rapor ve sunum | Rapor, sunum, demo | Evet |
 | (6 Oca) | Faz 7 · Streamlit arayüzü (zaman kalırsa) | Canlı demo paneli | Evet |
-| Boşlukta | Faz 8 · Otomatik test ve kod kalitesi (zaman kalırsa) | CI, clang-tidy | Hayır |
-| Boşlukta | Faz 9 · Ek koruma mekanizmaları (zaman kalırsa) | Yığın, MPU, latch-up | Evet |
-| Boşlukta | Faz 10 · LoRa (zaman kalırsa) | Kablosuz telemetri | Evet + ek malzeme |
-| Boşlukta | Faz 11 · Kanal hatası analizi (zaman kalırsa) | G7 | Evet |
+| Boşlukta | Faz 8 · Ek koruma mekanizmaları (zaman kalırsa) | Yığın, MPU, latch-up | Evet |
+| Boşlukta | Faz 9 · Kanal hatası analizi (zaman kalırsa) | G7 | Evet |
+| Boşlukta | Faz 10 · Otomatik test ve kod kalitesi (zaman kalırsa) | CI, clang-tidy | Hayır |
+| Boşlukta | Faz 11 · LoRa (zaman kalırsa) | Kablosuz telemetri | Evet + ek malzeme |
 | Boşlukta | Faz 12 · QEMU (zaman kalırsa) | Kartsız test | Hayır |
 
 ## Kritik yol
