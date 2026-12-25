@@ -87,7 +87,7 @@ Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
   Çıktı: `olcumler/ham/d1_*.csv`, `d2_*.csv`, `d3_*.csv` (meta veri başlığıyla).
 - [x] **1.8 Analiz betikleri.** `araclar/analiz/` altında CSV'den grafik üreten Python betikleri.
   Çıktı: `olcumler/grafikler/G1.png`, `G2.png`, `G3.png`.
-- [ ] **1.9 Faz testi.** Tüm birim testleri yeşil, D1 başarı ölçütleri sağlandı, G1–G3 üretildi.
+- [x] **1.9 Faz testi.** Tüm birim testleri yeşil, D1 başarı ölçütleri sağlandı, G1–G3 üretildi.
   Ek: D2 sonucuna göre scrubbing aralığı seçildi ve KARARLAR.md'ye yazıldı. Merge + `faz-1-tamam`.
 
 ## Faz 2 — Kartta FreeRTOS ve Watchdog
