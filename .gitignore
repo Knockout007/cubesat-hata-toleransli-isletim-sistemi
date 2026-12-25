@@ -23,3 +23,7 @@ __pycache__/
 # Gizli bilgiler (şifreleme anahtarı repoya girmez)
 *.key
 anahtar_yerel.hpp
+
+# Ajan özel çalışma alanı (GitHub'a yüklenmez)
+.ajan/
+.claude/

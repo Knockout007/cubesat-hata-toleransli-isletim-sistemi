@@ -13,17 +13,16 @@
 | 4–6 Oca | Faz 5 · Kampanya ve ölçümler | G6, G9, T1, T3 | Evet |
 | 6–8 Oca | Faz 6 · Rapor ve sunum | Rapor, sunum, demo | Evet |
 | (6 Oca) | Faz 7 · Streamlit arayüzü (zaman kalırsa) | Canlı demo paneli | Evet |
-| Boşlukta | Faz 8 · Otomatik test ve kod kalitesi (zaman kalırsa) | CI, clang-tidy | Hayır |
-| Boşlukta | Faz 9 · Ek koruma mekanizmaları (zaman kalırsa) | Yığın, MPU, latch-up | Evet |
-| Boşlukta | Faz 10 · LoRa (zaman kalırsa) | Kablosuz telemetri | Evet + ek malzeme |
-| Boşlukta | Faz 11 · Kanal hatası analizi (zaman kalırsa) | G7 | Evet |
+| Boşlukta | Faz 8 · Ek koruma mekanizmaları (zaman kalırsa) | Yığın, MPU, latch-up | Evet |
+| Boşlukta | Faz 9 · Kanal hatası analizi (zaman kalırsa) | G7 | Evet |
+| Boşlukta | Faz 10 · Otomatik test ve kod kalitesi (zaman kalırsa) | CI, clang-tidy | Hayır |
+| Boşlukta | Faz 11 · LoRa (zaman kalırsa) | Kablosuz telemetri | Evet + ek malzeme |
 | Boşlukta | Faz 12 · QEMU (zaman kalırsa) | Kartsız test | Hayır |
 
 ## Kritik yol
 
-1. **Sipariş 25 Aralık'ta verildi (direnc.net).** Mağaza 1–3 iş gününde kargoya veriyor. Kesin teslim tarihi: _henüz
-   bilinmiyor, öğrenilince buraya yazılacak_. Faz 2 kartı beklediği için 26 Aralık'taki başlangıcı kayacak.
-   Faz 1 tamamen PC'de olduğu için kart gelene kadar zaman kaybı yok.
+1. **Sipariş 25 Aralık'ta verildi (direnc.net), tahmini teslim: 28 Aralık 2026.** Faz 2'nin kart isteyen adımları o gün
+   başlayabilir. Karttan önce Faz 1 bitirilir ve kart araçları (2.1) kurulur; ikisi de kart gerektirmez.
 2. Faz 3 en kalabalık faz. Gecikirse "zaman kalırsa" fazlarına hiç girilmez, sonra G8'in ayrıntılarını feda ederiz.
 3. Rapor yazımı Faz 6'ya bırakılmaz: her faz sonunda o fazın "yöntem" paragrafı ve grafikleri `rapor/` altına not edilir.
 

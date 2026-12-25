@@ -12,10 +12,23 @@
         "CMAKE_CXX_COMPILER": "g++",
         "KUPUYDU_TESTLER": "ON"
       }
+    },
+    {
+      "name": "simulasyon",
+      "displayName": "PC - deney simülatörü (hızlı derleme)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/simulasyon",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++",
+        "KUPUYDU_TESTLER": "OFF"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "masaustu-test", "configurePreset": "masaustu-test" }
+    { "name": "masaustu-test", "configurePreset": "masaustu-test" },
+    { "name": "simulasyon", "configurePreset": "simulasyon" }
   ],
   "testPresets": [
     {

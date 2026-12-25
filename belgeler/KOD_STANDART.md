@@ -67,7 +67,6 @@ Her `.hpp` ve `.cpp` dosyası Doxygen uyumlu bir başlıkla başlar. *Neden:* Do
  *
  * @gereksinim G-02
  * @bagimlilik ortak/sonuc.hpp
- * @yazar   Olcaytuğ Kapucu
  */
 ```
 
@@ -102,9 +101,9 @@ C++ ile C#'a en yakın şekilde OOP yapıyoruz, ama gömülü sistemin sınırla
    *Neden:* Kartta gerçek driver, PC'de sahte (mock) driver takılır. Aynı iş mantığı iki yerde de test edilir.
 2. **Bağımlılıkları kurucudan ver** (dependency injection). Sınıf ihtiyaç duyduğu nesneyi kendisi yaratmaz:
    ```cpp
-   GucYonetimi guc(ina226Driver, yukAnahtarlari);   // C#'taki constructor injection ile aynı fikir
+   GucYonetimi guc(ina3221Driver, yukAnahtarlari);   // C#'taki constructor injection ile aynı fikir
    ```
-3. **Kalıtım derinliği en fazla 2.** `ISensor → Bme280Driver` yeterli. Derin hiyerarşi gömülüde takibi zorlaştırır.
+3. **Kalıtım derinliği en fazla 2.** `ISensor → Bmp180Driver` yeterli. Derin hiyerarşi gömülüde takibi zorlaştırır.
 4. **Sanal fonksiyon serbest, ama sıcak döngüde dikkatli ol.** Her sanal çağrı bir dolaylı atlamadır. Saniyede
    binlerce kez çağrılan küçük fonksiyonlarda (ör. TMR okuma) şablon (`template`) tercih edilir.
 5. **Donanım temsil eden sınıflar kopyalanamaz.** Aynı UART'ı iki nesne yönetemez:

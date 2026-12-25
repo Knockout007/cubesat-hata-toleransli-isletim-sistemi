@@ -54,7 +54,7 @@
 ### K-008 · ECC: yazılımsal Hamming SECDED (39,32)
 - **Karar:** Kritik RAM bölgesindeki her 32 bitlik kelime için 7 bit kontrol, periyodik scrubbing.
 - **Neden:** STM32F4'ün RAM'inde donanım ECC yok. SECDED tek hatayı düzeltir, çift hatayı algılar. 32 bitlik kelime işlemcinin
-  doğal kelime boyutu, kodlama hızlı. Scrubbing aralığı D2 deneyinin sonucuna göre seçilecek.
+  doğal kelime boyutu, kodlama hızlı. Scrubbing aralığı D2 deneyinin sonucuna göre seçildi (K-017).
 - **Vazgeçilen:** Reed-Solomon (çoklu hata düzeltir ama karmaşık ve yavaş; bitirme kapsamı için fazla).
 
 ### K-009 · TMR iki seviyede
@@ -101,9 +101,34 @@
 ### K-015 · Sensörler: INA3221 ve BMP180 (INA226 ve BME280 yerine)
 - **Karar:** Akım ölçümü INA3221 ile, faydalı yük ölçümü BMP180 ile yapılır. Her birinden bir yedek alındı.
 - **Neden INA3221:** Üç kanalı var, yani üç LED yükünün akımı ayrı ayrı ölçülebilir. INA226 yalnızca toplamı görürdü.
-  Her kanalın kendi aşırı akım eşiği olması Faz 9'daki latch-up taklidini de kolaylaştırır.
+  Her kanalın kendi aşırı akım eşiği olması Faz 8'deki latch-up taklidini de kolaylaştırır.
 - **Neden BMP180:** Faydalı yükün görevi periyodik ölçüm üretmek; sıcaklık ve basınç buna yeter. BME280'den çok daha ucuz.
 - **Bedeli:** INA3221 daha kaba ölçer: şönt gerilimi adımı 40 µV, yani 0,1 Ω şöntle yaklaşık 0,4 mA. Gücü kendisi
   hesaplamaz, yazılım akım ile gerilimi çarpar. BMP180 nem ölçmez ve ham değerleri, sensörün içindeki kalibrasyon
   katsayılarıyla yazılımda düzeltilir.
 - **Kart gelince doğrulanacak:** Modüldeki şönt direncinin değeri ve INA3221'in I2C adresi.
+
+### K-016 · `TmrDegisken` nasıl oylar ve saklar
+- **Karar:** Kopyalar bütün değer olarak oylanır; üçü de farklıysa `DUZELTILEMEDI` döner. Her kopya kendi 32 bitlik kelimesinde
+  ham bayt olarak durur. Oylamadan önce derleyiciye belleğin değişmiş olabileceği bildirilir (compiler barrier).
+- **Neden bütün değer:** Bit bit oylama daha çok hatayı düzeltir, ama üç kopya da bozukken hiçbirinde olmayan bir değer
+  üretebilir. Kritik bir değişkende "bilmiyorum" demek, yanlış bir değeri doğru gibi vermekten iyidir.
+- **Neden ayrı kelime:** Tek baytlık üç kopya aynı kelimeye sığar ve tek bir çoklu bit hatası (MBU) ikisini birden bozabilir.
+  Bedeli, küçük türlerde değişken başına en fazla 9 bayt RAM.
+- **Neden barrier:** Derleyici radyasyonu bilmez; üç kopyanın hep aynı olduğunu kanıtlayıp oylamayı silebilir. PC'de `-O2`
+  ile denendi: barrier olmadan üç kopya okunmadan sabit değer dönüyor, barrier ile oylama kodda kalıyor.
+- **Vazgeçilen:** Kopyaları `volatile` yapmak (aynı korumayı sağlar, ama `memcpy` ve `memcmp` ile kullanılamaz).
+- **Açık konu:** Sınıf kilitleme yapmaz. Görevler arasında paylaşılan değişkenlerin korunması Faz 2'de kararlaştırılacak.
+
+### K-017 · Scrubbing aralığı: 10 saniye
+- **Karar:** ECC'li bölgenin tamamı 10 saniyede bir taranır. Tarama tek seferde değil, küçük adımlarla yapılır.
+- **Neden (D2, G2):** Kayıp oranı aralıkla neredeyse doğru orantılı artıyor: aralık 10 kat kısalınca kayıp da yaklaşık 10 kat
+  azalıyor. 10 saniye, ölçülen aralıkların en kısası ve en iyi sonucu veren. Hızlandırılmış 10⁻⁵ hata/bit/s oranında 1024 kelimelik
+  bölgede ortalama 22 dakikada bir kelime kaybediliyor; aralık 100 saniye olsaydı bu süre yaklaşık 2 dakikaya inerdi.
+- **Gerçek yörünge için hesap:** Bit başına günde 10⁻⁶ hata (DEGERLENDIRME §3'teki aralığın üst sınırı) varsayılırsa, aynı
+  bölgede bir yılda en az bir kelime kaybetme olasılığı taramasız yaklaşık %10, 10 saniyelik taramayla yaklaşık 3×10⁻⁸ olur.
+  Gerçek oranda çok daha seyrek tarama da yeterdi; 10 saniye, hızlandırılmış kart deneyleri ve pay bırakmak için seçildi.
+- **Vazgeçilen:** 30 saniye ve üzeri (kayıp aynı ölçüde artar). 10 saniyenin altı (D2'de ölçülmedi, işlemci yükü de artar).
+- **Sınırı:** D2 her hatanın tek bit bozduğunu varsayar. Tek parçacık aynı kelimede iki bit bozarsa (MBU) tarama ne kadar sık olursa
+  olsun kelime kurtarılamaz, yalnızca algılanır.
+- **Kartta doğrulanacak:** Taramanın işlemci yükü. Yük fazla çıkarsa aralık uzatılır.

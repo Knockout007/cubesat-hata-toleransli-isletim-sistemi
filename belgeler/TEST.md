@@ -24,12 +24,35 @@ cmake --build --preset masaustu-test
 ctest --preset masaustu-test
 ```
 
+## Masaüstü simülatörü (D1, D2, D3)
+
+Deneyler hızlı derlemeyle, proje kökünden çalıştırılır ve `olcumler/ham/` altına CSV yazar. Tamamı yarım dakikadan kısa sürer.
+
+```bash
+cmake --preset simulasyon
+cmake --build --preset simulasyon
+./build/simulasyon/kupuydu_simulator
+```
+
+Tek deney için `d1`, `d2` veya `d3`, farklı seed için ikinci parametre verilir (ör. `kupuydu_simulator d2 42`).
+Ölçüm, kod commit edildikten **sonra** alınır. Aksi halde CSV'deki commit kimliğinin sonunda `-dirty` yazar.
+
+## Grafikler
+
+Rapor grafikleri ham veriden, proje kökünden tek komutla üretilir (yalnızca biri için sonuna `G2` gibi kodu yazılır).
+İkinci komut betiklerin kendi testleridir. Gerekenler: `numpy` ve `matplotlib` (`araclar/requirements.txt`).
+
+```bash
+python -m araclar.analiz
+python -m unittest discover -s testler/analiz
+```
+
 ## Faz testleri
 
 | Faz | Faz testi | Geçme ölçütü |
 |-----|-----------|--------------|
 | 0 | Birim testleri çalıştır | `100% tests passed` |
-| 1 | Birim testleri + `araclar/analiz` ile G1, G2 | Tüm testler yeşil, D1 başarı ölçütleri sağlandı |
+| 1 | Birim testleri + `araclar/analiz` ile G1, G2, G3 | Tüm testler yeşil, D1 başarı ölçütleri sağlandı |
 | 2 | `testler/entegrasyon/faz2_watchdog.py` | D5: tüm denemelerde kurtarma |
 | 3 | `testler/entegrasyon/faz3_alt_sistemler.py` | D4 maskeleme %100, D8 mod geçişleri doğru |
 | 4 | `testler/entegrasyon/faz4_guvenlik.py` | T2: tüm saldırılar reddedildi |

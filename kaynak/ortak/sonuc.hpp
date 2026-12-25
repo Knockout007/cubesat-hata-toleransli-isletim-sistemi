@@ -10,7 +10,6 @@
  *
  * @gereksinim G-02, G-03
  * @bagimlilik yok (yalnızca standart kütüphane)
- * @yazar   Olcaytuğ Kapucu
  */
 #pragma once
 
@@ -36,7 +35,8 @@ enum class Sonuc : uint8_t
 // Dönüş: BASARILI veya DUZELTILDI ise true, diğer tüm durumlarda false.
 [[nodiscard]] constexpr bool kullanilabilirMi(Sonuc sonuc) noexcept
 {
-    // switch + default: bit hatası enum'u tanımsız bir değere çevirse bile güvenli tarafta kalırız (KOD_STANDART §7).
+    // switch + default: bit hatası enum'u tanımsız bir değere çevirse bile güvenli tarafta kalırız
+    // (KOD_STANDART §7).
     switch (sonuc)
     {
     case Sonuc::BASARILI:
