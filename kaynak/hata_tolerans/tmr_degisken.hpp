@@ -12,10 +12,11 @@
  *          Hataların birikmemesi için seyrek okunan değişkenlerde onar() düzenli çağrılmalıdır.
  *
  * @gereksinim G-02
- * @bagimlilik ortak/sonuc.hpp
+ * @bagimlilik ortak/sonuc.hpp, hata_tolerans/cogunluk.hpp
  */
 #pragma once
 
+#include "hata_tolerans/cogunluk.hpp"
 #include "ortak/sonuc.hpp"
 
 #include <array>
@@ -52,7 +53,7 @@ template <typename T> class TmrDegisken
     //        DUZELTILEMEDI (üçü de farklı; cikti değiştirilmez).
     [[nodiscard]] Sonuc oku(T& cikti) noexcept
     {
-        const Oylama oylama = kopyalariOyla();
+        const Cogunluk oylama = kopyalariOyla();
         azinligiOnar(oylama);
         degeriAktar(oylama, cikti);
         return oylama.sonuc;
@@ -62,7 +63,7 @@ template <typename T> class TmrDegisken
     // geçerlidir. const nesnelerde ve D3 deneyinde onarımın etkisini ayırmak için kullanılır.
     [[nodiscard]] Sonuc oyla(T& cikti) const noexcept
     {
-        const Oylama oylama = kopyalariOyla();
+        const Cogunluk oylama = kopyalariOyla();
         degeriAktar(oylama, cikti);
         return oylama.sonuc;
     }
@@ -70,7 +71,7 @@ template <typename T> class TmrDegisken
     // Değeri okumadan yalnızca azınlık kopyayı onarır. Dönüş kodları oku() ile aynıdır.
     [[nodiscard]] Sonuc onar() noexcept
     {
-        const Oylama oylama = kopyalariOyla();
+        const Cogunluk oylama = kopyalariOyla();
         azinligiOnar(oylama);
         return oylama.sonuc;
     }
@@ -87,36 +88,11 @@ template <typename T> class TmrDegisken
         std::array<uint8_t, sizeof(T)> baytlar;
     };
 
-    struct Oylama
-    {
-        Sonuc sonuc;
-        uint32_t kazanan; // Çoğunluk değerini taşıyan kopya. DUZELTILEMEDI ise anlamsızdır.
-        uint32_t azinlik; // Farklı olan kopya. Yalnızca DUZELTILDI ise anlamlıdır.
-    };
-
-    [[nodiscard]] Oylama kopyalariOyla() const noexcept
+    [[nodiscard]] Cogunluk kopyalariOyla() const noexcept
     {
         bellekDegismisSay();
 
-        const bool sifirBirAyni = ayniMi(0U, 1U);
-        const bool sifirIkiAyni = ayniMi(0U, 2U);
-        if (sifirBirAyni && sifirIkiAyni)
-        {
-            return {Sonuc::BASARILI, 0U, 0U};
-        }
-        if (sifirBirAyni)
-        {
-            return {Sonuc::DUZELTILDI, 0U, 2U};
-        }
-        if (sifirIkiAyni)
-        {
-            return {Sonuc::DUZELTILDI, 0U, 1U};
-        }
-        if (ayniMi(1U, 2U))
-        {
-            return {Sonuc::DUZELTILDI, 1U, 0U};
-        }
-        return {Sonuc::DUZELTILEMEDI, 0U, 0U};
+        return cogunlukBul([this](uint32_t a, uint32_t b) { return ayniMi(a, b); });
     }
 
     [[nodiscard]] bool ayniMi(uint32_t a, uint32_t b) const noexcept
@@ -124,7 +100,7 @@ template <typename T> class TmrDegisken
         return std::memcmp(m_kopyalar[a].baytlar.data(), m_kopyalar[b].baytlar.data(), sizeof(T)) == 0;
     }
 
-    void azinligiOnar(const Oylama& oylama) noexcept
+    void azinligiOnar(const Cogunluk& oylama) noexcept
     {
         if (oylama.sonuc == Sonuc::DUZELTILDI)
         {
@@ -133,7 +109,7 @@ template <typename T> class TmrDegisken
         }
     }
 
-    void degeriAktar(const Oylama& oylama, T& cikti) const noexcept
+    void degeriAktar(const Cogunluk& oylama, T& cikti) const noexcept
     {
         if (kullanilabilirMi(oylama.sonuc))
         {
