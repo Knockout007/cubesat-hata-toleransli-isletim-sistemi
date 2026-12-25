@@ -19,6 +19,7 @@ add_executable(birim_testler
     test_dogrula_ucus.cpp
     test_sabit_buffer.cpp
     test_sonuc.cpp
+    test_tmr_degisken.cpp
 )
 target_link_libraries(birim_testler PRIVATE kupuydu_cekirdek GTest::gtest_main)
 # GoogleTest exception kullanır; test programında exception'ı açıyoruz (uçuş kodunda kapalı kalır).

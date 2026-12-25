@@ -107,3 +107,15 @@
   hesaplamaz, yazılım akım ile gerilimi çarpar. BMP180 nem ölçmez ve ham değerleri, sensörün içindeki kalibrasyon
   katsayılarıyla yazılımda düzeltilir.
 - **Kart gelince doğrulanacak:** Modüldeki şönt direncinin değeri ve INA3221'in I2C adresi.
+
+### K-016 · `TmrDegisken` nasıl oylar ve saklar
+- **Karar:** Kopyalar bütün değer olarak oylanır; üçü de farklıysa `DUZELTILEMEDI` döner. Her kopya kendi 32 bitlik kelimesinde
+  ham bayt olarak durur. Oylamadan önce derleyiciye belleğin değişmiş olabileceği bildirilir (compiler barrier).
+- **Neden bütün değer:** Bit bit oylama daha çok hatayı düzeltir, ama üç kopya da bozukken hiçbirinde olmayan bir değer
+  üretebilir. Kritik bir değişkende "bilmiyorum" demek, yanlış bir değeri doğru gibi vermekten iyidir.
+- **Neden ayrı kelime:** Tek baytlık üç kopya aynı kelimeye sığar ve tek bir çoklu bit hatası (MBU) ikisini birden bozabilir.
+  Bedeli, küçük türlerde değişken başına en fazla 9 bayt RAM.
+- **Neden barrier:** Derleyici radyasyonu bilmez; üç kopyanın hep aynı olduğunu kanıtlayıp oylamayı silebilir. PC'de `-O2`
+  ile denendi: barrier olmadan üç kopya okunmadan sabit değer dönüyor, barrier ile oylama kodda kalıyor.
+- **Vazgeçilen:** Kopyaları `volatile` yapmak (aynı korumayı sağlar, ama `memcpy` ve `memcmp` ile kullanılamaz).
+- **Açık konu:** Sınıf kilitleme yapmaz. Görevler arasında paylaşılan değişkenlerin korunması Faz 2'de kararlaştırılacak.
