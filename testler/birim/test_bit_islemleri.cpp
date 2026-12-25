@@ -10,6 +10,7 @@ using kupuydu::bitCevir;
 using kupuydu::bitGenisligi;
 using kupuydu::bitOku;
 using kupuydu::bitSayisi;
+using kupuydu::parite;
 
 // Her tür genişliği ayrı sınanır: uint8_t işlemde int'e, uint64_t ise 32 bitlik maskeye sığmama riski taşır.
 template <typename T> class BitIslemleri : public ::testing::Test
@@ -53,4 +54,18 @@ TYPED_TEST(BitIslemleri, BitSayisiUcDegerlerdeDogrudur)
 {
     EXPECT_EQ(bitSayisi(TypeParam{0}), 0U);
     EXPECT_EQ(bitSayisi(static_cast<TypeParam>(~TypeParam{0})), bitGenisligi<TypeParam>());
+}
+
+// Hızlı yöntem, bitleri tek tek sayan yalın yöntemle aynı sonucu vermeli.
+TEST(Parite, BitSayisininTekligineEsittir)
+{
+    EXPECT_EQ(parite(0U), 0U);
+    EXPECT_EQ(parite(0xFFFFFFFFU), 0U);
+
+    uint32_t deger = 1U;
+    for (uint32_t i = 0U; i < 1000U; ++i)
+    {
+        ASSERT_EQ(parite(deger), bitSayisi(deger) % 2U) << "deger: " << deger;
+        deger = deger * 1664525U + 1013904223U;
+    }
 }

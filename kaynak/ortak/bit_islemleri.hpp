@@ -55,4 +55,16 @@ template <typename T> [[nodiscard]] constexpr uint32_t bitSayisi(T deger) noexce
     return sayi;
 }
 
+// 1 bitlerinin sayısı tekse 1, çiftse 0 döner. bitSayisi()'ndan hızlıdır: her adımda kelimeyi ikiye katlar,
+// 32 bit için beş işlem yeter. ECC her bellek erişiminde birkaç kez parite hesapladığı için fark önemlidir.
+[[nodiscard]] constexpr uint32_t parite(uint32_t deger) noexcept
+{
+    deger ^= deger >> 16U;
+    deger ^= deger >> 8U;
+    deger ^= deger >> 4U;
+    deger ^= deger >> 2U;
+    deger ^= deger >> 1U;
+    return deger & 1U;
+}
+
 } // namespace kupuydu

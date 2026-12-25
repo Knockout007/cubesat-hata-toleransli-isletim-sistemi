@@ -77,7 +77,7 @@ Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
   Çıktı: tek kopya bozulunca doğru değer okunuyor, üçü farklıysa `DUZELTILEMEDI` dönüyor (testlerle).
 - [x] **1.3 `Oylayici`.** Üç bağımsız sonucu karşılaştırıp çoğunluğu seçen sınıf (Faz 3'te görev TMR'ı kullanacak).
   Çıktı: 2'ye 1, 3'e 0 ve üçü farklı durumlarının testleri.
-- [ ] **1.4 `HammingSecded` (39,32).** 32 bit veriyi 7 kontrol bitiyle kodlayan ve çözen sınıf.
+- [x] **1.4 `HammingSecded` (39,32).** 32 bit veriyi 7 kontrol bitiyle kodlayan ve çözen sınıf.
   Çıktı: 39 tek bit hatasının tamamı düzeltiliyor, 741 çift bit hatasının tamamı algılanıyor (testlerle).
 - [ ] **1.5 `Crc16`.** Paket bütünlüğü için CRC-16/CCITT.
   Çıktı: bilinen test vektörüyle (`"123456789"` → `0x29B1`) doğrulandı.

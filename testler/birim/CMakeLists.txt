@@ -17,6 +17,7 @@ add_executable(birim_testler
     test_bit_islemleri.cpp
     test_dogrula.cpp
     test_dogrula_ucus.cpp
+    test_hamming_secded.cpp
     test_oylayici.cpp
     test_sabit_buffer.cpp
     test_sonuc.cpp
