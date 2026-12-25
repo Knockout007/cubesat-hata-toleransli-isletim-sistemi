@@ -17,10 +17,12 @@ option(KUPUYDU_TESTLER "PC birim testlerini derle" ON)
 add_library(kupuydu_ayarlar INTERFACE)
 target_compile_options(kupuydu_ayarlar INTERFACE -Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti)
 
-# Donanımdan bağımsız çekirdek. Faz 1'de .cpp dosyaları eklenince STATIC kütüphaneye dönüşecek.
-add_library(kupuydu_cekirdek INTERFACE)
-target_include_directories(kupuydu_cekirdek INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
-target_link_libraries(kupuydu_cekirdek INTERFACE kupuydu_ayarlar)
+# Donanımdan bağımsız çekirdek. Yeni .cpp dosyası ekleyince bu listeye yaz.
+add_library(kupuydu_cekirdek STATIC
+    kaynak/ortak/dogrula.cpp
+)
+target_include_directories(kupuydu_cekirdek PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
+target_link_libraries(kupuydu_cekirdek PUBLIC kupuydu_ayarlar)
 
 if(KUPUYDU_TESTLER)
     enable_testing()

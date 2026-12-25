@@ -10,7 +10,6 @@
  *
  * @gereksinim G-02, G-03
  * @bagimlilik yok (yalnızca standart kütüphane)
- * @yazar   Olcaytuğ Kapucu
  */
 #pragma once
 

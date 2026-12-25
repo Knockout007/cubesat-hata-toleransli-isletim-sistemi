@@ -71,7 +71,7 @@ Branch: doğrudan `main` (ilk commit) · Tarih: 20–21 Ara
 
 Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
 
-- [ ] **1.1 Ortak tipler.** `Sonuc` türüne ek olarak `KUPUYDU_DOGRULA` makrosu ve sabit boyutlu yardımcılar.
+- [x] **1.1 Ortak tipler.** `Sonuc` türüne ek olarak `KUPUYDU_DOGRULA` makrosu ve sabit boyutlu yardımcılar.
   Çıktı: `kaynak/ortak/` + testleri.
 - [ ] **1.2 `TmrDegisken<T>`.** Değeri üç kopyada tutan şablon sınıf: `yaz()`, `oku()` (oylama + azınlık onarımı), `onar()`.
   Çıktı: tek kopya bozulunca doğru değer okunuyor, üçü farklıysa `DUZELTILEMEDI` dönüyor (testlerle).

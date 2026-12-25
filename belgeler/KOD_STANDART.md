@@ -67,7 +67,6 @@ Her `.hpp` ve `.cpp` dosyası Doxygen uyumlu bir başlıkla başlar. *Neden:* Do
  *
  * @gereksinim G-02
  * @bagimlilik ortak/sonuc.hpp
- * @yazar   Olcaytuğ Kapucu
  */
 ```
 

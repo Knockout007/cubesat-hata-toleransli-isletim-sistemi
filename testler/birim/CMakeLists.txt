@@ -14,6 +14,10 @@ FetchContent_MakeAvailable(googletest)
 
 # Yeni test dosyası ekleyince bu listeye yaz.
 add_executable(birim_testler
+    test_bit_islemleri.cpp
+    test_dogrula.cpp
+    test_dogrula_ucus.cpp
+    test_sabit_buffer.cpp
     test_sonuc.cpp
 )
 target_link_libraries(birim_testler PRIVATE kupuydu_cekirdek GTest::gtest_main)
