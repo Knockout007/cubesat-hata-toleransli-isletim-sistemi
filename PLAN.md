@@ -60,9 +60,9 @@ Branch: doğrudan `main` (ilk commit) · Tarih: 20–21 Ara
   Çıktı: `gcc`, `cmake`, `ninja`, `python` komutları sürüm yazıyor. (`belgeler/KURULUM.md`)
 - [ ] **0.2 Malzemeleri sipariş et.** Kart, INA3221, BMP180, breadboard, kablo, LED, direnç, lojik analizör.
   Çıktı: sipariş verildi, tahmini teslim tarihi TAKVIM.md'ye not edildi. (`belgeler/MALZEME_LISTESI.md`)
-- [ ] **0.3 Repoyu oluştur.** GitHub'da boş repo, iskeleti yerleştir, ilk commit + push.
+- [x] **0.3 Repoyu oluştur.** GitHub'da boş repo, iskeleti yerleştir, ilk commit + push.
   Çıktı: GitHub'da `main` branch'i ve tüm belgeler görünüyor.
-- [ ] **0.4 VS Code'u hazırla.** Önerilen eklentileri yükle, CMake ön ayarı olarak `masaustu-test` seç.
+- [x] **0.4 VS Code'u hazırla.** Önerilen eklentileri yükle, CMake ön ayarı olarak `masaustu-test` seç.
   Çıktı: `sonuc.hpp` açıldığında IntelliSense hata göstermiyor.
 - [x] **0.5 Faz testi.** `cmake --preset masaustu-test`, `cmake --build ...`, `ctest ...`
   Geçme ölçütü: `100% tests passed` (4 test). Etiket: `faz-0-tamam`.

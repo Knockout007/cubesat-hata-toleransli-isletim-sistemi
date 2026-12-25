@@ -3,6 +3,8 @@
 Alçak Dünya yörüngesindeki (LEO) bir Küp Uydu için radyasyon kaynaklı hatalara dayanıklı, FreeRTOS tabanlı
 uçuş yazılımı. Bitirme projesi.
 
+**Yazar:** Olcaytuğ Kapucu
+
 **Öne çıkanlar:** yazılımsal TMR (veri ve görev seviyesi), Hamming SECDED ECC + scrubbing, iki seviyeli watchdog,
 AES-128-GCM ile şifreli telemetri, hata enjeksiyonu ve yörünge senaryosu ile ölçülmüş sonuçlar.
 

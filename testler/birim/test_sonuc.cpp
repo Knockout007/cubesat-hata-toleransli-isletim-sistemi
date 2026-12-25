@@ -5,7 +5,7 @@
  * @details Faz 0'ın amacı derleme ve test zincirinin çalıştığını göstermektir; bu dosya
  *          aynı zamanda test yazım kalıbına (Hazırla → Çalıştır → Doğrula) örnektir.
  *
- * @yazar   Yaren
+ * @yazar   Olcaytuğ Kapucu
  */
 #include "ortak/sonuc.hpp"
 

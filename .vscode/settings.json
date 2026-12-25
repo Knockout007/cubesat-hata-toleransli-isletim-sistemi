@@ -4,6 +4,7 @@
   "editor.formatOnSave": true,
   "editor.rulers": [110],
   "C_Cpp.formatting": "clangFormat",
+  "stm32cube-ide-clangd.enable": false,
   "cmake.useCMakePresets": "always",
   "cmake.configureOnOpen": true,
   "files.associations": { "*.hpp": "cpp" }
