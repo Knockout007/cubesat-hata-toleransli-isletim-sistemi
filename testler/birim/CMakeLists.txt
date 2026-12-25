@@ -14,6 +14,7 @@ FetchContent_MakeAvailable(googletest)
 
 # Yeni test dosyası ekleyince bu listeye yaz.
 add_executable(birim_testler
+    test_bellek_tarayici.cpp
     test_bit_islemleri.cpp
     test_crc16.cpp
     test_dogrula.cpp

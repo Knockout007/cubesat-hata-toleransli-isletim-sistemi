@@ -81,7 +81,7 @@ Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
   Çıktı: 39 tek bit hatasının tamamı düzeltiliyor, 741 çift bit hatasının tamamı algılanıyor (testlerle).
 - [x] **1.5 `Crc16`.** Paket bütünlüğü için CRC-16/CCITT.
   Çıktı: bilinen test vektörüyle (`"123456789"` → `0x29B1`) doğrulandı.
-- [ ] **1.6 `BellekTarayici`.** ECC'li bir bellek bölgesini parça parça tarayıp tek bit hatalarını geri yazan sınıf.
+- [x] **1.6 `BellekTarayici`.** ECC'li bir bellek bölgesini parça parça tarayıp tek bit hatalarını geri yazan sınıf.
   Çıktı: bozulan kelimeler tarama sonrası düzelmiş, düzeltme/hata sayaçları doğru.
 - [ ] **1.7 Masaüstü simülatörü.** `kaynak/platform/masaustu/` altında D1, D2, D3 deneylerini çalıştıran program; CSV üretir.
   Çıktı: `olcumler/ham/d1_*.csv`, `d2_*.csv`, `d3_*.csv` (meta veri başlığıyla).

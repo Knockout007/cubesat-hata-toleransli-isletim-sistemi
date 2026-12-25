@@ -19,6 +19,7 @@ target_compile_options(kupuydu_ayarlar INTERFACE -Wall -Wextra -Wpedantic -Werro
 
 # Donanımdan bağımsız çekirdek. Yeni .cpp dosyası ekleyince bu listeye yaz.
 add_library(kupuydu_cekirdek STATIC
+    kaynak/hata_tolerans/bellek_tarayici.cpp
     kaynak/hata_tolerans/hamming_secded.cpp
     kaynak/ortak/crc16.cpp
     kaynak/ortak/dogrula.cpp
