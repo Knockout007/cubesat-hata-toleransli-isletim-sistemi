@@ -1,0 +1,44 @@
+# Test
+
+> Her fazın sonunda "çalışıyor" demeden önce bu belgedeki faz testini çalıştırırız.
+> Test edilmemiş kod `main`'e girmez.
+
+## Test katmanları
+
+| Katman | Nerede | Araç | Ne test eder |
+|--------|--------|------|--------------|
+| Birim | PC | GoogleTest + CTest | Tek sınıfın doğruluğu (TMR, ECC, CRC, paket) |
+| Simülasyon | PC | C++ simülatör + Python grafik | İstatistiksel davranış (D1, D2, D3) |
+| Entegrasyon (HIL) | Kart + PC | Python (`pyserial`, `cryptography`) | Gerçek zamanlama, watchdog, güç, telemetri |
+
+**HIL** (Hardware-in-the-loop): kart gerçek kodu çalıştırır, PC hem yer istasyonu hem test hakemi olur.
+
+## Birim testleri çalıştırma
+
+VS Code'da: alt çubukta CMake ön ayarı olarak `masaustu-test` seç → **Build** → **Test**.
+Komut satırından (proje kökünde):
+
+```bash
+cmake --preset masaustu-test
+cmake --build --preset masaustu-test
+ctest --preset masaustu-test
+```
+
+## Faz testleri
+
+| Faz | Faz testi | Geçme ölçütü |
+|-----|-----------|--------------|
+| 0 | Birim testleri çalıştır | `100% tests passed` |
+| 1 | Birim testleri + `araclar/analiz` ile G1, G2 | Tüm testler yeşil, D1 başarı ölçütleri sağlandı |
+| 2 | `testler/entegrasyon/faz2_watchdog.py` | D5: tüm denemelerde kurtarma |
+| 3 | `testler/entegrasyon/faz3_alt_sistemler.py` | D4 maskeleme %100, D8 mod geçişleri doğru |
+| 4 | `testler/entegrasyon/faz4_guvenlik.py` | T2: tüm saldırılar reddedildi |
+| 5 | `araclar/hata_enjeksiyonu/kampanya.py` | DEGERLENDIRME §6'daki tüm grafikler üretildi |
+
+Entegrasyon betikleri ilgili fazda yazılacak.
+
+## Test yazma kuralları
+
+- Her test **tek bir davranışı** kontrol eder ve adı bu davranışı anlatır.
+- Düzen: **Hazırla → Çalıştır → Doğrula** (C#'taki Arrange-Act-Assert ile aynı).
+- Rastgelelik kullanan testler sabit seed kullanır. *Neden:* Başarısız test tekrar çalıştırılınca yine başarısız olmalı.

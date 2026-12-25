@@ -1,0 +1,25 @@
+# Derleme çıktıları
+build/
+out/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+
+# Editör / işletim sistemi
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Gizli bilgiler (şifreleme anahtarı repoya girmez)
+*.key
+anahtar_yerel.hpp

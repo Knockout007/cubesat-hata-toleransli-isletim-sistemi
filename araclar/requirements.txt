@@ -1,0 +1,8 @@
+# Python araçlarının bağımlılıkları: python -m pip install -r araclar/requirements.txt
+pyserial
+cryptography
+numpy
+matplotlib
+pandas
+# Faz 7 arayüzü (zaman kalırsa)
+streamlit

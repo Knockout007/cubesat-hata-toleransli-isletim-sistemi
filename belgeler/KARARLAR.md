@@ -1,0 +1,109 @@
+# Kararlar
+
+> Her önemli teknik kararın kaydı. Biçim: **karar → neden → vazgeçilen seçenekler → sonuç**.
+> Bir karar değişirse eskisi silinmez, "Geçersiz, bkz. K-0xx" diye işaretlenir. *Neden:* Raporda
+> "neden böyle yaptınız?" sorusunun cevabı burada hazır olur.
+
+---
+
+### K-001 · Dil: C++17, gömülü alt küme
+- **Karar:** C++17; exceptions, RTTI ve başlangıç sonrası dinamik bellek kapalı.
+- **Neden:** OOP isteniyor ve C# bilgisine en yakın dil bu. Sınıf, arayüz, `namespace`, `enum class`, şablon var.
+  Yasaklanan özellikler gömülüde öngörülemezlik yaratır (bkz. KOD_STANDART §1).
+- **Vazgeçilen:** Saf C (OOP elle taklit edilmek zorunda kalır), Rust (öğrenme süresi teslim tarihine sığmaz).
+
+### K-002 · Ana kart: NUCLEO-F446RE (yedek: NUCLEO-F411RE)
+- **Karar:** STM32F446RE (Cortex-M4F, 180 MHz, 512 KB Flash, 128 KB RAM). Stokta yoksa F411RE (100 MHz, 512 KB / 128 KB).
+- **Neden:** Kartın üzerinde ST-LINK hata ayıklayıcı ve USB sanal seri port var: ek programlayıcı gerekmez.
+  128 KB RAM, FreeRTOS + mbedTLS + ölçüm buffer'ları için rahat. İki kart da aynı STM32F4 ailesinde, kod neredeyse aynı.
+  Ayrıca tek sipariş kanalında (direnc.net) bulunuyor.
+- **Vazgeçilen:** NUCLEO-L476RG (Flash'ta donanım ECC'si olması artıydı ama aynı mağazada yok; ECC'yi zaten yazılımla yapıyoruz).
+  Black Pill F411 (ucuz ama ayrı ST-LINK gerekir, kablolama artar).
+
+### K-003 · Derleme: CMake + Ninja, iki derleyici
+- **Karar:** Kart için `arm-none-eabi-gcc` (STM32CubeCLT içinde gelir), PC testleri için MinGW-w64 `gcc` (MSYS2).
+- **Neden:** Aynı iş mantığını iki yerde derliyoruz. PC'de test saniyeler sürer, karta yükleyip beklemek dakikalar.
+  CMake, VS Code ile doğrudan çalışır ve STM32CubeMX artık CMake projesi üretebiliyor.
+- **Vazgeçilen:** STM32CubeIDE (Eclipse tabanlı, VS Code isteğiyle çelişir; ama hata ayıklamada takılırsak yedek).
+
+### K-004 · Test stratejisi: üç katman
+- **Karar:** (1) PC'de GoogleTest birim testleri, (2) PC'de Monte Carlo simülasyonları, (3) kart + Python entegrasyon testleri.
+- **Neden:** Hata tolerans algoritmalarının doğruluğu (ECC, TMR) donanımsız kanıtlanabilir ve milyonlarca deneme
+  ancak PC'de hızlı olur. Watchdog, zamanlama ve güç ise ancak kartta ölçülür.
+
+### K-005 · Hata enjeksiyonu: kart üzerinde yazılımla (SWIFI), QEMU zaman kalırsa
+- **Karar:** Kartta çalışan bir `HataEnjektoru` görevi, yer istasyonundan gelen komutla bit çevirir veya görev kilitler.
+- **Neden:** QEMU, Nucleo kartlarımızın işlemcisini birebir taklit etmiyor ve ayrı bir port gerektiriyor. 19 günde
+  bu ek yük karşılanmaz. Çekirdek algoritmalar zaten PC'de test ediliyor. Kart üstü enjeksiyon gerçek zamanlamayı da gösterir.
+- **Vazgeçilen:** GDB ile enjeksiyon (sisteme dokunmaz ama çok yavaş: binlerce deneme için uygun değil).
+
+### K-006 · Şifreleme: AES-128-GCM (mbedTLS)
+- **Karar:** Telemetri AES-128-GCM ile şifrelenir. Nonce = 4 bayt cihaz kimliği + 8 bayt artan sayaç. 16 baytlık doğrulama etiketi.
+- **Neden:** GCM tek adımda hem gizlilik hem bütünlük/kimlik doğrulama sağlar ("bu paket bizden mi, değişti mi?").
+  Sayaç tabanlı nonce aynı nonce'un iki kez kullanılmasını önler (GCM'de bu ölümcül bir hatadır) ve replay korumasını da verir.
+  mbedTLS yalnızca AES+GCM ile derlenince küçük kalır. Python tarafında `cryptography` kütüphanesi doğrudan çözer.
+- **Vazgeçilen:** AES-CBC + HMAC (iki ayrı işlem, hata yapma ihtimali yüksek), ChaCha20-Poly1305 (iyi bir seçenek, ama AES
+  uydu standartlarında, ör. CCSDS SDLS, daha yaygın ve raporda gerekçelendirmesi daha kolay).
+- **Not:** Anahtar şimdilik derleme zamanında gömülü. Gerçek uyduda anahtar yönetimi ayrı bir konu, raporda sınırlama olarak yazılır.
+
+### K-007 · Haberleşme: önce USB sanal seri port, LoRa zaman kalırsa
+- **Karar:** Yer istasyonu = PC. Bağlantı Nucleo'nun ST-LINK sanal COM portu üzerinden UART.
+- **Neden:** Ek donanım ve driver gerektirmez. Paket formatı, şifreleme ve hata davranışı kanal bağımsız tasarlanır;
+  LoRa eklenince yalnızca alt katman değişir (`IUart` yerine `ILoraRadyo`).
+
+### K-008 · ECC: yazılımsal Hamming SECDED (39,32)
+- **Karar:** Kritik RAM bölgesindeki her 32 bitlik kelime için 7 bit kontrol, periyodik scrubbing.
+- **Neden:** STM32F4'ün RAM'inde donanım ECC yok. SECDED tek hatayı düzeltir, çift hatayı algılar. 32 bitlik kelime işlemcinin
+  doğal kelime boyutu, kodlama hızlı. Scrubbing aralığı D2 deneyinin sonucuna göre seçilecek.
+- **Vazgeçilen:** Reed-Solomon (çoklu hata düzeltir ama karmaşık ve yavaş; bitirme kapsamı için fazla).
+
+### K-009 · TMR iki seviyede
+- **Karar:** (1) **Veri TMR:** `TmrDegisken<T>` kritik değişkenleri üç kopyada tutar. (2) **Görev TMR:** güç modu kararı üç
+  ayrı FreeRTOS görevinde hesaplanır ve oylanır.
+- **Neden:** Proje tanımı "kritik görevlerin yedekli çalıştırılması" diyor. Tek işlemcide gerçek uzamsal yedeklilik yok,
+  bu yüzden görev TMR'ı "zamansal + mantıksal" yedekliliktir. Bu fark raporda açıkça yazılır.
+
+### K-010 · Bellek: tamamen statik
+- **Karar:** `configSUPPORT_DYNAMIC_ALLOCATION = 0`. Tüm görevler, kuyruklar ve buffer'lar derleme zamanında ayrılır.
+- **Neden:** Bellek parçalanması olmaz, RAM kullanımı derleme sonunda kesin bilinir (D6'da raporlanır).
+
+### K-011 · İsimlendirme: Türkçe, ASCII
+- **Karar:** Klasör, dosya, sınıf ve değişken isimleri Türkçe; Türkçe karakterler ASCII karşılıklarıyla. Yerleşik terimler İngilizce.
+- **Neden:** Kullanıcı tercihi. ASCII, araç zincirinde (linker, debugger) sorun çıkmasını önler.
+
+### K-012 · Git: main + faz branch'leri
+- **Karar:** `main` korunur. Her faz `faz-N-isim` branch'inde. Faz testi geçince merge + `faz-N-tamam` etiketi.
+- **Neden:** `main`'de her zaman çalışan bir sürüm olur (demo günü kurtarıcıdır). Faz etiketleri raporda "hangi sonuç hangi
+  koddan çıktı" sorusunu cevaplar.
+
+### K-013 · Sipariş: tek kanal (direnc.net)
+- **Karar:** Malzemelerin tamamı mümkünse tek bir yerli mağazadan. Kritik parça yoksa ve muadili işi zorlaştırıyorsa ikinci mağaza.
+- **Neden:** Kargo süresi ve maliyeti tek kalemde kalır. Yurt dışı sipariş teslim tarihine yetişmez.
+
+### K-014 · Yer istasyonu: çekirdek + görünüm ayrımı, arayüz Streamlit
+- **Karar:** Python yer istasyonu iki katman: `cekirdek/` (seri port, çerçeve çözme, paket ayrıştırma, şifre çözme) ve
+  `gorunum/` (Streamlit arayüzü). Çekirdek arayüzü hiç bilmez. Arayüz Faz 7'de, zaman kalırsa yapılır.
+- **Neden ayrım:** Veri işi (çekirdek) Faz 3–5'te testler ve ölçümler için zaten gerekli. Arayüz onun üstüne giydirilen bir
+  kabuk olursa, zaman yetmediğinde hiçbir emek boşa gitmez. Model eğitim kodu ile dashboard'u ayrı dosyalarda tutmakla aynı fikir.
+- **Neden Streamlit:** Bildiğin bir araç ve en kısa yoldan canlı grafik + buton verir. Tarayıcıda açılır, kurulum `pip install` kadar.
+- **Bilinen eksisi ve çözümü:** Streamlit her buton tıklamasında veya yenilemede betiği **baştan** çalıştırır. Seri port ise aynı
+  anda tek bir sahibi olabilen bir kaynaktır: her yeniden çalışmada port açılmaya kalkılırsa "port meşgul" hatası alınır ve
+  arada gelen paketler kaybolur. Bu yüzden:
+  1. Port, `st.cache_resource` ile **bir kez** oluşturulan tek bir okuyucu nesnesinde tutulur.
+  2. Bu nesne bir **arka plan iş parçacığı** (thread) başlatır. Thread sürekli porttan okur ve çözülmüş paketleri
+     thread güvenli bir **kuyruğa** (`queue.Queue`) koyar.
+  3. Arayüz yalnızca kuyruktan okur ve periyodik olarak yenilenen bir bölümde (`st.fragment(run_every=...)`) grafiği günceller.
+  Böylece sayfa ne kadar yenilenirse yenilensin bağlantı ve veri akışı kesilmez.
+- **Projeye başka eksisi:** Yok denecek kadar az. Gerçek zamanlı değil (saniyede birkaç güncelleme), ama telemetri zaten
+  saniyede bir geliyor. Ölçümler arayüzden değil çekirdeğin yazdığı CSV'lerden alınır, yani arayüz sonuçları etkilemez.
+- **Vazgeçilen:** PySide6/Qt (daha şık masaüstü uygulaması, ama öğrenme süresi teslim tarihine sığmaz).
+
+### K-015 · Sensörler: INA3221 ve BMP180 (INA226 ve BME280 yerine)
+- **Karar:** Akım ölçümü INA3221 ile, faydalı yük ölçümü BMP180 ile yapılır. Her birinden bir yedek alındı.
+- **Neden INA3221:** Üç kanalı var, yani üç LED yükünün akımı ayrı ayrı ölçülebilir. INA226 yalnızca toplamı görürdü.
+  Her kanalın kendi aşırı akım eşiği olması Faz 9'daki latch-up taklidini de kolaylaştırır.
+- **Neden BMP180:** Faydalı yükün görevi periyodik ölçüm üretmek; sıcaklık ve basınç buna yeter. BME280'den çok daha ucuz.
+- **Bedeli:** INA3221 daha kaba ölçer: şönt gerilimi adımı 40 µV, yani 0,1 Ω şöntle yaklaşık 0,4 mA. Gücü kendisi
+  hesaplamaz, yazılım akım ile gerilimi çarpar. BMP180 nem ölçmez ve ham değerleri, sensörün içindeki kalibrasyon
+  katsayılarıyla yazılımda düzeltilir.
+- **Kart gelince doğrulanacak:** Modüldeki şönt direncinin değeri ve INA3221'in I2C adresi.

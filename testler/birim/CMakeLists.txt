@@ -1,0 +1,24 @@
+#[[
+  PC birim testleri (GoogleTest).
+  GoogleTest ilk yapılandırmada internetten indirilir (FetchContent); repoya eklemeye gerek yok.
+]]
+include(FetchContent)
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+# Yeni test dosyası ekleyince bu listeye yaz.
+add_executable(birim_testler
+    test_sonuc.cpp
+)
+target_link_libraries(birim_testler PRIVATE kupuydu_cekirdek GTest::gtest_main)
+# GoogleTest exception kullanır; test programında exception'ı açıyoruz (uçuş kodunda kapalı kalır).
+target_compile_options(birim_testler PRIVATE -fexceptions -frtti)
+
+include(GoogleTest)
+gtest_discover_tests(birim_testler)

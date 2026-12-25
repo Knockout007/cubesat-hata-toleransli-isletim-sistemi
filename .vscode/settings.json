@@ -1,0 +1,10 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "editor.formatOnSave": true,
+  "editor.rulers": [110],
+  "C_Cpp.formatting": "clangFormat",
+  "cmake.useCMakePresets": "always",
+  "cmake.configureOnOpen": true,
+  "files.associations": { "*.hpp": "cpp" }
+}

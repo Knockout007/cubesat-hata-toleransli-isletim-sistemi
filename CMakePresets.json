@@ -1,0 +1,27 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "masaustu-test",
+      "displayName": "PC - birim testleri",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/masaustu-test",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++",
+        "KUPUYDU_TESTLER": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "masaustu-test", "configurePreset": "masaustu-test" }
+  ],
+  "testPresets": [
+    {
+      "name": "masaustu-test",
+      "configurePreset": "masaustu-test",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

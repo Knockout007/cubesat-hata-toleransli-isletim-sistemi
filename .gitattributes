@@ -1,0 +1,6 @@
+# Satır sonlarını Git yönetsin: repoda hep LF, Windows'ta da sorun çıkmaz.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.pdf binary
