@@ -27,8 +27,6 @@ add_executable(birim_testler
     test_tmr_degisken.cpp
 )
 target_link_libraries(birim_testler PRIVATE kupuydu_simulasyon GTest::gtest_main)
-# GoogleTest exception kullanır; test programında exception'ı açıyoruz (uçuş kodunda kapalı kalır).
-target_compile_options(birim_testler PRIVATE -fexceptions -frtti)
 
 include(GoogleTest)
 gtest_discover_tests(birim_testler)

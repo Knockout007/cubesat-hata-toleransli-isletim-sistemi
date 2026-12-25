@@ -8,6 +8,22 @@ Z_95 = 1.959964
 KOD_BIT = 39
 
 
+def kumeli_wilson_araligi(oran: float, standart_hata: float) -> tuple[float, float]:
+    """Birbirine bağlı örneklerden hesaplanmış bir oranın %95 güven aralığı.
+
+    Standart hatadan, aynı belirsizliği verecek bağımsız örnek sayısı bulunur; Wilson yöntemi bu sayıyla
+    uygulanır. Wilson aralığı sıfırın altına inmez; küçük oranlarda oran +- 1,96 x hata biçimindeki
+    aralık inebilirdi.
+    """
+    if standart_hata <= 0 or not 0 < oran < 1:
+        raise ValueError("Aralık yalnızca 0 ile 1 arasında ölçülmüş oranlar için hesaplanır.")
+    etkin_ornek = oran * (1 - oran) / standart_hata**2
+    payda = 1 + Z_95**2 / etkin_ornek
+    merkez = (oran + Z_95**2 / (2 * etkin_ornek)) / payda
+    yaricap = Z_95 / payda * math.sqrt(oran * (1 - oran) / etkin_ornek + Z_95**2 / (4 * etkin_ornek**2))
+    return merkez - yaricap, merkez + yaricap
+
+
 def poisson_yaricapi(olay: int) -> float:
     """Sayılan olay adedinin %95 güven yarıçapı. Normal yaklaşım kullanır, bu yüzden az olayda güvenilmez."""
     return Z_95 * math.sqrt(olay)

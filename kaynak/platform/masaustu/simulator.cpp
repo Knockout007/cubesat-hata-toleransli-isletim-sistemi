@@ -102,7 +102,9 @@ bool calistirD3(uint64_t seed)
     CsvYazici csv;
     if (csv.ac(CIKTI_KLASORU + "d3_tmr.csv",
                {"D3", "Veri TMR etkinligi", yapilandirma.str(),
-                "hata_orani_bit_s,yapilandirma,okuma,sessiz_yanlis,duzeltilemedi", seed}) != Sonuc::BASARILI)
+                "hata_orani_bit_s,yapilandirma,okuma,sessiz_yanlis,duzeltilemedi,sessiz_standart_hata,"
+                "basarisiz_standart_hata",
+                seed}) != Sonuc::BASARILI)
     {
         return false;
     }
@@ -111,8 +113,11 @@ bool calistirD3(uint64_t seed)
     {
         const D3Sonucu s = deneyD3(ayar, hataOrani, seed, akis);
         ++akis;
-        const auto yaz = [&](const char* ad, const D3Sayaci& sayac)
-        { csv.satir(csvSatiri(hataOrani, ad, sayac.okuma, sayac.sessizYanlis, sayac.duzeltilemedi)); };
+        const auto yaz = [&](const char* ad, const D3Ozeti& ozet)
+        {
+            csv.satir(csvSatiri(hataOrani, ad, ozet.toplam.okuma, ozet.toplam.sessizYanlis,
+                                ozet.toplam.duzeltilemedi, ozet.sessizHata, ozet.basarisizHata));
+        };
         yaz("korumasiz", s.korumasiz);
         yaz("tmr", s.tmr);
         yaz("tmr_onarimli", s.tmrOnarimli);

@@ -7,6 +7,7 @@
 #include "hata_tolerans/hamming_secded.hpp"
 
 #include "ortak/bit_islemleri.hpp"
+#include "platform/masaustu/hata_enjeksiyonu.hpp"
 
 #include <gtest/gtest.h>
 
@@ -36,17 +37,10 @@ std::vector<uint32_t> ornekVeriler()
     return veriler;
 }
 
-// Kod kelimesinin 0-38 arası bitini çevirir: önce 32 veri biti, sonra 7 kontrol biti.
+// Kelimenin, verilen biti çevrilmiş kopyasını döndürür.
 KodKelimesi bozulmus(KodKelimesi kelime, uint32_t bit)
 {
-    if (bit < HammingSecded::VERI_BIT)
-    {
-        kelime.veri = bitCevir(kelime.veri, bit);
-    }
-    else
-    {
-        kelime.kontrol = bitCevir(kelime.kontrol, bit - HammingSecded::VERI_BIT);
-    }
+    kupuydu::masaustu::kodBitiniCevir(kelime, bit);
     return kelime;
 }
 

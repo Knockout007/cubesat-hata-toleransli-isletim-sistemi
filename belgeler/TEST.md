@@ -52,7 +52,7 @@ python -m unittest discover -s testler/analiz
 | Faz | Faz testi | Geçme ölçütü |
 |-----|-----------|--------------|
 | 0 | Birim testleri çalıştır | `100% tests passed` |
-| 1 | Birim testleri + `araclar/analiz` ile G1, G2 | Tüm testler yeşil, D1 başarı ölçütleri sağlandı |
+| 1 | Birim testleri + `araclar/analiz` ile G1, G2, G3 | Tüm testler yeşil, D1 başarı ölçütleri sağlandı |
 | 2 | `testler/entegrasyon/faz2_watchdog.py` | D5: tüm denemelerde kurtarma |
 | 3 | `testler/entegrasyon/faz3_alt_sistemler.py` | D4 maskeleme %100, D8 mod geçişleri doğru |
 | 4 | `testler/entegrasyon/faz4_guvenlik.py` | T2: tüm saldırılar reddedildi |

@@ -9,8 +9,8 @@
 
 #include <gtest/gtest.h>
 
-using kupuydu::Sonuc;
 using kupuydu::kullanilabilirMi;
+using kupuydu::Sonuc;
 
 // Başarılı sonuç kullanılabilir sayılmalı.
 TEST(Sonuc, BasariliKullanilabilir)

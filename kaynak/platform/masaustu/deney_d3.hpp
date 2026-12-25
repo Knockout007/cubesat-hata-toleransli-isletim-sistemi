@@ -33,14 +33,27 @@ struct D3Sayaci
     uint64_t okuma = 0U;
     uint64_t sessizYanlis = 0U;  // SDC: yanlış değer, doğruymuş gibi okundu.
     uint64_t duzeltilemedi = 0U; // Değer alınamadı ama hata bildirildi.
+
+    [[nodiscard]] double sessizOran() const;
+    [[nodiscard]] double basarisizOran() const; // Doğru değerin alınamadığı tüm okumalar.
+};
+
+// Bir yapılandırmanın toplam sayıları ve oranlarının standart hatası.
+// Bozulan değişken koşu sonuna kadar bozuk okunduğu için okumalar birbirinden bağımsız değildir; bağımsız
+// olan koşulardır. Standart hata bu yüzden okuma sayısından değil, koşular arasındaki farktan hesaplanır.
+struct D3Ozeti
+{
+    D3Sayaci toplam;
+    double sessizHata = 0.0;
+    double basarisizHata = 0.0;
 };
 
 struct D3Sonucu
 {
     double hataOrani = 0.0; // Bit başına saniyede hata.
-    D3Sayaci korumasiz;
-    D3Sayaci tmr;
-    D3Sayaci tmrOnarimli;
+    D3Ozeti korumasiz;
+    D3Ozeti tmr;
+    D3Ozeti tmrOnarimli;
 };
 
 [[nodiscard]] D3Sonucu deneyD3(const D3Ayar& ayar, double hataOrani, uint64_t seed, uint64_t akis);

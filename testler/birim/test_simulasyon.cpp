@@ -118,7 +118,7 @@ TEST(DeneyD3, HataYoksaHerOkumaDogrudur)
 {
     const D3Sonucu sonuc = deneyD3({2U, 100U, 10U}, 0.0, SEED, 0U);
 
-    for (const D3Sayaci& sayac : {sonuc.korumasiz, sonuc.tmr, sonuc.tmrOnarimli})
+    for (const D3Sayaci& sayac : {sonuc.korumasiz.toplam, sonuc.tmr.toplam, sonuc.tmrOnarimli.toplam})
     {
         EXPECT_EQ(sayac.okuma, 2U * 100U * 5U);
         EXPECT_EQ(sayac.sessizYanlis, 0U);
@@ -129,9 +129,30 @@ TEST(DeneyD3, HataYoksaHerOkumaDogrudur)
 TEST(DeneyD3, TmrVeOnarimYanlisOkumayiAzaltir)
 {
     const D3Sonucu sonuc = deneyD3({200U, 1000U, 10U}, 3e-5, SEED, 0U);
-    const auto basarisiz = [](const D3Sayaci& sayac) { return sayac.sessizYanlis + sayac.duzeltilemedi; };
 
-    EXPECT_GT(sonuc.korumasiz.sessizYanlis, 10U * sonuc.tmr.sessizYanlis);
-    EXPECT_GT(basarisiz(sonuc.korumasiz), basarisiz(sonuc.tmr));
-    EXPECT_GT(basarisiz(sonuc.tmr), 10U * basarisiz(sonuc.tmrOnarimli));
+    EXPECT_GT(sonuc.korumasiz.toplam.sessizOran(), 10.0 * sonuc.tmr.toplam.sessizOran());
+    EXPECT_GT(sonuc.korumasiz.toplam.basarisizOran(), sonuc.tmr.toplam.basarisizOran());
+    EXPECT_GT(sonuc.tmr.toplam.basarisizOran(), 10.0 * sonuc.tmrOnarimli.toplam.basarisizOran());
+}
+
+// Standart hata, deney farklı seed'lerle tekrarlandığında oranın gerçekte ne kadar oynadığını vermeli.
+TEST(DeneyD3, StandartHataTekrarlarArasiYayilimaUyar)
+{
+    constexpr uint32_t TEKRAR = 60U;
+    double toplam = 0.0;
+    double kareToplam = 0.0;
+    double hataToplami = 0.0;
+
+    for (uint32_t tekrar = 0U; tekrar < TEKRAR; ++tekrar)
+    {
+        const D3Ozeti ozet = deneyD3({50U, 300U, 10U}, 3e-5, SEED, tekrar).korumasiz;
+        const double oran = ozet.toplam.sessizOran();
+        toplam += oran;
+        kareToplam += oran * oran;
+        hataToplami += ozet.sessizHata;
+    }
+
+    const double ortalama = toplam / TEKRAR;
+    const double yayilim = std::sqrt((kareToplam - TEKRAR * ortalama * ortalama) / (TEKRAR - 1U));
+    EXPECT_NEAR(hataToplami / TEKRAR / yayilim, 1.0, 0.3);
 }

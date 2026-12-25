@@ -7,6 +7,7 @@
 #include "hata_tolerans/tmr_degisken.hpp"
 
 #include "ortak/bit_islemleri.hpp"
+#include "platform/masaustu/hata_enjeksiyonu.hpp"
 
 #include <gtest/gtest.h>
 
@@ -16,11 +17,12 @@
 using kupuydu::bitCevir;
 using kupuydu::Sonuc;
 using kupuydu::hata_tolerans::TmrDegisken;
+using kupuydu::masaustu::BAYT_BIT;
+using kupuydu::masaustu::bellekBitiniCevir;
+using kupuydu::masaustu::kopyaBitiniCevir;
 
 namespace
 {
-
-constexpr uint32_t BAYT_BIT = 8U;
 
 enum class DenemeModu : uint8_t
 {
@@ -34,21 +36,6 @@ struct BoslukluYapi
     uint8_t kod;
     uint32_t esikMv;
 };
-
-// Nesnenin belleğinde, başından itibaren verilen sıradaki biti çevirir.
-template <typename Nesne> void bellekBitiniCevir(Nesne& nesne, uint32_t bit)
-{
-    auto* baytlar = reinterpret_cast<uint8_t*>(&nesne);
-    baytlar[bit / BAYT_BIT] = bitCevir(baytlar[bit / BAYT_BIT], bit % BAYT_BIT);
-}
-
-// Verilen kopyanın değerindeki bir biti çevirir. Kopyalar nesne içinde eşit aralıkla dizilidir.
-template <typename T> void kopyayiBoz(TmrDegisken<T>& degisken, uint32_t kopya, uint32_t bit)
-{
-    constexpr auto KOPYA_BIT =
-        static_cast<uint32_t>(sizeof(TmrDegisken<T>) / TmrDegisken<T>::KOPYA_SAYISI) * BAYT_BIT;
-    bellekBitiniCevir(degisken, kopya * KOPYA_BIT + bit);
-}
 
 } // namespace
 
@@ -77,7 +64,7 @@ TEST(TmrDegisken, HerTekBitHatasindaDogruDegerOkunurVeKopyaOnarilir)
         {
             SCOPED_TRACE(::testing::Message() << "kopya: " << kopya << ", bit: " << bit);
             TmrDegisken<uint32_t> degisken(DEGER);
-            kopyayiBoz(degisken, kopya, bit);
+            kopyaBitiniCevir(degisken, kopya, bit);
 
             uint32_t okunan = 0U;
             EXPECT_EQ(degisken.oku(okunan), Sonuc::DUZELTILDI);
@@ -93,8 +80,8 @@ TEST(TmrDegisken, HerTekBitHatasindaDogruDegerOkunurVeKopyaOnarilir)
 TEST(TmrDegisken, UcKopyaFarkliysaDuzeltilemezVeCiktiDegismez)
 {
     TmrDegisken<uint32_t> degisken(100U);
-    kopyayiBoz(degisken, 0U, 3U);
-    kopyayiBoz(degisken, 1U, 7U);
+    kopyaBitiniCevir(degisken, 0U, 3U);
+    kopyaBitiniCevir(degisken, 1U, 7U);
     uint32_t okunan = 0xEEEEEEEEU;
 
     EXPECT_EQ(degisken.oku(okunan), Sonuc::DUZELTILEMEDI);
@@ -107,8 +94,8 @@ TEST(TmrDegisken, UcKopyaFarkliysaDuzeltilemezVeCiktiDegismez)
 TEST(TmrDegisken, DuzeltilemeyenHatadanSonraYazmakKurtarir)
 {
     TmrDegisken<uint32_t> degisken(100U);
-    kopyayiBoz(degisken, 0U, 3U);
-    kopyayiBoz(degisken, 1U, 7U);
+    kopyaBitiniCevir(degisken, 0U, 3U);
+    kopyaBitiniCevir(degisken, 1U, 7U);
 
     degisken.yaz(200U);
 
@@ -120,7 +107,7 @@ TEST(TmrDegisken, DuzeltilemeyenHatadanSonraYazmakKurtarir)
 TEST(TmrDegisken, OylaDogruDegeriVerirAmaBellegiOnarmaz)
 {
     TmrDegisken<uint32_t> degisken(100U);
-    kopyayiBoz(degisken, 2U, 5U);
+    kopyaBitiniCevir(degisken, 2U, 5U);
     const TmrDegisken<uint32_t>& saltOkunur = degisken;
     uint32_t okunan = 0U;
 
@@ -133,10 +120,10 @@ TEST(TmrDegisken, AradaOnarilirsaArdArdaGelenHatalarBirikmez)
 {
     TmrDegisken<uint32_t> degisken(100U);
 
-    kopyayiBoz(degisken, 0U, 3U);
+    kopyaBitiniCevir(degisken, 0U, 3U);
     EXPECT_EQ(degisken.onar(), Sonuc::DUZELTILDI);
     EXPECT_EQ(degisken.onar(), Sonuc::BASARILI);
-    kopyayiBoz(degisken, 1U, 7U);
+    kopyaBitiniCevir(degisken, 1U, 7U);
 
     uint32_t okunan = 0U;
     EXPECT_EQ(degisken.oku(okunan), Sonuc::DUZELTILDI);
@@ -147,8 +134,8 @@ TEST(TmrDegisken, AradaOnarilirsaArdArdaGelenHatalarBirikmez)
 TEST(TmrDegisken, IkiKopyaAyniBicimdeBozulursaHataFarkEdilmez)
 {
     TmrDegisken<uint32_t> degisken(100U);
-    kopyayiBoz(degisken, 0U, 3U);
-    kopyayiBoz(degisken, 1U, 3U);
+    kopyaBitiniCevir(degisken, 0U, 3U);
+    kopyaBitiniCevir(degisken, 1U, 3U);
 
     uint32_t okunan = 0U;
     EXPECT_EQ(degisken.oku(okunan), Sonuc::DUZELTILDI);
@@ -199,7 +186,7 @@ TEST(TmrDegisken, BoslukluYapiKorunur)
     EXPECT_EQ(degisken.oku(okunan), Sonuc::BASARILI);
 
     // esikMv alanı 4. bayttan başlar.
-    kopyayiBoz(degisken, 0U, 4U * BAYT_BIT + 2U);
+    kopyaBitiniCevir(degisken, 0U, 4U * BAYT_BIT + 2U);
 
     EXPECT_EQ(degisken.oku(okunan), Sonuc::DUZELTILDI);
     EXPECT_EQ(okunan.kod, 7U);

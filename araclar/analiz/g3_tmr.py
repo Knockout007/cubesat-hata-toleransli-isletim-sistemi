@@ -4,6 +4,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
 
 from araclar.analiz.grafik import IKINCIL_METIN, MAVI, TURUNCU, YESIL, Grafik, yuzde
+from araclar.analiz.istatistik import kumeli_wilson_araligi
 from araclar.analiz.olcum_dosyasi import OlcumDosyasi
 
 YAPILANDIRMALAR = (
@@ -24,15 +25,16 @@ class TmrGrafigi(Grafik):
 
     def ciz(self, sekil, olcum: OlcumDosyasi) -> None:
         sol, sag = sekil.subplots(1, 2, sharex=True, sharey=True)
-        self._panel_ciz(sol, olcum, "Sessiz yanlış okuma (SDC)", ("sessiz_yanlis",))
+        self._panel_ciz(sol, olcum, "Sessiz yanlış okuma (SDC)", ("sessiz_yanlis",), "sessiz_standart_hata")
         tum_basarisizlar = ("sessiz_yanlis", "duzeltilemedi")
-        self._panel_ciz(sag, olcum, "Doğru değerin alınamadığı tüm okumalar", tum_basarisizlar)
-        sol.set_ylabel("Tüm okumalar içindeki payı")
+        sag_baslik = "Doğru değerin alınamadığı tüm okumalar"
+        self._panel_ciz(sag, olcum, sag_baslik, tum_basarisizlar, "basarisiz_standart_hata")
+        sol.set_ylabel("Tüm okumalar içindeki payı (%95 güven aralığı)")
         for eksen in (sol, sag):
             eksen.set_xlabel("Hata oranı (bit başına saniyede)")
 
         isaretler = [
-            Line2D([], [], color=renk, marker="o", markeredgecolor="white", markersize=7, label=ad)
+            Line2D([], [], color=renk, marker="o", markersize=4, label=ad)
             for _, ad, renk in YAPILANDIRMALAR
         ]
         okuma = int(olcum.satirlar[0]["okuma"]) // 1_000_000
@@ -50,17 +52,38 @@ class TmrGrafigi(Grafik):
         sekil.legend(handles=isaretler, loc="outside lower center", ncols=len(isaretler), fontsize=9)
 
     @staticmethod
-    def _panel_ciz(eksen, olcum: OlcumDosyasi, baslik: str, alanlar: tuple[str, ...]) -> None:
+    def _panel_ciz(
+        eksen, olcum: OlcumDosyasi, baslik: str, alanlar: tuple[str, ...], hata_alani: str
+    ) -> None:
         for sira, (ad, _, renk) in enumerate(YAPILANDIRMALAR):
             satirlar = [s for s in olcum.satirlar if s["yapilandirma"] == ad]
             noktalar = [
-                (float(s["hata_orani_bit_s"]), sum(int(s[alan]) for alan in alanlar) / int(s["okuma"]))
+                (
+                    float(s["hata_orani_bit_s"]),
+                    sum(int(s[alan]) for alan in alanlar) / int(s["okuma"]),
+                    float(s[hata_alani]),
+                )
                 for s in satirlar
             ]
-            gorulen = [(x, y) for x, y in noktalar if y > 0]
-            sifirlar = [x for x, y in noktalar if y == 0]
-            x, y = zip(*gorulen, strict=True)
-            eksen.plot(x, y, color=renk, marker="o", markersize=7, markeredgecolor="white", zorder=3 + sira)
+            gorulen = [nokta for nokta in noktalar if nokta[1] > 0]
+            sifirlar = [x for x, y, _ in noktalar if y == 0]
+            x, y, hata = zip(*gorulen, strict=True)
+            araliklar = [kumeli_wilson_araligi(oran, h) for oran, h in zip(y, hata, strict=True)]
+            hata_payi = [
+                [oran - alt for oran, (alt, _) in zip(y, araliklar, strict=True)],
+                [ust - oran for oran, (_, ust) in zip(y, araliklar, strict=True)],
+            ]
+            eksen.errorbar(
+                x,
+                y,
+                yerr=hata_payi,
+                color=renk,
+                marker="o",
+                markersize=4,
+                capsize=5,
+                elinewidth=1.2,
+                zorder=3 + sira,
+            )
             if sifirlar:
                 # Aynı noktada iki yapılandırma da sıfırsa işaretler üst üste binmesin diye boyları farklıdır.
                 eksen.plot(

@@ -8,7 +8,7 @@ from pathlib import Path
 from araclar.analiz.__main__ import GRAFIKLER, HAM_KLASOR
 from araclar.analiz.g2_scrubbing import bilimsel
 from araclar.analiz.grafik import binlik, yuzde
-from araclar.analiz.istatistik import teorik_kayip_orani
+from araclar.analiz.istatistik import kumeli_wilson_araligi, teorik_kayip_orani
 from araclar.analiz.olcum_dosyasi import OlcumDosyasi
 
 ORNEK_CSV = """# deney: D9
@@ -45,6 +45,17 @@ class OlcumDosyasiTesti(unittest.TestCase):
 
 
 class IstatistikTesti(unittest.TestCase):
+    def test_bagimsiz_orneklerde_bilinen_wilson_araligini_verir(self):
+        # 10 bağımsız denemede 5 başarının yayımlanmış aralığı: 0,2366 - 0,7634.
+        alt, ust = kumeli_wilson_araligi(0.5, math.sqrt(0.5 * 0.5 / 10))
+        self.assertAlmostEqual(alt, 0.2366, places=4)
+        self.assertAlmostEqual(ust, 0.7634, places=4)
+
+    def test_kucuk_oranda_aralik_sifirin_altina_inmez(self):
+        alt, ust = kumeli_wilson_araligi(1e-4, 9e-5)
+        self.assertGreater(alt, 0.0)
+        self.assertGreater(ust, 1e-4)
+
     def test_teori_simulatordeki_bagimsiz_hesapla_aynidir(self):
         olcum = OlcumDosyasi(HAM_KLASOR / "d2_scrubbing.csv")
         kelime = int(olcum.yapilandirma["kelime"])
