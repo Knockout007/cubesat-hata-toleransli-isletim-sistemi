@@ -1,0 +1,10 @@
+# deney: D1
+# aciklama: Hamming SECDED dogrulugu
+# tarih: 2026-12-25T19:02:23
+# commit: 5e375dc
+# seed: 20261225
+# yapilandirma: kod=SECDED(39,32); veri_kelimesi=10000; 1_ve_2_bit=tamami; 3_bit_ornek=1000
+cevrilen_bit,deneme,duzeltildi,algilandi,yanlis_duzeltildi,fark_edilmedi
+1,390000,390000,0,0,0
+2,7410000,0,7410000,0,0
+3,10000000,0,3071292,6928708,0

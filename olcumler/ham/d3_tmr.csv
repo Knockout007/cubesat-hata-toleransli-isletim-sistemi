@@ -1,0 +1,25 @@
+# deney: D3
+# aciklama: Veri TMR etkinligi
+# tarih: 2026-12-25T19:02:39
+# commit: 5e375dc
+# seed: 20261225
+# yapilandirma: degisken=5; kosu=5000; kosu_suresi_s=1000; okuma_araligi_s=1; onarim_araligi_s=10
+hata_orani_bit_s,yapilandirma,okuma,sessiz_yanlis,duzeltilemedi
+1e-06,korumasiz,25000000,210704,0
+1e-06,tmr,25000000,0,7430
+1e-06,tmr_onarimli,25000000,0,0
+3e-06,korumasiz,25000000,623298,0
+3e-06,tmr,25000000,3318,65409
+3e-06,tmr_onarimli,25000000,0,953
+1e-05,korumasiz,25000000,2100111,0
+1e-05,tmr,25000000,36080,635671
+1e-05,tmr_onarimli,25000000,0,10297
+3e-05,korumasiz,25000000,5363965,0
+3e-05,tmr,25000000,167598,3565039
+3e-05,tmr_onarimli,25000000,4933,126650
+0.0001,korumasiz,25000000,12330630,0
+0.0001,tmr,25000000,457825,11988870
+0.0001,tmr_onarimli,25000000,89120,1160479
+0.0003,korumasiz,25000000,19155135,0
+0.0003,tmr,25000000,430251,19555644
+0.0003,tmr_onarimli,25000000,525453,6614681
