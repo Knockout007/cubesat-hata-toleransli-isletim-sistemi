@@ -79,7 +79,7 @@ Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
   Çıktı: 2'ye 1, 3'e 0 ve üçü farklı durumlarının testleri.
 - [x] **1.4 `HammingSecded` (39,32).** 32 bit veriyi 7 kontrol bitiyle kodlayan ve çözen sınıf.
   Çıktı: 39 tek bit hatasının tamamı düzeltiliyor, 741 çift bit hatasının tamamı algılanıyor (testlerle).
-- [ ] **1.5 `Crc16`.** Paket bütünlüğü için CRC-16/CCITT.
+- [x] **1.5 `Crc16`.** Paket bütünlüğü için CRC-16/CCITT.
   Çıktı: bilinen test vektörüyle (`"123456789"` → `0x29B1`) doğrulandı.
 - [ ] **1.6 `BellekTarayici`.** ECC'li bir bellek bölgesini parça parça tarayıp tek bit hatalarını geri yazan sınıf.
   Çıktı: bozulan kelimeler tarama sonrası düzelmiş, düzeltme/hata sayaçları doğru.

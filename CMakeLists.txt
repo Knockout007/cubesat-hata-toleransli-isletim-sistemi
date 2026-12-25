@@ -20,6 +20,7 @@ target_compile_options(kupuydu_ayarlar INTERFACE -Wall -Wextra -Wpedantic -Werro
 # Donanımdan bağımsız çekirdek. Yeni .cpp dosyası ekleyince bu listeye yaz.
 add_library(kupuydu_cekirdek STATIC
     kaynak/hata_tolerans/hamming_secded.cpp
+    kaynak/ortak/crc16.cpp
     kaynak/ortak/dogrula.cpp
 )
 target_include_directories(kupuydu_cekirdek PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
