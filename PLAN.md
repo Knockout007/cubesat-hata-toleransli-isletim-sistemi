@@ -58,7 +58,7 @@ Branch: doğrudan `main` (ilk commit) · Tarih: 20–21 Ara
 
 - [x] **0.1 Araçları kur.** Git, VS Code, MSYS2 (gcc, CMake, Ninja, gdb), Python.
   Çıktı: `gcc`, `cmake`, `ninja`, `python` komutları sürüm yazıyor. (`belgeler/KURULUM.md`)
-- [ ] **0.2 Malzemeleri sipariş et.** Kart, INA3221, BMP180, breadboard, kablo, LED, direnç, lojik analizör.
+- [x] **0.2 Malzemeleri sipariş et.** Kart, INA3221, BMP180, breadboard, kablo, LED, direnç, lojik analizör.
   Çıktı: sipariş verildi, tahmini teslim tarihi TAKVIM.md'ye not edildi. (`belgeler/MALZEME_LISTESI.md`)
 - [x] **0.3 Repoyu oluştur.** GitHub'da boş repo, iskeleti yerleştir, ilk commit + push.
   Çıktı: GitHub'da `main` branch'i ve tüm belgeler görünüyor.
@@ -83,7 +83,7 @@ Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
   Çıktı: bilinen test vektörüyle (`"123456789"` → `0x29B1`) doğrulandı.
 - [x] **1.6 `BellekTarayici`.** ECC'li bir bellek bölgesini parça parça tarayıp tek bit hatalarını geri yazan sınıf.
   Çıktı: bozulan kelimeler tarama sonrası düzelmiş, düzeltme/hata sayaçları doğru.
-- [ ] **1.7 Masaüstü simülatörü.** `kaynak/platform/masaustu/` altında D1, D2, D3 deneylerini çalıştıran program; CSV üretir.
+- [x] **1.7 Masaüstü simülatörü.** `kaynak/platform/masaustu/` altında D1, D2, D3 deneylerini çalıştıran program; CSV üretir.
   Çıktı: `olcumler/ham/d1_*.csv`, `d2_*.csv`, `d3_*.csv` (meta veri başlığıyla).
 - [ ] **1.8 Analiz betikleri.** `araclar/analiz/` altında CSV'den grafik üreten Python betikleri.
   Çıktı: `olcumler/grafikler/G1.png`, `G2.png`, `G3.png`.

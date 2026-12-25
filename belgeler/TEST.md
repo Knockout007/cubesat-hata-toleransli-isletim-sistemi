@@ -24,6 +24,19 @@ cmake --build --preset masaustu-test
 ctest --preset masaustu-test
 ```
 
+## Masaüstü simülatörü (D1, D2, D3)
+
+Deneyler hızlı derlemeyle, proje kökünden çalıştırılır ve `olcumler/ham/` altına CSV yazar. Tamamı yarım dakikadan kısa sürer.
+
+```bash
+cmake --preset simulasyon
+cmake --build --preset simulasyon
+./build/simulasyon/kupuydu_simulator
+```
+
+Tek deney için `d1`, `d2` veya `d3`, farklı seed için ikinci parametre verilir (ör. `kupuydu_simulator d2 42`).
+Ölçüm, kod commit edildikten **sonra** alınır. Aksi halde CSV'deki commit kimliğinin sonunda `-dirty` yazar.
+
 ## Faz testleri
 
 | Faz | Faz testi | Geçme ölçütü |

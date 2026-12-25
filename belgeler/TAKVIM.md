@@ -21,9 +21,8 @@
 
 ## Kritik yol
 
-1. **Sipariş 25 Aralık'ta verildi (direnc.net).** Mağaza 1–3 iş gününde kargoya veriyor. Kesin teslim tarihi: _henüz
-   bilinmiyor, öğrenilince buraya yazılacak_. Faz 2 kartı beklediği için 26 Aralık'taki başlangıcı kayacak.
-   Faz 1 tamamen PC'de olduğu için kart gelene kadar zaman kaybı yok.
+1. **Sipariş 25 Aralık'ta verildi (direnc.net), tahmini teslim: 28 Aralık 2026.** Faz 2'nin kart isteyen adımları o gün
+   başlayabilir. Karttan önce Faz 1 bitirilir ve kart araçları (2.1) kurulur; ikisi de kart gerektirmez.
 2. Faz 3 en kalabalık faz. Gecikirse "zaman kalırsa" fazlarına hiç girilmez, sonra G8'in ayrıntılarını feda ederiz.
 3. Rapor yazımı Faz 6'ya bırakılmaz: her faz sonunda o fazın "yöntem" paragrafı ve grafikleri `rapor/` altına not edilir.
 

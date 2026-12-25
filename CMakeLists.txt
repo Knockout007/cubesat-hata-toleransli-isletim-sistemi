@@ -12,6 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # VS Code IntelliSense için
 
 option(KUPUYDU_TESTLER "PC birim testlerini derle" ON)
+option(KUPUYDU_SIMULATOR "PC deney simülatörünü (D1, D2, D3) derle" ON)
 
 # Projenin uyarı ve dil kuralları (KOD_STANDART §1). Tüm hedefler buna bağlanır.
 add_library(kupuydu_ayarlar INTERFACE)
@@ -26,6 +27,28 @@ add_library(kupuydu_cekirdek STATIC
 )
 target_include_directories(kupuydu_cekirdek PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
 target_link_libraries(kupuydu_cekirdek PUBLIC kupuydu_ayarlar)
+
+# Yalnızca PC'de çalışan deneyler. Testler de bu kütüphaneyi kullandığı için programdan ayrı tutulur.
+if(KUPUYDU_SIMULATOR OR KUPUYDU_TESTLER)
+    add_library(kupuydu_simulasyon STATIC
+        kaynak/platform/masaustu/csv_yazici.cpp
+        kaynak/platform/masaustu/deney_d1.cpp
+        kaynak/platform/masaustu/deney_d2.cpp
+        kaynak/platform/masaustu/deney_d3.cpp
+        kaynak/platform/masaustu/rastgele_uretec.cpp
+    )
+    target_link_libraries(kupuydu_simulasyon PUBLIC kupuydu_cekirdek)
+    # Windows, C++ çalışma zamanını (libstdc++) PATH'te ilk bulduğu yerden yükler. Git Bash'te bu, Git'in eski
+    # kopyasıdır ve program çöker. Kütüphane programın içine gömülünce PATH'in önemi kalmaz.
+    if(MINGW)
+        target_link_options(kupuydu_simulasyon INTERFACE -static)
+    endif()
+endif()
+
+if(KUPUYDU_SIMULATOR)
+    add_executable(kupuydu_simulator kaynak/platform/masaustu/simulator.cpp)
+    target_link_libraries(kupuydu_simulator PRIVATE kupuydu_simulasyon)
+endif()
 
 if(KUPUYDU_TESTLER)
     enable_testing()
