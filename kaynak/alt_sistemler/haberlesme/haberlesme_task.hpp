@@ -3,14 +3,17 @@
  * @brief   Yer istasyonuyla konuşan görev: komut alır, telemetri gönderir.
  *
  * @details Saniyede bir durum paketi ve telemetri kuyruğunda biriken ölçümler gider. Çözülebilen her komuta
- *          sonucunu bildiren bir CEVAP paketi döner. Bozuk çerçeveye cevap verilmez, yalnızca sayılır: kimden
- *          ve ne için geldiği bilinemez.
+ *          sonucunu bildiren bir CEVAP paketi döner. Bozuk çerçeveye ve sahte, eski veya tekrarlanmış komuta
+ *          cevap verilmez, yalnızca sayılır: kimden geldikleri bilinemez.
+ *
+ *          Bütün paketler şifrelidir (K-037). Sayaç alınamıyorsa paket gönderilmez; şifresiz yayına dönülmez.
  *
  *          Paket dışında gelen düz metin hata enjektörüne aktarılır (K-024). Uçuş derlemesinde enjektör
  *          yoktur; metin atılır, enjeksiyon komutu reddedilir.
  *
- * @gereksinim G-05, G-06
+ * @gereksinim G-05, G-06, G-08
  * @bagimlilik alt_sistemler/haberlesme, alt_sistemler/guc/guc_yonetimi.hpp, telemetri/telemetri_kuyrugu.hpp,
+ *             guvenlik/paket_muhru.hpp, guvenlik/komut_suzgeci.hpp,
  *             rtos/bayt_kanali.hpp, rtos/task.hpp
  */
 #pragma once
@@ -19,6 +22,10 @@
 #include "alt_sistemler/haberlesme/cerceve_ayirici.hpp"
 #include "driver/i_bayt_alici.hpp"
 #include "driver/i_uart.hpp"
+#include "guvenlik/guvenli_kanal.hpp"
+#include "guvenlik/komut_suzgeci.hpp"
+#include "guvenlik/nonce_sayaci.hpp"
+#include "guvenlik/paket_muhru.hpp"
 #include "rtos/bayt_kanali.hpp"
 #include "rtos/task.hpp"
 #include "telemetri/paket.hpp"
@@ -45,21 +52,26 @@ class HaberlesmeTask final : public rtos::Task
         driver::IUart& uart;
         GucYonetimi& guc;
         telemetri::TelemetriKuyrugu& kuyruk;
+        const guvenlik::GuvenliKanal& kanal;
+        guvenlik::NonceSayaci& sayac;
         rtos::BaytKanali* enjektor; // Enjektör yoksa nullptr.
     };
 
     template <std::size_t KELIME>
     HaberlesmeTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, const Baglantilar& baglanti) noexcept
-        : Task("Haberlesme", oncelik, yigin), m_baglanti(baglanti)
+        : Task("Haberlesme", oncelik, yigin), m_baglanti(baglanti),
+          m_muhur(baglanti.kanal, guvenlik::UYDU_KIMLIGI, guvenlik::YER_KIMLIGI), m_suzgec(baglanti.sayac)
     {
     }
 
     [[nodiscard]] uint32_t bozukCerceveSayisi() const noexcept { return m_bozukCerceve; }
+    [[nodiscard]] uint32_t reddedilenPaketSayisi() const noexcept { return m_reddedilenPaket; }
 
   private:
     void calis() noexcept override;
     void baytBekle(CerceveAyirici& ayirici, uint32_t kalanMs) noexcept;
     void baytIsle(CerceveAyirici& ayirici, uint8_t bayt) noexcept;
+    void paketiAc(const telemetri::SifreliPaket& paket) noexcept;
     void komutuIsle(const telemetri::Paket& komut) noexcept;
     [[nodiscard]] Sonuc uygula(const telemetri::Paket& komut) noexcept;
     [[nodiscard]] Sonuc enjektoreVer(const telemetri::Yuk& metin) noexcept;
@@ -68,8 +80,10 @@ class HaberlesmeTask final : public rtos::Task
     void gonder(telemetri::PaketTuru tur, const telemetri::Yuk& yuk) noexcept;
 
     const Baglantilar m_baglanti;
+    const guvenlik::PaketMuhru m_muhur;
+    guvenlik::KomutSuzgeci m_suzgec; // Görev yeniden başlasa da sürer; eski komutlar yeniden geçerli olmasın.
     std::atomic<uint32_t> m_bozukCerceve{0U};
-    uint16_t m_sira = 0U; // Görev yeniden başlasa da sürer; yer istasyonu bunu kayıp paket sanmasın.
+    std::atomic<uint32_t> m_reddedilenPaket{0U};
 };
 
 } // namespace kupuydu::alt_sistemler

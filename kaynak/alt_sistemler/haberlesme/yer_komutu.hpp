@@ -2,8 +2,8 @@
  * @file    yer_komutu.hpp
  * @brief   Yer istasyonundan gelen paketin geçerli bir komut olup olmadığını denetler.
  *
- * @details CRC'si doğru bir paket yine de anlamsız olabilir (ör. olmayan bir güç modu). Komut, uygulanmadan
- *          önce burada baştan sona denetlenir; geçerliyse yükün içeriğine güvenilebilir.
+ * @details Doğru anahtarla gelen bir paket yine de anlamsız olabilir (ör. olmayan bir güç modu). Komut,
+ *          uygulanmadan önce burada baştan sona denetlenir; geçerliyse yükün içeriğine güvenilebilir.
  *
  * @gereksinim G-05
  * @bagimlilik telemetri/paket.hpp

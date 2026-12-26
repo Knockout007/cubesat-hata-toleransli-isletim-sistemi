@@ -36,10 +36,12 @@ TEST(TelemetriPaketleri, DurumYerlesimi)
     bilgi.faydaliYukAcik = true;
     bilgi.atilanKayit = 5U;
     bilgi.bozukCerceve = 256U;
-    EXPECT_EQ(baytlar(durumYuku(bilgi)),
-              (Baytlar{0x04, 0x03, 0x02, 0x01, 1,    3,    0xE8, 0x03, 0,    5,    0,    0,    0,    0,
-                       1,    0,    0,    0xE4, 0x0C, 0,    0,    0x70, 0x17, 0,    0,    0xE5, 0x0C, 0,
-                       0,    0,    0,    0,    0,    0xE6, 0x0C, 0,    0,    0xFF, 0xFF, 0xFF, 0xFF}));
+    bilgi.reddedilenPaket = 0x0A0B0C0DU;
+    EXPECT_EQ(
+        baytlar(durumYuku(bilgi)),
+        (Baytlar{0x04, 0x03, 0x02, 0x01, 1,    3,    0xE8, 0x03, 0,    5, 0,    0,    0,    0,    1,
+                 0,    0,    0x0D, 0x0C, 0x0B, 0x0A, 0xE4, 0x0C, 0,    0, 0x70, 0x17, 0,    0,    0xE5,
+                 0x0C, 0,    0,    0,    0,    0,    0,    0xE6, 0x0C, 0, 0,    0xFF, 0xFF, 0xFF, 0xFF}));
 }
 
 TEST(TelemetriPaketleri, FaydaliYukYerlesimi)
@@ -50,6 +52,7 @@ TEST(TelemetriPaketleri, FaydaliYukYerlesimi)
 
 TEST(TelemetriPaketleri, CevapKomutuTanitir)
 {
-    EXPECT_EQ(baytlar(cevapYuku({PaketTuru::MOD_SINIRLA, 0x1234U, {}}, Sonuc::GECERSIZ_PARAMETRE)),
-              (Baytlar{0x34, 0x12, 0x82, 3}));
+    EXPECT_EQ(
+        baytlar(cevapYuku({PaketTuru::MOD_SINIRLA, 0x0102030405060708ULL, {}}, Sonuc::GECERSIZ_PARAMETRE)),
+        (Baytlar{8, 7, 6, 5, 4, 3, 2, 1, 0x82, 3}));
 }

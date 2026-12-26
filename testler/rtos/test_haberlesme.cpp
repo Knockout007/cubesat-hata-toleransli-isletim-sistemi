@@ -2,15 +2,21 @@
  * @file    test_haberlesme.cpp
  * @brief   HaberlesmeTask ve paylaşılan seri portun gerçek FreeRTOS üzerinde denenmesi (PC).
  *
- * @details Aynı anda bir görev sürekli log yazar; gönderilen her çerçeve yine de sağlam çıkmalıdır. Sonra
- *          görev önce okurken, sonra gönderimin ortasında silinip yeniden başlatılır.
+ * @details Aynı anda bir görev sürekli log yazar; gönderilen her çerçeve yine de sağlam çıkmalıdır. Hakem yer
+ *          istasyonunun yerine geçer: komutları şifreler, telemetriyi çözer, saldırgan gibi de davranır.
+ *          Sonra görev önce okurken, sonra gönderimin ortasında silinip yeniden başlatılır.
  */
 #include "rtos_test_ortak.hpp"
 
 #include "alt_sistemler/guc/guc_yonetimi.hpp"
 #include "alt_sistemler/haberlesme/cerceve_ayirici.hpp"
 #include "alt_sistemler/haberlesme/haberlesme_task.hpp"
+#include "guvenlik/donem_defteri.hpp"
+#include "guvenlik/guvenli_kanal.hpp"
+#include "guvenlik/nonce_sayaci.hpp"
+#include "guvenlik/paket_muhru.hpp"
 #include "platform/masaustu/sahte_gpio.hpp"
+#include "platform/masaustu/sahte_isaret_bellegi.hpp"
 #include "rtos/bayt_kanali.hpp"
 #include "rtos/kritik_bolge.hpp"
 #include "rtos/log_task.hpp"
@@ -27,7 +33,15 @@ using kupuydu::alt_sistemler::GucModu;
 using kupuydu::alt_sistemler::GucYonetimi;
 using kupuydu::alt_sistemler::HaberlesmeTask;
 using kupuydu::alt_sistemler::YukAnahtarlari;
+using kupuydu::guvenlik::Anahtar;
+using kupuydu::guvenlik::DonemDefteri;
+using kupuydu::guvenlik::GuvenliKanal;
+using kupuydu::guvenlik::NonceSayaci;
+using kupuydu::guvenlik::PaketMuhru;
+using kupuydu::guvenlik::UYDU_KIMLIGI;
+using kupuydu::guvenlik::YER_KIMLIGI;
 using kupuydu::masaustu::SahteGpio;
+using kupuydu::masaustu::SahteIsaretBellegi;
 using kupuydu::rtos::BaytKanali;
 using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
@@ -38,6 +52,7 @@ using kupuydu::telemetri::Cerceve;
 using kupuydu::telemetri::cerceveYap;
 using kupuydu::telemetri::Paket;
 using kupuydu::telemetri::PaketTuru;
+using kupuydu::telemetri::SifreliPaket;
 using kupuydu::telemetri::TelemetriKuyrugu;
 using rtos_test::bekle;
 
@@ -97,6 +112,16 @@ class SahteOlcer final : public kupuydu::driver::IGucOlcer
     Sonuc oku(uint32_t, kupuydu::driver::GucOlcumu&) noexcept override { return Sonuc::DONANIM_HATASI; }
 };
 
+constexpr Anahtar ANAHTAR{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
+constexpr Anahtar YABANCI_ANAHTAR{9, 9, 9};
+constexpr GuvenliKanal KANAL(ANAHTAR);
+constexpr GuvenliKanal YABANCI_KANAL(YABANCI_ANAHTAR);
+constexpr PaketMuhru YER(KANAL, YER_KIMLIGI, UYDU_KIMLIGI);
+SahteIsaretBellegi s_flash(8U);
+DonemDefteri s_defter(s_flash);
+NonceSayaci s_nonce(s_defter);
+uint32_t s_donem = 0U;
+
 constexpr uint32_t YIGIN_KELIME = 1024U;
 TaskYigini<YIGIN_KELIME> s_logYigini;
 TaskYigini<YIGIN_KELIME> s_gurultuYigini;
@@ -115,7 +140,7 @@ TelemetriKuyrugu s_kuyruk;
 BaytKanali s_yerdenGelen;
 BaytKanali s_enjektor;
 HaberlesmeTask s_haberlesme(2U, s_haberlesmeYigini,
-                            {s_yerdenGelen, s_ortakUart, s_guc, s_kuyruk, &s_enjektor});
+                            {s_yerdenGelen, s_ortakUart, s_guc, s_kuyruk, KANAL, s_nonce, &s_enjektor});
 
 class GurultuTask final : public Task
 {
@@ -148,7 +173,8 @@ class HakemTask final : public Task
         uint32_t olcum = 0U;
         uint32_t cevap = 0U;
         uint32_t bozuk = 0U;
-        uint32_t siraAtlamasi = 0U;
+        uint32_t acilmayan = 0U;
+        uint32_t sayacAtlamasi = 0U;
         Paket sonCevap;
         std::string metin;
     };
@@ -157,11 +183,13 @@ class HakemTask final : public Task
     {
         komutlariDene();
         bozukCerceveyiDene();
+        saldirilariDene();
         enjektoruDene();
         olcumleriDene();
         const Ozet ozet = oku();
         bekle(ozet.durum >= 2U, "Durum paketi saniyede bir geliyor");
-        bekle((ozet.bozuk == 0U) && (ozet.siraAtlamasi == 0U), "Log ile karisan veya kaybolan paket yok");
+        bekle((ozet.bozuk == 0U) && (ozet.sayacAtlamasi == 0U) && (ozet.acilmayan == 0U),
+              "Log ile karisan veya kaybolan paket yok");
         bekle(satirlarSaglamMi(ozet.metin), "Log satirlari da bolunmedi");
         bekle(s_uart.mesgulSayisi == 0U, "Porta ayni anda iki gorev girmedi");
 
@@ -174,7 +202,7 @@ class HakemTask final : public Task
     {
         Ozet ozet;
         CerceveAyirici ayirici;
-        uint32_t beklenen = 0U;
+        uint64_t beklenen = (static_cast<uint64_t>(s_donem) << NonceSayaci::PAKET_BIT) + 1U;
         const uint32_t boyut = s_uart.boyut;
         for (uint32_t i = 0U; i < boyut; ++i)
         {
@@ -184,8 +212,8 @@ class HakemTask final : public Task
                 ozet.metin += static_cast<char>(s_uart.bellek[i]);
                 break;
             case CerceveAyirici::Olay::PAKET:
-                ozet.siraAtlamasi += (ayirici.paket().sira == beklenen) ? 0U : 1U;
-                beklenen = ayirici.paket().sira + 1U;
+                ozet.sayacAtlamasi += (ayirici.paket().baslik.sayac == beklenen) ? 0U : 1U;
+                beklenen = ayirici.paket().baslik.sayac + 1U;
                 paketiSay(ayirici.paket(), ozet);
                 break;
             case CerceveAyirici::Olay::BOZUK:
@@ -198,8 +226,14 @@ class HakemTask final : public Task
         return ozet;
     }
 
-    static void paketiSay(const Paket& paket, Ozet& ozet)
+    static void paketiSay(const SifreliPaket& sifreli, Ozet& ozet)
     {
+        Paket paket;
+        if (YER.ac(sifreli, paket) != Sonuc::BASARILI)
+        {
+            ++ozet.acilmayan;
+            return;
+        }
         switch (paket.tur)
         {
         case PaketTuru::DURUM:
@@ -242,23 +276,48 @@ class HakemTask final : public Task
         }
     }
 
-    // Dönüş: komuta tam bir cevap geldiyse ve cevap bu komuta aitse, içindeki sonuç.
-    static Sonuc komutVer(PaketTuru tur, const std::string& yuk)
+    // Yer istasyonunun hazırladığı gibi: yükün başında uydunun dönemi, sonra komutun kendisi.
+    static SifreliPaket komutYap(PaketTuru tur, const std::string& yuk, uint32_t donem = s_donem,
+                                 const PaketMuhru& gonderen = YER)
     {
-        static uint16_t sira = 100U;
-        ++sira;
-        const uint32_t once = oku().cevap;
-        Paket paket{tur, sira, {}};
+        ++s_komutSayaci;
+        Paket paket{tur, s_komutSayaci, {}};
+        for (uint32_t i = 0U; i < 4U; ++i)
+        {
+            static_cast<void>(paket.yuk.ekle(static_cast<uint8_t>(donem >> (8U * i))));
+        }
         for (const char bayt : yuk)
         {
             static_cast<void>(paket.yuk.ekle(static_cast<uint8_t>(bayt)));
         }
-        gonder(cerceveYap(paket));
+        SifreliPaket sifreli;
+        bekle(gonderen.muhurle(paket, sifreli) == Sonuc::BASARILI, "Komut sifrelendi");
+        return sifreli;
+    }
+
+    // Dönüş: komuta tam bir cevap geldiyse ve cevap bu komuta aitse, içindeki sonuç.
+    static Sonuc gonderVeCevabiAl(const SifreliPaket& komut)
+    {
+        const uint32_t once = oku().cevap;
+        gonder(cerceveYap(komut));
         vTaskDelay(pdMS_TO_TICKS(CEVAP_MS));
         const Ozet ozet = oku();
-        const uint8_t* cevap = ozet.sonCevap.yuk.veri();
-        const bool bizim = (ozet.cevap == once + 1U) && ((cevap[0] | (cevap[1] << 8)) == sira);
-        return bizim ? static_cast<Sonuc>(cevap[3]) : Sonuc::ZAMAN_ASIMI;
+        if ((ozet.cevap != once + 1U) || (ozet.sonCevap.yuk.boyut() != 10U))
+        {
+            return Sonuc::ZAMAN_ASIMI;
+        }
+        uint64_t sayac = 0U;
+        for (uint32_t i = 0U; i < 8U; ++i)
+        {
+            sayac |= static_cast<uint64_t>(ozet.sonCevap.yuk.veri()[i]) << (8U * i);
+        }
+        return (sayac == komut.baslik.sayac) ? static_cast<Sonuc>(ozet.sonCevap.yuk.veri()[9])
+                                             : Sonuc::ZAMAN_ASIMI;
+    }
+
+    static Sonuc komutVer(PaketTuru tur, const std::string& yuk)
+    {
+        return gonderVeCevabiAl(komutYap(tur, yuk));
     }
 
     static void komutlariDene()
@@ -283,11 +342,46 @@ class HakemTask final : public Task
     static void bozukCerceveyiDene()
     {
         const uint32_t cevap = oku().cevap;
-        gonder(cerceveYap({PaketTuru::DURUM_ISTE, 1U, {}}), 3U);
+        gonder(cerceveYap(komutYap(PaketTuru::DURUM_ISTE, "")), 3U);
         vTaskDelay(pdMS_TO_TICKS(CEVAP_MS));
         bekle(s_haberlesme.bozukCerceveSayisi() == 1U, "Bozuk cerceve sayildi");
         bekle(oku().cevap == cevap, "Bozuk cerceveye cevap verilmedi");
         bekle(komutVer(PaketTuru::DURUM_ISTE, "") == Sonuc::BASARILI, "Sonraki komut calisti");
+    }
+
+    // Her saldırı paketi yolda bozulmamıştır, CRC'si doğrudur. Uygulansaydı uydu güneşe çıkardı.
+    static void saldiriReddedilmeli(const SifreliPaket& paket, const char* aciklama)
+    {
+        const uint32_t reddedilen = s_haberlesme.reddedilenPaketSayisi();
+        const uint32_t bozuk = s_haberlesme.bozukCerceveSayisi();
+        const bool cevapsiz = gonderVeCevabiAl(paket) == Sonuc::ZAMAN_ASIMI;
+        bekle(cevapsiz && !s_guc.durum().guneste &&
+                  (s_haberlesme.reddedilenPaketSayisi() == reddedilen + 1U) &&
+                  (s_haberlesme.bozukCerceveSayisi() == bozuk),
+              aciklama);
+    }
+
+    static void saldirilariDene()
+    {
+        const std::string ac(1U, '\1');
+        const SifreliPaket kayit = komutYap(PaketTuru::GUNESE_AL, ac);
+        bekle(gonderVeCevabiAl(kayit) == Sonuc::BASARILI, "Saldirganin kaydettigi komut once gecerliydi");
+        bekle(komutVer(PaketTuru::GUNESE_AL, std::string(1U, '\0')) == Sonuc::BASARILI, "Uydu yine golgede");
+        saldiriReddedilmeli(kayit, "Tekrarlanan komut reddedildi");
+
+        SifreliPaket degisen = komutYap(PaketTuru::GUNESE_AL, ac);
+        degisen.etiket[0] ^= 1U;
+        saldiriReddedilmeli(degisen, "Etiketi degistirilen komut reddedildi");
+        degisen = komutYap(PaketTuru::FAYDALI_YUKU_AC, ac);
+        degisen.baslik.tur = PaketTuru::GUNESE_AL;
+        saldiriReddedilmeli(degisen, "Basligi degistirilen komut reddedildi");
+
+        constexpr PaketMuhru YABANCI(YABANCI_KANAL, YER_KIMLIGI, UYDU_KIMLIGI);
+        saldiriReddedilmeli(komutYap(PaketTuru::GUNESE_AL, ac, s_donem, YABANCI),
+                            "Yanlis anahtarli komut reddedildi");
+        saldiriReddedilmeli(komutYap(PaketTuru::GUNESE_AL, ac, s_donem - 1U),
+                            "Onceki acilistan kalan komut reddedildi");
+        bekle(komutVer(PaketTuru::DURUM_ISTE, "") == Sonuc::BASARILI, "Saldirilardan sonra komut calisiyor");
     }
 
     static std::string enjektoreGelen()
@@ -326,7 +420,10 @@ class HakemTask final : public Task
 
     static void okurkenBaslatmayiDene()
     {
+        const SifreliPaket kayit = komutYap(PaketTuru::DURUM_ISTE, "");
+        bekle(gonderVeCevabiAl(kayit) == Sonuc::BASARILI, "Kaydedilen komut gecerliydi");
         bekle(s_haberlesme.yenidenBaslat() == Sonuc::BASARILI, "Gorev okurken yeniden baslatildi");
+        saldiriReddedilmeli(kayit, "Yeniden baslayan gorev eski komutu reddediyor");
         bekle(komutVer(PaketTuru::DURUM_ISTE, "") == Sonuc::BASARILI, "Yeniden baslayan gorev komut aliyor");
     }
 
@@ -336,7 +433,7 @@ class HakemTask final : public Task
         vTaskSuspend(xTaskGetHandle("Gurultu"));
         vTaskDelay(pdMS_TO_TICKS(CEVAP_MS));
         s_uart.takili = true;
-        gonder(cerceveYap({PaketTuru::DURUM_ISTE, 1U, {}}));
+        gonder(cerceveYap(komutYap(PaketTuru::DURUM_ISTE, "")));
         vTaskDelay(pdMS_TO_TICKS(CEVAP_MS));
         bekle(s_uart.mesgul, "Gorev gonderimin ortasinda");
         const uint32_t kurtarma = s_uart.kurtarma;
@@ -349,6 +446,8 @@ class HakemTask final : public Task
         vTaskDelay(pdMS_TO_TICKS(CEVAP_MS));
         bekle(oku().metin.size() > metin, "Log da portu kullanabiliyor");
     }
+
+    static inline uint64_t s_komutSayaci = 100U;
 };
 
 HakemTask s_hakem;
@@ -357,6 +456,7 @@ HakemTask s_hakem;
 
 int main()
 {
+    bekle(s_nonce.yeniDonem(s_donem) == Sonuc::BASARILI, "Paket sayaci basladi");
     s_guc.uygula(GucModu::NORMAL);
     s_log.kuyruguKur();
     s_kuyruk.kur();

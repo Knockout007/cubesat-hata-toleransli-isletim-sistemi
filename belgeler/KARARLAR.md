@@ -305,7 +305,7 @@
 - **Komutlar uygulanmadan önce baştan sona denetlenir** ve her birine cevap paketi döner. Bozuk çerçeveye cevap verilmez, sayılır.
 - **Kaybolan paket yeniden gönderilmez:** Yer istasyonu kaybı sıra numarasındaki boşluktan görür. Komut cevapsız kalırsa yer
   yeniden gönderebilir; bütün güç komutları iki kez uygulansa da sonuç aynıdır.
-- **Sınırı:** Bu sürümde şifre ve kimlik doğrulama yoktur, komutu herkes gönderebilir. Faz 4'te gelecek.
+- **Sınırı:** Bu sürümde şifre ve kimlik doğrulama yoktu, komutu herkes gönderebilirdi. K-037 bunu kapattı.
 - **Kartta doğrulanacak:** Gerçek hızda bayt kaybı olmadığı ve log ile telemetrinin birlikte porta sığdığı.
 
 ### K-032 · Yer istasyonunun çekirdeği
@@ -313,7 +313,7 @@
   betiği telemetriden etkilenmez.
 - **Cevap gelmezse komut en çok üç kez gönderilir.** Hata enjeksiyonu bunun dışındadır: cevap yolda kaybolduysa ikinci gönderim ikinci
   bir hata üretir ve deneyi bozardı.
-- **Kayıp paket sıra numarasından sayılır.** Numara 1000'den fazla atlarsa kayıp değil, kart reseti sayılır.
+- **Kayıp paket sayaçtaki boşluktan sayılır.** Kart reseti kayıp sayılmaz; sayacın üst yarısındaki dönemden anlaşılır (K-037).
   Sınırlama: numara başa dönmek üzereyken (son 1000 paket) gelen bir reset kayıp gibi görünür; reset anında kaybolan paketler ise sayılmaz.
 - **Kart gönderimin ortasında resetlenirse** yarım paket, hat 50 ms susunca bırakılır; açılış satırları gecikmeden okunur.
 
@@ -378,3 +378,31 @@
   dönem 1'e döner, anahtar da değiştirilmelidir.
 - **Bedeli (`-O0`):** 2.452 bayt Flash, 64 bayt RAM ve ayrılan sektör.
 - **Kartta doğrulanacak:** Reset'te, güç kesilip gelince ve yeniden program yüklenince dönemin arttığı; sektör 7'nin kart geldiğinde boş olduğu.
+
+### K-037 · Şifreli paketler, eski komutların reddi ve anahtarın saklanması
+- **Paket biçimi (sürüm 2):** Başlıkta gönderenin kimliği ve 64 bitlik sayaç, sonda 16 baytlık etiket var (MIMARI §5). Şifreleme paket başına
+  26 bayt ekler. Şifresiz sürüm 1 artık kabul edilmez; sayaç veya şifreleme çalışmazsa paket gönderilmez, açık yayına dönülmez.
+- **CRC neden kaldı:** Etiket gürültüyü de yakalardı, ama o zaman bozuk hat ile saldırı ayırt edilemezdi. CRC'si yanlış paket "bozuk", CRC'si
+  doğru ama etiketi yanlış paket "reddedilen" sayılır. Bedeli 2 bayttır.
+- **Eski komutlar (replay):** Şifre, kaydedilip yeniden gönderilen geçerli bir komutu durdurmaz. Uydu, sayacı son kabul edilenden büyük
+  olmayan komutu reddeder. Son sayaç TMR ile RAM'de durur ve reset'te kaybolur; bu yüzden her komut uydunun o anki dönemini (K-036) de
+  taşır. Reset'ten önce kaydedilen komut yeni dönemde geçersizdir.
+- **Yer istasyonu dönemi telemetriden öğrenir,** ilk telemetri gelmeden komut göndermez. Komut sayacı takvim saatidir (mikrosaniye);
+  program yeniden açılınca da büyür, dosyada saklamak gerekmez.
+- **Telemetrinin tekrarı:** Yer istasyonu her sayacı bir kez kabul eder. Sırası karışan paketler için 64 paketlik pencere vardır.
+- **Reddedilen komuta cevap verilmez,** yalnızca sayılır ve sayı DURUM paketiyle yere bildirilir.
+- **Anahtar repoda değildir:** Repo herkese açık. Anahtar proje kökündeki `uydu.key` dosyasındadır, `.gitignore` onu dışarıda bırakır.
+  `anahtar_uret` komutu rastgele üretir. Yer istasyonu dosyayı okur; kart programına CMake, derleme klasöründe ürettiği bir başlıkla koyar.
+  Dosya yoksa kart derlemesi durur: koda gömülü bir deneme anahtarı olsaydı fark edilmeden karta yüklenebilirdi. PC testleri anahtar istemez.
+- **Anahtar kartta Flash'tadır,** RAM'e kopyalanmaz. `.elf` dosyası da anahtarı içerir, paylaşılmamalıdır.
+- **Doğrulama:** C++ ve Python, projenin kodu kullanılmadan hesaplanan aynı iki pakete karşı denenir. Bir paketin türünde, kimliğinde,
+  sayacında, yükünde ve etiketinde her bit çevrildi; 264 denemenin hepsi iki dilde de reddedildi. Tekrar, eski dönem, yanlış anahtar ve
+  değiştirilmiş komut gerçek FreeRTOS üzerinde de denendi.
+- **Bedeli (`-O0`):** 15.408 bayt Flash (kütüphane dahil) ve 2.096 bayt RAM; RAM'in 2.048 baytı haberleşme görevinin 2 KB'tan 4 KB'a çıkan
+  yığınıdır. En derin çağrı zinciri yaklaşık 2,4 KB hesaplandı, eski yığın taşardı.
+- **Sınırları:**
+  - Enjektörün elle yazılan düz metin komutları (K-024) şifresizdir. Yalnızca deney derlemesinde vardır, uçuş derlemesinde yoktur.
+  - PC'nin saati geri alınırsa uydu, kart resetlenene kadar komutları reddeder.
+  - Yer istasyonu gördüğü sayaçları program kapanınca unutur; yeni açılan programa gerçek telemetriden önce eski kayıtlar gösterilebilir.
+  - Kartı eline geçiren biri anahtarı Flash'tan okuyabilir. Yörüngedeki uydu için tehdit modelinin dışındadır.
+- **Kartta doğrulanacak:** Gerçek hatta şifreli telemetri ve komutlar, haberleşme görevinin gerçek yığın kullanımı, paket başına süre (D6).

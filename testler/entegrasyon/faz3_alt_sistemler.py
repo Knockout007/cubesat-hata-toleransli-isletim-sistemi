@@ -15,7 +15,7 @@ from araclar.analiz.istatistik import wilson_araligi
 from araclar.hata_enjeksiyonu import gorev_tmr_deneyi as d4
 from araclar.hata_enjeksiyonu.olcum_kaydi import DeneyKimligi, commit_kimligi, kaydet
 from araclar.senaryo import yorunge_deneyi as d8
-from araclar.yer_istasyonu.cekirdek import seri_hat
+from araclar.yer_istasyonu.cekirdek import anahtar, seri_hat
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import YerIstasyonu
 
 PROJE_KOKU = Path(__file__).resolve().parents[2]
@@ -97,9 +97,10 @@ def main() -> int:
         secenekler.error("--tur ve --yorunge en az 1 olmalı")
 
     commit = commit_kimligi(PROJE_KOKU)
+    ortak_anahtar = anahtar.oku()
     hat = seri_hat.ac(girdi.port)
     try:
-        istasyon = YerIstasyonu(hat)
+        istasyon = YerIstasyonu(hat, ortak_anahtar)
         gecti = True
         if girdi.yalniz != "d8":
             gecti = gorev_tmr(istasyon, girdi.tur, girdi.seed, commit) and gecti

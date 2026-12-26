@@ -3,7 +3,7 @@
 İkisi aynı seri porttan gelir. Log'da sıfır bayt bulunmaz; sıfır her zaman çerçeve sınırıdır (K-031).
 """
 
-from araclar.yer_istasyonu.cekirdek.paket import EN_UZUN_KODLU, Paket, cerceve_coz
+from araclar.yer_istasyonu.cekirdek.paket import EN_UZUN_KODLU, SifreliPaket, cerceve_coz
 
 
 class AkisAyirici:
@@ -16,9 +16,9 @@ class AkisAyirici:
     def cerceve_icinde(self) -> bool:
         return self._cerceve is not None
 
-    def ekle(self, baytlar: bytes) -> list[Paket | str]:
+    def ekle(self, baytlar: bytes) -> list[SifreliPaket | str]:
         """Tamamlanan paketleri ve log satırlarını geliş sırasıyla döndürür."""
-        olaylar: list[Paket | str] = []
+        olaylar: list[SifreliPaket | str] = []
         for bayt in baytlar:
             if bayt == 0:
                 self._sinir(olaylar)
@@ -30,18 +30,18 @@ class AkisAyirici:
                     self._birak(olaylar)
         return olaylar
 
-    def hat_sustu(self) -> list[Paket | str]:
+    def hat_sustu(self) -> list[SifreliPaket | str]:
         """Bir çerçeve sürerken hat sustuğunda çağrılır: kart gönderimin ortasında resetlenmiş olabilir.
 
         Bırakılmasaydı açılış satırları, sonraki paket gelene kadar çerçevenin devamı sanılırdı.
         """
-        olaylar: list[Paket | str] = []
+        olaylar: list[SifreliPaket | str] = []
         if self._cerceve:
             self._birak(olaylar)
         self._cerceve = None
         return olaylar
 
-    def _sinir(self, olaylar: list[Paket | str]) -> None:
+    def _sinir(self, olaylar: list[SifreliPaket | str]) -> None:
         if self._cerceve is None and not _log_mu(self._satir):
             self._satir.clear()  # Yayının ortasında bağlandık: bunlar yarım bir çerçevenin baytları.
         kodlu, self._cerceve = self._cerceve, bytearray()
@@ -56,7 +56,7 @@ class AkisAyirici:
         else:
             self.bozuk_cerceve += 1
 
-    def _birak(self, olaylar: list[Paket | str]) -> None:
+    def _birak(self, olaylar: list[SifreliPaket | str]) -> None:
         """Çerçeve olamayacak kadar uzun veya yarım kalmış parça. İçinde satır varsa log olarak kurtarılır."""
         parca, self._cerceve = self._cerceve, None
         if not _log_mu(parca):
@@ -64,7 +64,7 @@ class AkisAyirici:
         if len(parca) > EN_UZUN_KODLU or b"\n" in parca:
             self._metin(parca, olaylar)
 
-    def _metin(self, baytlar: bytes, olaylar: list[Paket | str]) -> None:
+    def _metin(self, baytlar: bytes, olaylar: list[SifreliPaket | str]) -> None:
         self._satir += baytlar
         while (son := self._satir.find(b"\n")) >= 0:
             # Reset anında yarım kalan baytlar bozuk olabilir; okuyan taraf onlar yüzünden durmasın.

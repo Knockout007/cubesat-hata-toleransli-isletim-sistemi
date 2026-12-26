@@ -21,6 +21,22 @@ Sonuc NonceSayaci::yeniDonem(uint32_t& donem) noexcept
     return sonuc;
 }
 
+Sonuc NonceSayaci::donem(uint32_t& donem) noexcept
+{
+    uint64_t son = BASLAMADI;
+    const Sonuc sonuc = m_sonVerilen.oku(son);
+    if (!kullanilabilirMi(sonuc))
+    {
+        return sonuc;
+    }
+    if (son == BASLAMADI)
+    {
+        return Sonuc::GECERSIZ_PARAMETRE;
+    }
+    donem = static_cast<uint32_t>(son >> PAKET_BIT);
+    return sonuc;
+}
+
 Sonuc NonceSayaci::sonraki(uint64_t& sayac) noexcept
 {
     uint64_t son = BASLAMADI;

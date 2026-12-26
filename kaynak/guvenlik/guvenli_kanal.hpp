@@ -54,7 +54,7 @@ class GuvenliKanal
 {
   public:
     // Anahtar kopyalanmaz: Flash'taki sabit her çağrıda yeniden okunur, RAM'de bozulacak bir kopyası olmaz.
-    explicit GuvenliKanal(const Anahtar& anahtar) noexcept : m_anahtar(anahtar) {}
+    constexpr explicit GuvenliKanal(const Anahtar& anahtar) noexcept : m_anahtar(anahtar) {}
     explicit GuvenliKanal(Anahtar&&) = delete; // Geçici nesne verilirse başvuru boşta kalırdı.
 
     // baslik: şifrelenmeyen ama etikete katılan baytlar.

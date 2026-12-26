@@ -20,9 +20,9 @@ using Baytlar = std::vector<uint8_t>;
 namespace
 {
 
-Baytlar cerceve(uint16_t sira)
+Baytlar cerceve(uint64_t sayac)
 {
-    const Cerceve c = cerceveYap({PaketTuru::DURUM_ISTE, sira, {}});
+    const Cerceve c = cerceveYap({{PaketTuru::DURUM_ISTE, 1U, sayac}, {}, {}});
     return {c.veri(), c.veri() + c.boyut()};
 }
 
@@ -38,7 +38,7 @@ struct Akis
                 metin += static_cast<char>(bayt);
                 break;
             case Olay::PAKET:
-                siralar.push_back(ayirici.paket().sira);
+                sayaclar.push_back(ayirici.paket().baslik.sayac);
                 break;
             case Olay::BOZUK:
                 ++bozuk;
@@ -52,11 +52,11 @@ struct Akis
 
     CerceveAyirici ayirici;
     std::string metin;
-    std::vector<uint32_t> siralar;
+    std::vector<uint64_t> sayaclar;
     uint32_t bozuk = 0U;
 };
 
-using Siralar = std::vector<uint32_t>;
+using Sayaclar = std::vector<uint64_t>;
 
 } // namespace
 
@@ -69,7 +69,7 @@ TEST(CerceveAyirici, MetinVePaketlerAyrilir)
     akis.ver(cerceve(2U));
     akis.ver(cerceve(3U));
     EXPECT_EQ(akis.metin, "hata dongu\n");
-    EXPECT_EQ(akis.siralar, (Siralar{1U, 2U, 3U}));
+    EXPECT_EQ(akis.sayaclar, (Sayaclar{1U, 2U, 3U}));
     EXPECT_EQ(akis.bozuk, 0U);
 }
 
@@ -81,7 +81,7 @@ TEST(CerceveAyirici, BozukCerceveAtilirSonrakiOkunur)
     akis.ver(bozuk);
     akis.ver(cerceve(2U));
     EXPECT_EQ(akis.bozuk, 1U);
-    EXPECT_EQ(akis.siralar, (Siralar{2U}));
+    EXPECT_EQ(akis.sayaclar, (Sayaclar{2U}));
 }
 
 // Baştaki sınır baytı kaybolursa sondaki, yeni çerçevenin başı sanılır; sonraki paket yine de okunmalı.
@@ -93,7 +93,7 @@ TEST(CerceveAyirici, SinirBaytiKaybolursaSonrakiPaketteHizalanir)
     akis.ver(yarim);
     akis.ver(cerceve(2U));
     akis.ver(cerceve(3U));
-    EXPECT_EQ(akis.siralar, (Siralar{2U, 3U}));
+    EXPECT_EQ(akis.sayaclar, (Sayaclar{2U, 3U}));
 }
 
 TEST(CerceveAyirici, FazlaUzunCerceveAtilir)
@@ -104,7 +104,7 @@ TEST(CerceveAyirici, FazlaUzunCerceveAtilir)
     akis.ver(Baytlar{0U});
     akis.ver(cerceve(5U));
     EXPECT_EQ(akis.bozuk, 1U);
-    EXPECT_EQ(akis.siralar, (Siralar{5U}));
+    EXPECT_EQ(akis.sayaclar, (Sayaclar{5U}));
 }
 
 TEST(CerceveAyirici, YarimCerceveBirakilincaMetinYineOkunur)

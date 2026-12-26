@@ -9,6 +9,8 @@
  */
 #include "platform/stm32f4/uygulama.h"
 
+#include "anahtar_yerel.hpp"
+
 #include "alt_sistemler/faydali_yuk/faydali_yuk_task.hpp"
 #include "alt_sistemler/guc/guc_oylayici_task.hpp"
 #include "alt_sistemler/guc/guc_task.hpp"
@@ -20,6 +22,7 @@
 #include "enjeksiyon/hata_enjektoru_task.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
 #include "guvenlik/donem_defteri.hpp"
+#include "guvenlik/guvenli_kanal.hpp"
 #include "guvenlik/nonce_sayaci.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
 #include "hata_tolerans/reset_kaydi.hpp"
@@ -71,6 +74,7 @@ using kupuydu::driver::Bmp180Driver;
 using kupuydu::driver::Ina3221Driver;
 using kupuydu::enjeksiyon::HataNoktasi;
 using kupuydu::guvenlik::DonemDefteri;
+using kupuydu::guvenlik::GuvenliKanal;
 using kupuydu::guvenlik::NonceSayaci;
 using kupuydu::hata_tolerans::AcilisDurumu;
 using kupuydu::hata_tolerans::DenetleyiciTask;
@@ -128,10 +132,10 @@ TaskYigini<YIGIN_KELIME> s_durumYigini;
 TaskYigini<YIGIN_KELIME> s_ledYigini;
 TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
 std::array<TaskYigini<YIGIN_KELIME>, KararKanali::KOPYA_SAYISI> s_gucYiginlari;
-// Sensör okuyan görevlerde driver, I2C ve HAL iç içe çağrılır; haberleşme paketleri yığında hazırlar.
-TaskYigini<2U * YIGIN_KELIME> s_haberlesmeYigini;
+// Sensör okuyan görevlerde driver, I2C ve HAL iç içe çağrılır.
 TaskYigini<2U * YIGIN_KELIME> s_faydaliYukYigini;
 TaskYigini<2U * YIGIN_KELIME> s_oylayiciYigini;
+TaskYigini<4U * YIGIN_KELIME> s_haberlesmeYigini; // AES-GCM ara değerlerini ve paketleri yığında tutar.
 
 UartDriver s_uart(huart2);
 PaylasilanUart s_ortakUart(s_uart); // Görevler portu yalnızca bunun üzerinden kullanır.
@@ -153,6 +157,7 @@ ResetKaydi s_resetKaydi(s_yedekBellek);
 FlashIsaretBellegi s_isaretBellegi;
 DonemDefteri s_donemDefteri(s_isaretBellegi);
 NonceSayaci s_nonceSayaci(s_donemDefteri);
+constexpr GuvenliKanal s_kanal(kupuydu::stm32f4::ANAHTAR); // Sabit olduğu için RAM'de değil Flash'ta durur.
 LogTask s_log(s_ortakUart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
 TelemetriKuyrugu s_telemetriKuyrugu;
@@ -173,11 +178,13 @@ DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg,
 
 #if !defined(KUPUYDU_HATA_ENJEKSIYONU)
 HaberlesmeTask s_haberlesme(HABERLESME_ONCELIGI, s_haberlesmeYigini,
-                            {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, nullptr});
+                            {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, s_kanal, s_nonceSayaci,
+                             nullptr});
 #else
 BaytKanali s_enjektorKanali;
 HaberlesmeTask s_haberlesme(HABERLESME_ONCELIGI, s_haberlesmeYigini,
-                            {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, &s_enjektorKanali});
+                            {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, s_kanal, s_nonceSayaci,
+                             &s_enjektorKanali});
 
 void hardFaultUret() noexcept
 {

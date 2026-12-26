@@ -3,8 +3,8 @@
  * @brief   Giden her pakete, reset ve güç kesintisinden sonra bile tekrarlanmayan bir sayaç değeri verir.
  *
  * @details Aynı anahtarla aynı nonce iki kez kullanılırsa AES-GCM'in koruması çöker. Sayacın üst 32 biti
- *          dönem numarası, alt 32 biti o dönemdeki paket numarasıdır. Her açılış yeni bir dönem açtığı için sayaç, son
- *          paketin numarası hiçbir yere kaydedilmese de geri gitmez.
+ *          dönem numarası, alt 32 biti o dönemdeki paket numarasıdır. Her açılış yeni bir dönem açtığı için
+ *          sayaç, son paketin numarası hiçbir yere kaydedilmese de geri gitmez.
  *
  *          Çalışırken sayaç RAM'de TMR ile korunur. Üç kopya da farklılaşırsa eski değer tahmin edilmez, yeni
  *          bir döneme geçilir.
@@ -43,6 +43,11 @@ class NonceSayaci
     // Dönüş: BASARILI; bellek hatası giderildiyse DUZELTILDI; yeni dönem gerekip de açılamadıysa DOLU veya
     //        DONANIM_HATASI (sayac değişmez, paket gönderilmemelidir).
     [[nodiscard]] Sonuc sonraki(uint64_t& sayac) noexcept;
+
+    // Sürmekte olan dönemi yazar. Dönüş: BASARILI veya DUZELTILDI; dönem açılmadıysa GECERSIZ_PARAMETRE,
+    // kopyalar
+    //        kurtarılamıyorsa DUZELTILEMEDI (donem değişmez).
+    [[nodiscard]] Sonuc donem(uint32_t& donem) noexcept;
 
   private:
     static constexpr uint64_t BASLAMADI = 0U; // Dönemler 1'den başladığı için geçerli bir sayaç 0 olamaz.

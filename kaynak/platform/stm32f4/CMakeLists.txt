@@ -18,6 +18,24 @@ add_executable(kupuydu_ucus
 set_target_properties(kupuydu_ucus PROPERTIES SUFFIX ".elf" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 add_subdirectory(cmake/stm32cubemx)
 
+# Anahtar koda yazılmaz: repo herkese açık. Yer istasyonunun da okuduğu dosyadan alınır, derleme klasörüne üretilen
+# başlıkla programa girer (K-037). Aynı nedenle .elf dosyası da paylaşılmamalıdır.
+set(KUPUYDU_ANAHTAR_DOSYASI ${CMAKE_SOURCE_DIR}/uydu.key CACHE FILEPATH "Uydu ile yer istasyonunun ortak anahtarı")
+if(NOT EXISTS ${KUPUYDU_ANAHTAR_DOSYASI})
+    message(FATAL_ERROR "Şifreleme anahtarı yok: ${KUPUYDU_ANAHTAR_DOSYASI}\n"
+                        "Oluşturmak için proje kökünde: python -m araclar.yer_istasyonu.anahtar_uret")
+endif()
+file(STRINGS ${KUPUYDU_ANAHTAR_DOSYASI} ANAHTAR_METNI)
+string(LENGTH "${ANAHTAR_METNI}" ANAHTAR_UZUNLUGU)
+if(NOT ANAHTAR_UZUNLUGU EQUAL 32 OR NOT ANAHTAR_METNI MATCHES "^[0-9a-f]+$")
+    message(FATAL_ERROR "${KUPUYDU_ANAHTAR_DOSYASI} içinde tek satırda 32 küçük onaltılık basamak olmalı")
+endif()
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1, " KUPUYDU_ANAHTAR_BAYTLARI "${ANAHTAR_METNI}")
+configure_file(anahtar_yerel.hpp.in ${CMAKE_CURRENT_BINARY_DIR}/uretilen/anahtar_yerel.hpp @ONLY)
+# Dosya değişince sonraki derleme yeni anahtarı alır.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${KUPUYDU_ANAHTAR_DOSYASI})
+target_include_directories(kupuydu_ucus PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/uretilen)
+
 # Anahtar sözcüksüz biçim zorunlu: üretilen dosya da böyle bağlıyor, CMake ikisinin karışmasına izin vermez.
 target_link_libraries(kupuydu_ucus stm32cubemx kupuydu_rtos)
 

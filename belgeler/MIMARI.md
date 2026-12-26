@@ -74,30 +74,27 @@ Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin payla�
 
 ## 5. Telemetri paketi
 
-Şimdiki biçim (sürüm 1, şifresiz, K-031). Sınır baytı sıfırdır ve COBS sayesinde paketin içinde hiç geçmez:
+Sürüm 2, şifreli (K-037). Sınır baytı sıfırdır ve COBS sayesinde paketin içinde hiç geçmez:
 
 ```
-| 00 | COBS( sürüm 1B | tür 1B | sıra 2B | yük 0-64B | CRC16 2B ) | 00 |
+| 00 | COBS( sürüm 1B | tür 1B | cihaz 4B | sayaç 8B | şifreli yük 0-64B | etiket 16B | CRC16 2B ) | 00 |
+              başlık: şifresiz, etiketle korunur        nonce = cihaz + sayaç = 12 bayt
 ```
+
+- **Başlık** şifrelenmez ama GCM'in "ek doğrulanmış veri" (AAD) alanına verilir: okunabilir, değiştirilemez.
+- **Cihaz** gönderenin kimliğidir: uydu 1, yer istasyonu 2. Her uç yalnızca karşı ucun paketini açar.
+- **CRC** hattaki gürültüyü, **etiket** kasıtlı değişikliği yakalar. Telemetride ikisi ayrı sayılır (bozuk ve reddedilen).
+- **Komutların yükü** uydunun şimdiki dönemiyle (4B) başlar; aşağıdaki tabloda gösterilmez.
 
 | Tür | Yön | Yük |
 |-----|-----|-----|
-| `0x01` DURUM | Yere | Zaman, güç modu, güneş ve faydalı yük bayrakları, doluluk, ölçüm sonucu, atılan kayıt, bozuk çerçeve, üç kanal |
+| `0x01` DURUM | Yere | Zaman, güç modu, güneş ve faydalı yük bayrakları, doluluk, ölçüm sonucu, atılan kayıt, bozuk çerçeve, reddedilen paket, üç kanal |
 | `0x02` FAYDALI_YUK | Yere | Zaman, sonuç, sıcaklık, basınç |
-| `0x03` CEVAP | Yere | Komutun sırası ve türü, sonuç |
+| `0x03` CEVAP | Yere | Komutun sayacı ve türü, sonuç |
 | `0x81` DURUM_ISTE | Uyduya | Yok |
 | `0x82` MOD_SINIRLA | Uyduya | Güç modu |
 | `0x83` FAYDALI_YUKU_AC | Uyduya | 0 veya 1 |
 | `0x84` GUNESE_AL | Uyduya | 0 veya 1 |
 | `0x85` HATA_ENJEKTE_ET | Uyduya | Enjektör komutu, düz metin |
 
-Bayt yerleşimi `telemetri_paketleri.hpp` içindedir. Faz 4'te (taslak):
-
-```
-| Başlık (şifresiz, doğrulanır)          | Şifreli yük         | Etiket   |
-| sürüm 1B | tür 1B | cihaz 4B | sayaç 8B | telemetri verisi    | 16B      |
-             nonce = cihaz (4B) + sayaç (8B) = 12 bayt
-```
-
-Başlık şifrelenmez ama GCM'in "ek doğrulanmış veri" (AAD) alanına verilir: okunabilir, değiştirilemez.
-Paketler kanalda COBS ile çerçevelenir (paket sınırlarını bulmak için).
+Bayt yerleşimi `telemetri_paketleri.hpp` içindedir.

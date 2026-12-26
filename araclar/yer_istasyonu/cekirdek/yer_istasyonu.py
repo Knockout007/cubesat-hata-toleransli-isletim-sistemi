@@ -7,22 +7,25 @@ from dataclasses import dataclass
 
 from araclar.yer_istasyonu.cekirdek import seri_hat
 from araclar.yer_istasyonu.cekirdek.ayirici import AkisAyirici
+from araclar.yer_istasyonu.cekirdek.muhur import Muhur, RedHatasi
 from araclar.yer_istasyonu.cekirdek.paket import (
-    SIRA_SAYISI,
     Cevap,
     Komut,
     Paket,
     PaketHatasi,
+    SifreliPaket,
     Telemetri,
     cerceve_yap,
     telemetriyi_coz,
 )
+from araclar.yer_istasyonu.cekirdek.tekrar_penceresi import TekrarPenceresi, donem
 
 CEVAP_SURESI_S = 0.5
 EN_COK_GONDERME = 3
+DONEM_BOYU = 4
 
-# Sıra numarası bundan fazla atlarsa kart yeniden başlamıştır; bu kadar paketin kaybolması dakikalar sürerdi.
-EN_BUYUK_ATLAMA = 1000
+# İlk komuttan önce telemetri beklenir; kart saniyede bir durum paketi gönderir.
+DONEM_BEKLEME_S = 3.0
 
 
 @dataclass(frozen=True)
@@ -32,30 +35,46 @@ class LogSatiri:
 
 @dataclass(frozen=True)
 class Anlasilmayan:
-    """CRC'si doğru ama içeriği çözülemeyen paket."""
+    """Doğru anahtarla gelen ama içeriği çözülemeyen paket."""
 
     neden: str
 
 
 @dataclass(frozen=True)
+class Reddedilen:
+    """Yolda bozulmamış ama sahte, değiştirilmiş veya tekrarlanmış paket. İçeriği kullanılmaz."""
+
+    neden: str
+
+
+class DonemBilinmiyor(RuntimeError):
+    """Karttan hiç geçerli telemetri gelmeden komut gönderilemez (K-037)."""
+
+
+@dataclass(frozen=True)
 class Olay:
     an: float  # Bilgisayara ulaştığı an, saniye. Yalnızca farkları anlamlıdır.
-    icerik: Telemetri | LogSatiri | Anlasilmayan
+    icerik: Telemetri | LogSatiri | Anlasilmayan | Reddedilen
 
 
 class YerIstasyonu:
-    def __init__(self, hat: seri_hat.Hat, saat: Callable[[], float] = time.monotonic):
-        self.kayip_paket = 0
+    def __init__(self, hat: seri_hat.Hat, anahtar: bytes, saat: Callable[[], float] = time.monotonic):
+        self.reddedilen_paket = 0
         self._hat = hat
         self._saat = saat
         self._ayirici = AkisAyirici()
         self._bekleyen: deque[Olay] = deque()
-        self._beklenen_sira: int | None = None
-        self._komut_sirasi = 0
+        self._muhur = Muhur(anahtar)
+        self._pencere = TekrarPenceresi()
+        self._komut_sayaci = 0
 
     @property
     def bozuk_cerceve(self) -> int:
         return self._ayirici.bozuk_cerceve
+
+    @property
+    def kayip_paket(self) -> int:
+        return self._pencere.kayip
 
     def oku(self) -> list[Olay]:
         """Yeni olayları döndürür. Hat boşsa kısa süre bekler ve boş liste dönebilir."""
@@ -78,28 +97,40 @@ class YerIstasyonu:
         return self._bekleyen.popleft()
 
     def gonder(self, komut: Komut) -> int:
-        """Komutu bir kez gönderir, cevap beklemez. Dönüş: cevapta geri gelecek sıra numarası."""
-        self._komut_sirasi = (self._komut_sirasi + 1) % SIRA_SAYISI
-        self._hat.write(cerceve_yap(Paket(komut.tur, self._komut_sirasi, komut.yuk)))
-        return self._komut_sirasi
+        """Komutu bir kez gönderir, cevap beklemez. Dönüş: cevapta geri gelecek sayaç."""
+        if self._pencere.en_buyuk is None:
+            raise DonemBilinmiyor("karttan henüz geçerli telemetri gelmedi")
+        # Takvim saati, program yeniden açılınca da ilerlemiş olur; sayacı bir dosyada saklamak gerekmez.
+        self._komut_sayaci = max(self._komut_sayaci + 1, time.time_ns() // 1000)
+        yuk = donem(self._pencere.en_buyuk).to_bytes(DONEM_BOYU, "little") + komut.yuk
+        self._hat.write(cerceve_yap(self._muhur.muhurle(Paket(komut.tur, self._komut_sayaci, yuk))))
+        return self._komut_sayaci
 
     def komut_ver(self, komut: Komut) -> Cevap | None:
         """Komutu gönderir ve cevabını bekler; cevap gelmezse None.
 
         Beklerken gelen diğer olaylar kaybolmaz, cevapla birlikte sonraki oku() çağrısında döner.
         """
-        siralar = set()
+        if not self._donemi_bekle():
+            return None
+        sayaclar = set()
         for _ in range(EN_COK_GONDERME if komut.tekrarlanabilir else 1):
-            siralar.add(self.gonder(komut))
+            sayaclar.add(self.gonder(komut))
             bitis = self._saat() + CEVAP_SURESI_S
             while self._saat() < bitis:
                 yeni = self._hatti_oku()
                 self._bekleyen += yeni
                 for olay in yeni:
                     # Önceki denemenin geç kalan cevabı da geçerlidir.
-                    if isinstance(olay.icerik, Cevap) and olay.icerik.komut_sirasi in siralar:
+                    if isinstance(olay.icerik, Cevap) and olay.icerik.komut_sayaci in sayaclar:
                         return olay.icerik
         return None
+
+    def _donemi_bekle(self) -> bool:
+        bitis = self._saat() + DONEM_BEKLEME_S
+        while self._pencere.en_buyuk is None and self._saat() < bitis:
+            self._bekleyen += self._hatti_oku()
+        return self._pencere.en_buyuk is not None
 
     def _hatti_oku(self) -> list[Olay]:
         baytlar = seri_hat.oku(self._hat)
@@ -107,12 +138,14 @@ class YerIstasyonu:
         ham = self._ayirici.ekle(baytlar) if baytlar else self._ayirici.hat_sustu()
         return [Olay(an, LogSatiri(h) if isinstance(h, str) else self._paketi_coz(h)) for h in ham]
 
-    def _paketi_coz(self, paket: Paket) -> Telemetri | Anlasilmayan:
-        if self._beklenen_sira is not None:
-            atlama = (paket.sira - self._beklenen_sira) % SIRA_SAYISI
-            self.kayip_paket += atlama if atlama <= EN_BUYUK_ATLAMA else 0
-        self._beklenen_sira = (paket.sira + 1) % SIRA_SAYISI
+    def _paketi_coz(self, sifreli: SifreliPaket) -> Telemetri | Anlasilmayan | Reddedilen:
         try:
+            paket = self._muhur.ac(sifreli)
+            if not self._pencere.kabul_et(paket.sayac):
+                raise RedHatasi(f"tekrarlanan veya çok eski paket, sayaç {paket.sayac:#x}")
             return telemetriyi_coz(paket)
+        except RedHatasi as neden:
+            self.reddedilen_paket += 1
+            return Reddedilen(str(neden))
         except PaketHatasi as neden:
             return Anlasilmayan(str(neden))

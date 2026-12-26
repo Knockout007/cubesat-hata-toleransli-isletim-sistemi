@@ -5,8 +5,10 @@ Batarya ve mod kuralı kartınkinin sadeleştirilmiş halidir. Bozuk davranış 
 
 import struct
 
+from araclar.yer_istasyonu.cekirdek.muhur import UYDU_KIMLIGI, YER_KIMLIGI, Muhur
 from araclar.yer_istasyonu.cekirdek.paket import Paket, PaketTuru, cerceve_coz, cerceve_yap
 
+ANAHTAR = bytes(range(16))
 TUR_MS = 500
 MODLAR = ("NORMAL", "DUSUK_GUC", "GUVENLI")
 KAPASITE_UJ = 1_800_000
@@ -25,7 +27,8 @@ class SahteUydu:
         self._suclu = suclu  # Kurtarma satırında yanlış görev adı.
         self._ms = 0
         self._cikan = bytearray()
-        self._sira = 0
+        self._muhur = Muhur(ANAHTAR, UYDU_KIMLIGI, YER_KIMLIGI)
+        self._sayac = 1 << 32
         self._tur = 0
         self._mod = 0
         self._sinir = 0
@@ -51,9 +54,9 @@ class SahteUydu:
         return veri
 
     def write(self, veri: bytes) -> int:
-        komut = cerceve_coz(veri[1:-1])
-        self._uygula(komut)
-        self._paket(PaketTuru.CEVAP, struct.pack("<HBB", komut.sira, komut.tur, 0))
+        komut = self._muhur.ac(cerceve_coz(veri[1:-1]))
+        self._uygula(Paket(komut.tur, komut.sayac, komut.yuk[4:]))  # Baştaki dönem denetlenmez.
+        self._paket(PaketTuru.CEVAP, struct.pack("<QBB", komut.sayac, komut.tur, 0))
         return len(veri)
 
     def close(self) -> None:
@@ -137,12 +140,12 @@ class SahteUydu:
         kanallar = [deger for akim in self._akimlar for deger in (3300, akim)]
         self._paket(
             PaketTuru.DURUM,
-            struct.pack("<IBBHBII6i", self._ms, self._mod, bayraklar, self._doluluk(), 0, 0, 0, *kanallar),
+            struct.pack("<IBBHBIII6i", self._ms, self._mod, bayraklar, self._doluluk(), 0, 0, 0, 0, *kanallar),
         )
 
     def _paket(self, tur: int, yuk: bytes) -> None:
-        self._cikan += cerceve_yap(Paket(tur, self._sira, yuk))
-        self._sira += 1
+        self._sayac += 1
+        self._cikan += cerceve_yap(self._muhur.muhurle(Paket(tur, self._sayac, yuk)))
 
     def _yaz(self, metin: str) -> None:
         self._cikan += metin.encode() + b"\r\n"

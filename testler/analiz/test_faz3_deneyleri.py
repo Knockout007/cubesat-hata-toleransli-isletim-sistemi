@@ -12,17 +12,17 @@ from araclar.hata_enjeksiyonu.olcum_kaydi import DeneyKimligi, kaydet
 from araclar.senaryo import yorunge_deneyi as d8
 from araclar.yer_istasyonu.cekirdek import paket as p
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import YerIstasyonu
-from sahte_uydu import SahteUydu
+from sahte_uydu import ANAHTAR, SahteUydu
 
 
 def d4_yurut(uydu: SahteUydu, tur: int = 1) -> tuple[list[d4.Deneme], d4.GorevTmrDeneyi]:
-    deney = d4.GorevTmrDeneyi(YerIstasyonu(uydu, uydu.saat), seed=1)
+    deney = d4.GorevTmrDeneyi(YerIstasyonu(uydu, ANAHTAR, uydu.saat), seed=1)
     return list(deney.yurut(tur)), deney
 
 
 def d8_yurut(yorunge: int = 1, **ayarlar) -> d8.Sonuc:
     uydu = SahteUydu(**ayarlar)
-    return d8.YorungeDeneyi(YerIstasyonu(uydu, uydu.saat)).yurut(yorunge)
+    return d8.YorungeDeneyi(YerIstasyonu(uydu, ANAHTAR, uydu.saat)).yurut(yorunge)
 
 
 class OylamaLoguTesti(unittest.TestCase):
@@ -108,12 +108,12 @@ class YorungeTesti(unittest.TestCase):
         uydu = SahteUydu(akim_ua=12_000)
         uydu._enerji = 0
         with self.assertRaises(d8.SenaryoHatasi):
-            d8.YorungeDeneyi(YerIstasyonu(uydu, uydu.saat)).yurut(1)
+            d8.YorungeDeneyi(YerIstasyonu(uydu, ANAHTAR, uydu.saat)).yurut(1)
 
     def test_mod_ve_akim_denetimi(self):
         def durum(mod, doluluk, *akimlar, sonuc=p.Sonuc.BASARILI):
             kanallar = tuple(p.Kanal(3300, akim) for akim in akimlar)
-            return p.Durum(1000, mod, True, True, doluluk, sonuc, 0, 0, kanallar)
+            return p.Durum(1000, mod, True, True, doluluk, sonuc, 0, 0, 0, kanallar)
 
         normal = durum(p.GucModu.NORMAL, 900, 6000, 6000, 6000)
         self.assertEqual((d8.dolulugu_denetle(normal), d8.yukleri_denetle(normal, normal)), ("", ""))

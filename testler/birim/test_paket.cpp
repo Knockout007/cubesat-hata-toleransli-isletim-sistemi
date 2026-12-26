@@ -15,14 +15,17 @@ using Baytlar = std::vector<uint8_t>;
 namespace
 {
 
-Paket paketYap(PaketTuru tur, uint16_t sira, const Baytlar& yuk)
+SifreliPaket paketYap(PaketTuru tur, uint64_t sayac, const Baytlar& yuk)
 {
-    Paket paket;
-    paket.tur = tur;
-    paket.sira = sira;
+    SifreliPaket paket;
+    paket.baslik = {tur, 0xA0B0C0D0U, sayac};
     for (const uint8_t bayt : yuk)
     {
         EXPECT_EQ(paket.yuk.ekle(bayt), Sonuc::BASARILI);
+    }
+    for (uint32_t i = 0U; i < ETIKET_BOYU; ++i)
+    {
+        paket.etiket[i] = static_cast<uint8_t>(i * 16U);
     }
     return paket;
 }
@@ -33,36 +36,33 @@ Baytlar baytlar(const Cerceve& cerceve)
 }
 
 // İki uçtaki sınır baytı olmadan çözer.
-Sonuc coz(const Baytlar& cerceve, Paket& cikti)
+Sonuc coz(const Baytlar& cerceve, SifreliPaket& cikti)
 {
     return cerceveCoz(cerceve.data() + 1U, static_cast<uint32_t>(cerceve.size()) - 2U, cikti);
 }
 
 } // namespace
 
-// Beklenen baytlar Python'da ayrıca hesaplandı (binascii.crc_hqx ve ayrı bir COBS kodlayıcı).
-TEST(Paket, PythonIleAyniCerceveyiUretir)
+TEST(Paket, BaslikBaytlariKucukBaytOnceDizilir)
 {
-    EXPECT_EQ(baytlar(cerceveYap(paketYap(PaketTuru::MOD_SINIRLA, 0x1234U, {0x02}))),
-              (Baytlar{0x00, 0x08, 0x01, 0x82, 0x34, 0x12, 0x02, 0x3B, 0xD7, 0x00}));
-    EXPECT_EQ(baytlar(cerceveYap(paketYap(PaketTuru::DURUM_ISTE, 0U, {}))),
-              (Baytlar{0x00, 0x03, 0x01, 0x81, 0x01, 0x03, 0x1E, 0xFE, 0x00}));
+    EXPECT_EQ(baslikBaytlari({PaketTuru::MOD_SINIRLA, 0x01020304U, 0x1112131415161718ULL}),
+              (BaslikBaytlari{2, 0x82, 4, 3, 2, 1, 0x18, 0x17, 0x16, 0x15, 0x14, 0x13, 0x12, 0x11}));
 }
 
 TEST(Paket, HerYukBoyundaGeriCozulur)
 {
     for (uint32_t boy = 0U; boy <= EN_UZUN_YUK; ++boy)
     {
-        const Paket giden = paketYap(PaketTuru::DURUM, static_cast<uint16_t>(boy * 1000U), Baytlar(boy, 0U));
-        Paket gelen;
+        const SifreliPaket giden = paketYap(PaketTuru::DURUM, ~static_cast<uint64_t>(boy), Baytlar(boy, 0U));
+        SifreliPaket gelen;
         ASSERT_EQ(coz(baytlar(cerceveYap(giden)), gelen), Sonuc::BASARILI);
-        EXPECT_EQ(gelen.tur, giden.tur);
-        EXPECT_EQ(gelen.sira, giden.sira);
+        EXPECT_EQ(baslikBaytlari(gelen.baslik), baslikBaytlari(giden.baslik));
         EXPECT_EQ(gelen.yuk.boyut(), boy);
+        EXPECT_EQ(gelen.etiket, giden.etiket);
     }
 }
 
-// 3.6'nın çıktısı: bozuk çerçeve reddedilir. CRC-16 tek ve çift bit hatalarının tamamını yakalar; COBS
+// Bozuk çerçeve reddedilir. CRC-16 tek ve çift bit hatalarının tamamını yakalar; COBS
 // uzaklıklarını bozan bir bit daha çok baytı etkiler, o yüzden bu garanti kodlu veride ayrıca denenir.
 TEST(Paket, TekBitHatasininTamamiReddedilir)
 {
@@ -74,9 +74,9 @@ TEST(Paket, TekBitHatasininTamamiReddedilir)
         {
             Baytlar bozuk = saglam;
             bozuk[yer] = static_cast<uint8_t>(bozuk[yer] ^ (1U << bit));
-            Paket cikti = paketYap(PaketTuru::CEVAP, 99U, {});
+            SifreliPaket cikti = paketYap(PaketTuru::CEVAP, 99U, {});
             EXPECT_NE(coz(bozuk, cikti), Sonuc::BASARILI) << "bayt " << yer << ", bit " << bit;
-            EXPECT_EQ(cikti.sira, 99U) << "hatada cikti degismemeli";
+            EXPECT_EQ(cikti.baslik.sayac, 99U) << "hatada cikti degismemeli";
         }
     }
 }
@@ -88,16 +88,17 @@ TEST(Paket, EksikBaytReddedilir)
     {
         Baytlar eksik = saglam;
         eksik.erase(eksik.begin() + static_cast<std::ptrdiff_t>(yer));
-        Paket cikti;
+        SifreliPaket cikti;
         EXPECT_NE(coz(eksik, cikti), Sonuc::BASARILI) << "bayt " << yer;
     }
 }
 
 TEST(Paket, CokKisaVeCokUzunReddedilir)
 {
-    Paket cikti;
-    const Baytlar kisa(6U, 0x01U);
-    EXPECT_EQ(cerceveCoz(kisa.data(), 6U, cikti), Sonuc::GECERSIZ_PARAMETRE);
+    SifreliPaket cikti;
+    constexpr uint32_t KISA = BASLIK_BOYU + ETIKET_BOYU + 2U; // Bir bayt eksik.
+    const Baytlar kisa(KISA, 0x01U);
+    EXPECT_EQ(cerceveCoz(kisa.data(), KISA, cikti), Sonuc::GECERSIZ_PARAMETRE);
     const Baytlar uzun(EN_UZUN_KODLU + 1U, 0x01U);
     EXPECT_EQ(cerceveCoz(uzun.data(), EN_UZUN_KODLU + 1U, cikti), Sonuc::GECERSIZ_PARAMETRE);
 }

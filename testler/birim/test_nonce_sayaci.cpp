@@ -101,6 +101,21 @@ TEST_F(NonceSayaciTesti, AcilistaBildirilenDonemSayacinUstYarisidir)
     EXPECT_EQ(acilis.sonraki(), (2ULL << NonceSayaci::PAKET_BIT) + 1U);
 }
 
+TEST_F(NonceSayaciTesti, DonemPaketGonderilmedenOnceDeOkunur)
+{
+    Acilis acilis(m_flash);
+    uint32_t donem = 99U;
+    EXPECT_EQ(acilis.sayac.donem(donem), Sonuc::GECERSIZ_PARAMETRE);
+    EXPECT_EQ(donem, 99U) << "hatada degismemeli";
+    uint32_t acilan = 0U;
+    ASSERT_EQ(acilis.sayac.yeniDonem(acilan), Sonuc::BASARILI);
+    EXPECT_EQ(acilis.sayac.donem(donem), Sonuc::BASARILI);
+    EXPECT_EQ(donem, acilan);
+    static_cast<void>(acilis.sonraki());
+    EXPECT_EQ(acilis.sayac.donem(donem), Sonuc::BASARILI);
+    EXPECT_EQ(donem, acilan);
+}
+
 TEST_F(NonceSayaciTesti, TekKopyaBozulursaSayacSurer)
 {
     for (uint32_t kopya = 0U; kopya < KOPYA_SAYISI; ++kopya)

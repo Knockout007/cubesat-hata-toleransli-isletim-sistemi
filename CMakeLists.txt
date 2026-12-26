@@ -58,7 +58,9 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/enjeksiyon/enjeksiyon_komutu.cpp
     kaynak/guvenlik/donem_defteri.cpp
     kaynak/guvenlik/guvenli_kanal.cpp
+    kaynak/guvenlik/komut_suzgeci.cpp
     kaynak/guvenlik/nonce_sayaci.cpp
+    kaynak/guvenlik/paket_muhru.cpp
     kaynak/hata_tolerans/bellek_tarayici.cpp
     kaynak/hata_tolerans/hamming_secded.cpp
     kaynak/hata_tolerans/reset_kaydi.cpp

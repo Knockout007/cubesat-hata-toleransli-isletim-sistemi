@@ -11,8 +11,14 @@ import threading
 from collections.abc import Callable
 
 from araclar.yer_istasyonu.cekirdek import paket as p
-from araclar.yer_istasyonu.cekirdek import seri_hat
-from araclar.yer_istasyonu.cekirdek.yer_istasyonu import Anlasilmayan, LogSatiri, Olay, YerIstasyonu
+from araclar.yer_istasyonu.cekirdek import anahtar, seri_hat
+from araclar.yer_istasyonu.cekirdek.yer_istasyonu import (
+    Anlasilmayan,
+    LogSatiri,
+    Olay,
+    Reddedilen,
+    YerIstasyonu,
+)
 
 YARDIM = """Komutlar:
   durum                      durum paketini hemen iste
@@ -59,6 +65,8 @@ def olayi_yaz(olay: Olay, hepsi: bool = False) -> str | None:
             return f"{'':>10} CEVAP   {_tur_adi(cevap.komut_turu)}: {cevap.sonuc.name}"
         case Anlasilmayan(neden):
             return f"{'':>10} PAKET   anlaşılamadı: {neden}"
+        case Reddedilen(neden):
+            return f"{'':>10} RED     {neden}"
         case LogSatiri(metin):
             return f"{'':>10} log     {metin}" if hepsi or _onemli_mi(metin) else None
 
@@ -73,8 +81,11 @@ def _durumu_yaz(durum: p.Durum) -> str:
         f"{_saniye(durum.zaman_ms)} DURUM   {durum.mod.name:<9}  batarya %{_ondalik(durum.doluluk_binde / 10)}"
         f"  {'güneş' if durum.guneste else 'gölge'}  yük {'açık' if durum.faydali_yuk_acik else 'kapalı'}  {olcum}"
     )
-    if durum.atilan_kayit or durum.bozuk_cerceve:
-        satir += f"  (atılan ölçüm {durum.atilan_kayit}, karta bozuk ulaşan {durum.bozuk_cerceve})"
+    if durum.atilan_kayit or durum.bozuk_cerceve or durum.reddedilen_paket:
+        satir += (
+            f"  (atılan ölçüm {durum.atilan_kayit}, karta bozuk ulaşan {durum.bozuk_cerceve},"
+            f" kartın reddettiği {durum.reddedilen_paket})"
+        )
     return satir
 
 
@@ -112,7 +123,10 @@ def calistir(istasyon: YerIstasyonu, girdi: "queue.Queue[str]", yaz: Callable[[s
             yaz(YARDIM)
         elif satir:
             _komut_ver(istasyon, satir, yaz)
-    yaz(f"Kaybolan paket: {istasyon.kayip_paket}, bozuk çerçeve: {istasyon.bozuk_cerceve}")
+    yaz(
+        f"Kaybolan paket: {istasyon.kayip_paket}, bozuk çerçeve: {istasyon.bozuk_cerceve},"
+        f" reddedilen: {istasyon.reddedilen_paket}"
+    )
 
 
 def _komut_ver(istasyon: YerIstasyonu, satir: str, yaz: Callable[[str], None]) -> None:
@@ -139,15 +153,16 @@ def main() -> int:
     # Eski Windows terminalleri Türkçe karakterleri gösteremeyebilir; program bu yüzden durmasın.
     sys.stdout.reconfigure(errors="replace")
     try:
+        ortak_anahtar = anahtar.oku()
         hat = seri_hat.ac(secim.port)
-    except (OSError, RuntimeError) as neden:  # Kart takılı değil veya portu başka program kullanıyor.
+    except (OSError, RuntimeError) as neden:  # Anahtar yok, kart takılı değil veya portu başka program kullanıyor.
         print(f"HATA: {neden}")
         return 1
     girdi: queue.Queue[str] = queue.Queue()
     threading.Thread(target=_klavyeyi_oku, args=(girdi,), daemon=True).start()
     print(YARDIM, flush=True)
     try:
-        calistir(YerIstasyonu(hat), girdi, lambda satir: print(satir, flush=True), secim.log)
+        calistir(YerIstasyonu(hat, ortak_anahtar), girdi, lambda satir: print(satir, flush=True), secim.log)
     except KeyboardInterrupt:
         pass
     except OSError as neden:

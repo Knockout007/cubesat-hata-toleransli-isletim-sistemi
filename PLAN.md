@@ -169,9 +169,10 @@ Branch: `faz-4-guvenlik` · Tarih: 2–3 Oca · Deney: D7
 - [ ] **4.3 Nonce sayacının korunması.** Sayaç TMR ile tutulur ve reset sonrası geri gitmez.
   Çıktı: reset sonrası ilk paketin sayacı öncekinden büyük. (bkz. KARARLAR K-036)
   Durum: yazıldı, PC'de sahte Flash ile 64 reset ve tek bit hataları denendi, kart için derleniyor; gerçek reset ve güç kesintisi kartta
-  denenecek, paketlere 4.4'te bağlanacak.
+  denenecek, paketlere 4.4'te bağlandı.
 - [ ] **4.4 Yer istasyonu çekirdeği v2.** `cekirdek/` içine şifre çözme, etiket doğrulama, replay penceresi.
-  Çıktı: telemetri şifreli geliyor, ekranda çözülmüş görünüyor.
+  Çıktı: telemetri şifreli geliyor, ekranda çözülmüş görünüyor. (bkz. KARARLAR K-037)
+  Durum: uydu ve yer istasyonu yazıldı, PC testleri geçti, kart için derleniyor; kartta canlı telemetriyle denenecek.
 - [ ] **4.5 Faz testi.** `testler/entegrasyon/faz4_guvenlik.py`: değiştirilmiş, tekrarlanmış, yanlış anahtarlı paketler.
   Geçme ölçütü: tamamı reddedildi; T2 tablosu dolu. Merge + `faz-4-tamam`.
 

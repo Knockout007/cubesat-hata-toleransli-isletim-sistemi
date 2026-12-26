@@ -72,11 +72,19 @@ ctest --preset masaustu-test
 
 Repoyu yeni klonladıysan önce FreeRTOS ve mbedTLS'i indir (PC testleri için de gerekir): `git submodule update --init`
 
+Kart ile yer istasyonunun ortak anahtarını bir kez üret. Proje kökünde `uydu.key` oluşur; git'e girmez, kimseyle paylaşılmaz (K-037):
+
+```powershell
+python -m araclar.yer_istasyonu.anahtar_uret
+```
+
+Sonra derle:
+
 ```powershell
 cmake --preset stm32
 cmake --build --preset stm32
 ```
-Çıktı: `build/stm32/kupuydu_ucus.elf`.
+Çıktı: `build/stm32/kupuydu_ucus.elf`. Bu dosya anahtarı içerir, paylaşılmaz.
 
 ### Karta yükleme ve hata ayıklama
 
@@ -126,6 +134,9 @@ Kart takılıyken proje kökünden çalıştırılır. Portu aynı anda tek prog
 ```bash
 python -m araclar.yer_istasyonu.konsol
 ```
+
+Paketler `uydu.key` ile çözülür; karta yüklenen program aynı anahtarla derlenmiş olmalıdır. Farklıysa her saniye "etiket tutmuyor" diyen
+`RED` satırları çıkar; programı yeniden derleyip yükle.
 
 Saniyede bir `DURUM` ve `ÖLÇÜM` satırı görünür. Komutlar aynı pencereye yazılır; listesi için `yardim`, çıkmak için `cik`. Sürekli
 tekrarlayan log satırları gizlidir, `--log` hepsini gösterir. Sensör okunamazsa satırda nedeni yazar: `DONANIM_HATASI` sensörün cevap

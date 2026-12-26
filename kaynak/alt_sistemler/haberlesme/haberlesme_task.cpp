@@ -67,7 +67,7 @@ void HaberlesmeTask::baytIsle(CerceveAyirici& ayirici, uint8_t bayt) noexcept
         }
         break;
     case CerceveAyirici::Olay::PAKET:
-        komutuIsle(ayirici.paket());
+        paketiAc(ayirici.paket());
         break;
     case CerceveAyirici::Olay::BOZUK:
         ++m_bozukCerceve;
@@ -75,6 +75,17 @@ void HaberlesmeTask::baytIsle(CerceveAyirici& ayirici, uint8_t bayt) noexcept
     default:
         break;
     }
+}
+
+void HaberlesmeTask::paketiAc(const telemetri::SifreliPaket& paket) noexcept
+{
+    telemetri::Paket komut;
+    if ((m_muhur.ac(paket, komut) != Sonuc::BASARILI) || !m_suzgec.kabulEt(komut))
+    {
+        ++m_reddedilenPaket;
+        return;
+    }
+    komutuIsle(komut);
 }
 
 void HaberlesmeTask::komutuIsle(const telemetri::Paket& komut) noexcept
@@ -130,6 +141,7 @@ void HaberlesmeTask::durumGonder() noexcept
     bilgi.faydaliYukAcik = m_baglanti.guc.faydaliYukAcikMi();
     bilgi.atilanKayit = m_baglanti.kuyruk.atilanSayisi();
     bilgi.bozukCerceve = m_bozukCerceve;
+    bilgi.reddedilenPaket = m_reddedilenPaket;
     gonder(telemetri::PaketTuru::DURUM, durumYuku(bilgi));
 }
 
@@ -144,9 +156,15 @@ void HaberlesmeTask::olcumleriGonder() noexcept
 
 void HaberlesmeTask::gonder(telemetri::PaketTuru tur, const telemetri::Yuk& yuk) noexcept
 {
-    const telemetri::Cerceve cerceve = telemetri::cerceveYap({tur, m_sira, yuk});
-    ++m_sira;
-    // Gönderilemeyen paket yeniden denenmez: yer istasyonu kaybı sıra numarasındaki boşluktan görür.
+    uint64_t sayac = 0U;
+    telemetri::SifreliPaket paket;
+    if (!kullanilabilirMi(m_baglanti.sayac.sonraki(sayac)) ||
+        (m_muhur.muhurle({tur, sayac, yuk}, paket) != Sonuc::BASARILI))
+    {
+        return;
+    }
+    const telemetri::Cerceve cerceve = telemetri::cerceveYap(paket);
+    // Gönderilemeyen paket yeniden denenmez: yer istasyonu kaybı sayaçtaki boşluktan görür.
     static_cast<void>(m_baglanti.uart.gonder(cerceve.veri(), cerceve.boyut()));
 }
 

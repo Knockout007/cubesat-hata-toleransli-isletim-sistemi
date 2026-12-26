@@ -1,0 +1,17 @@
+/**
+ * @file    anahtar_yerel.hpp
+ * @brief   Uydu ile yer istasyonunun ortak anahtarı. CMake üretir; elle değiştirilmez, git'e girmez.
+ *
+ * @gereksinim G-08
+ * @bagimlilik guvenlik/guvenli_kanal.hpp
+ */
+#pragma once
+
+#include "guvenlik/guvenli_kanal.hpp"
+
+namespace kupuydu::stm32f4
+{
+
+inline constexpr guvenlik::Anahtar ANAHTAR{@KUPUYDU_ANAHTAR_BAYTLARI@};
+
+} // namespace kupuydu::stm32f4
