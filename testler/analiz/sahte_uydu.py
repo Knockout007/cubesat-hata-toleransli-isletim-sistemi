@@ -1,15 +1,17 @@
-"""D4 ve D8 deneylerinin sahte kartı: seri porta kartla aynı biçimde log ve paket yazar. Saati sanaldır.
+"""D4, D7 ve D8 deneylerinin sahte kartı: seri porta kartla aynı biçimde log ve paket yazar. Saati sanaldır.
 
 Batarya ve mod kuralı kartınkinin sadeleştirilmiş halidir. Bozuk davranış parametrelerle seçilir.
 """
 
 import struct
 
-from araclar.yer_istasyonu.cekirdek.muhur import UYDU_KIMLIGI, YER_KIMLIGI, Muhur
-from araclar.yer_istasyonu.cekirdek.paket import Paket, PaketTuru, cerceve_coz, cerceve_yap
+from araclar.yer_istasyonu.cekirdek.muhur import UYDU_KIMLIGI, YER_KIMLIGI, Muhur, RedHatasi
+from araclar.yer_istasyonu.cekirdek.paket import Paket, PaketTuru, SifreliPaket, cerceve_coz, cerceve_yap
+from araclar.yer_istasyonu.cekirdek.tekrar_penceresi import DONEM_BIT, donem
 
 ANAHTAR = bytes(range(16))
 TUR_MS = 500
+RESET_MS = 2000
 MODLAR = ("NORMAL", "DUSUK_GUC", "GUVENLI")
 KAPASITE_UJ = 1_800_000
 PANEL_UW = 100_000
@@ -18,17 +20,21 @@ PANEL_UW = 100_000
 class SahteUydu:
     BEKLEME_S = 0.05
 
-    def __init__(self, akim_ua=6000, histerezis=100, maskeler=True, kurtarir=True, kayip_tur=(), suclu=None):
+    def __init__(self, akim_ua=6000, histerezis=100, maskeler=True, kurtarir=True, kayip_tur=(), suclu=None, zaaf=None):
         self._akim_ua = akim_ua
         self._histerezis = histerezis  # 0: eşikler aynı, mod titrer.
         self._maskeler = maskeler
         self._kurtarir = kurtarir
         self._kayip_tur = kayip_tur  # Log'a yazılmayan turlar.
         self._suclu = suclu  # Kurtarma satırında yanlış görev adı.
+        self._zaaf = zaaf  # Kabul ettiği saldırı: "etiket", "tekrar" veya "donem".
         self._ms = 0
         self._cikan = bytearray()
         self._muhur = Muhur(ANAHTAR, UYDU_KIMLIGI, YER_KIMLIGI)
-        self._sayac = 1 << 32
+        self._sayac = 1 << DONEM_BIT
+        self._son_komut = 0
+        self._reddedilen = 0
+        self._reset_bitisi: int | None = None  # Bu ana kadar kart kapalı.
         self._tur = 0
         self._mod = 0
         self._sinir = 0
@@ -54,16 +60,34 @@ class SahteUydu:
         return veri
 
     def write(self, veri: bytes) -> int:
-        komut = self._muhur.ac(cerceve_coz(veri[1:-1]))
-        self._uygula(Paket(komut.tur, komut.sayac, komut.yuk[4:]))  # Baştaki dönem denetlenmez.
-        self._paket(PaketTuru.CEVAP, struct.pack("<QBB", komut.sayac, komut.tur, 0))
+        if (komut := self._komutu_ac(cerceve_coz(veri[1:-1]))) is None:
+            self._reddedilen += 1
+        else:
+            self._uygula(komut)
+            self._paket(PaketTuru.CEVAP, struct.pack("<QBB", komut.sayac, komut.tur, 0))
         return len(veri)
 
     def close(self) -> None:
         pass
 
+    def _komutu_ac(self, sifreli: SifreliPaket) -> Paket | None:
+        try:
+            komut = self._muhur.ac(sifreli)
+        except RedHatasi:
+            return Paket(PaketTuru.GUNESE_AL, sifreli.sayac, b"\0") if self._zaaf == "etiket" else None
+        if komut.sayac <= self._son_komut and self._zaaf != "tekrar":
+            return None
+        if int.from_bytes(komut.yuk[:4], "little") != donem(self._sayac) and self._zaaf != "donem":
+            return None
+        self._son_komut = komut.sayac
+        return Paket(komut.tur, komut.sayac, komut.yuk[4:])
+
     def _uygula(self, komut: Paket) -> None:
         match komut.tur:
+            case PaketTuru.DURUM_ISTE:
+                self._durum_gonder()
+            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk == b"hata hardfault":
+                self._reset_bitisi = self._ms + RESET_MS
             case PaketTuru.GUNESE_AL:
                 self._guneste = bool(komut.yuk[0])
             case PaketTuru.MOD_SINIRLA:
@@ -79,11 +103,23 @@ class SahteUydu:
     def _ilerlet(self, sure_ms: int) -> None:
         for _ in range(sure_ms // 50):
             self._ms += 50
+            if self._reset_bitisi is not None and not self._reseti_bitir():
+                continue
             self._kopyalari_kurtar()
             if self._ms % TUR_MS == 0:
                 self._oyla()
             if self._ms % 1000 == 250:
                 self._durum_gonder()
+
+    def _reseti_bitir(self) -> bool:
+        if self._ms < self._reset_bitisi:
+            return False
+        self._reset_bitisi = None
+        self._sayac = (donem(self._sayac) + 1) << DONEM_BIT
+        self._son_komut = self._reddedilen = 0
+        self._guneste = True
+        self._yaz("merhaba, kup uydu yazilimi basliyor")
+        return True
 
     def _kopyalari_kurtar(self) -> None:
         sureler = {"durum": 2100, "kopya": 1600}
@@ -138,10 +174,8 @@ class SahteUydu:
     def _durum_gonder(self) -> None:
         bayraklar = int(self._guneste) | (2 if self._yuk_acik and self._mod < 2 else 0)
         kanallar = [deger for akim in self._akimlar for deger in (3300, akim)]
-        self._paket(
-            PaketTuru.DURUM,
-            struct.pack("<IBBHBIII6i", self._ms, self._mod, bayraklar, self._doluluk(), 0, 0, 0, 0, *kanallar),
-        )
+        guc = (self._ms, self._mod, bayraklar, self._doluluk(), 0)
+        self._paket(PaketTuru.DURUM, struct.pack("<IBBHBIII6i", *guc, 0, 0, self._reddedilen, *kanallar))
 
     def _paket(self, tur: int, yuk: bytes) -> None:
         self._sayac += 1

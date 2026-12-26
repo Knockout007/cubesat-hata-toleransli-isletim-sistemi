@@ -5,7 +5,7 @@ import statistics
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from araclar.analiz.grafik import IKINCIL_METIN, IZGARA, MAVI, METIN, TURUNCU, Grafik
+from araclar.analiz.grafik import IKINCIL_METIN, IZGARA, MAVI, METIN, TURUNCU, Grafik, tablo_ciz
 from araclar.analiz.olcum_dosyasi import OlcumDosyasi
 
 OYLAR_DOSYASI = "d4_oylar.csv"
@@ -77,7 +77,6 @@ class GorevTmrGrafigi(Grafik):
 
     @staticmethod
     def _tablo_ciz(eksen, olcum: OlcumDosyasi) -> None:
-        eksen.axis("off")
         satirlar = []
         for hata, ad in HATALAR:
             grup = [s for s in olcum.satirlar if s["hata"] == hata]
@@ -93,18 +92,4 @@ class GorevTmrGrafigi(Grafik):
                 ]
             )
         basliklar = ["Hata", "Maskelenen", "Uyuşmaz tur (medyan)", "Yeniden başlatma (medyan)"]
-        tablo = eksen.table(
-            cellText=satirlar,
-            colLabels=basliklar,
-            colWidths=(0.22, 0.18, 0.27, 0.33),
-            loc="center",
-            cellLoc="left",
-            colLoc="left",
-        )
-        tablo.auto_set_font_size(False)
-        tablo.set_fontsize(9)
-        tablo.scale(1, 1.5)
-        for (satir, _), hucre in tablo.get_celld().items():
-            hucre.set_edgecolor(IZGARA)
-            hucre.visible_edges = "B"
-            hucre.set_text_props(color=IKINCIL_METIN if satir == 0 else METIN)
+        tablo_ciz(eksen, basliklar, satirlar, genislikler=(0.22, 0.18, 0.27, 0.33))

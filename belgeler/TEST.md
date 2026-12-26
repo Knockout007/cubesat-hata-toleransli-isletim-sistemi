@@ -93,6 +93,20 @@ python -m araclar.analiz G4 G8
 Sonuçlar `olcumler/ham` altındaki `d4_gorev_tmr.csv`, `d4_oylar.csv` ve `d8_yorunge.csv` dosyalarına yazılır. Yalnızca birini
 çalıştırmak için `--yalniz d4` veya `--yalniz d8` eklenir.
 
+### Faz 4 testi (D7)
+
+Hazırlığı Faz 2 testiyle aynıdır; sensörler bağlı olmasa da çalışır. Karttaki program bu bilgisayardaki `uydu.key` ile derlenmiş olmalıdır.
+Yedi saldırı türünü iki yönde 100'er kez dener ve kartı bir kez resetler; birkaç dakika sürmesi beklenir.
+
+```bash
+python -m testler.entegrasyon.faz4_guvenlik --deneme 5   # önce kısa deneme
+python -m testler.entegrasyon.faz4_guvenlik
+python -m araclar.analiz T2
+```
+
+Sonuçlar `olcumler/ham` altındaki `d7_saldirilar.csv` ve `d7_hat.csv` dosyalarına yazılır. Kısa denemeyi bir dakikadan sık yineleme: üst üste
+üç hızlı reset kartı güvenli moda alır (K-023).
+
 ## Test yazma kuralları
 
 - Her test **tek bir davranışı** kontrol eder ve adı bu davranışı anlatır.

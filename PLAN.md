@@ -47,7 +47,7 @@ cubesat-hata-toleransli-isletim-sistemi/
 │   │   ├── cekirdek/        ← seri port, paket ayrıştırma, şifre çözme (arayüzden bağımsız)
 │   │   └── gorunum/         ← Streamlit arayüzü (Faz 7, zaman kalırsa)
 │   ├── hata_enjeksiyonu/    ← Python: enjeksiyon kampanyalarını yönet
-│   ├── senaryo/             ← yörünge senaryosu oynatıcı
+│   ├── senaryo/             ← yörünge ve saldırı senaryoları
 │   └── analiz/              ← ham veriden grafik üreten betikler
 ├── olcumler/{ham,grafikler} ← deney çıktıları (CSV) ve üretilen grafikler
 └── rapor/                   ← bitirme raporu ve şekiller
@@ -174,7 +174,8 @@ Branch: `faz-4-guvenlik` · Tarih: 2–3 Oca · Deney: D7
   Çıktı: telemetri şifreli geliyor, ekranda çözülmüş görünüyor. (bkz. KARARLAR K-037)
   Durum: uydu ve yer istasyonu yazıldı, PC testleri geçti, kart için derleniyor; kartta canlı telemetriyle denenecek.
 - [ ] **4.5 Faz testi.** `testler/entegrasyon/faz4_guvenlik.py`: değiştirilmiş, tekrarlanmış, yanlış anahtarlı paketler.
-  Geçme ölçütü: tamamı reddedildi; T2 tablosu dolu. Merge + `faz-4-tamam`.
+  Geçme ölçütü: tamamı reddedildi; T2 tablosu dolu. Merge + `faz-4-tamam`. (bkz. KARARLAR K-038)
+  Durum: betik ve T2 tablosu yazıldı, sahte uyduyla denendi; gerçek ölçüm, T2'nin sayıları ve merge kartı bekliyor.
 
 ## Faz 5 — Hata enjeksiyonu kampanyası ve ölçümler
 

@@ -76,6 +76,11 @@ class YerIstasyonu:
     def kayip_paket(self) -> int:
         return self._pencere.kayip
 
+    @property
+    def donem(self) -> int | None:
+        """Kartın kaçıncı açılışı; geçerli telemetri gelene kadar None."""
+        return None if self._pencere.en_buyuk is None else donem(self._pencere.en_buyuk)
+
     def oku(self) -> list[Olay]:
         """Yeni olayları döndürür. Hat boşsa kısa süre bekler ve boş liste dönebilir."""
         if not self._bekleyen:
@@ -98,13 +103,18 @@ class YerIstasyonu:
 
     def gonder(self, komut: Komut) -> int:
         """Komutu bir kez gönderir, cevap beklemez. Dönüş: cevapta geri gelecek sayaç."""
-        if self._pencere.en_buyuk is None:
+        paket = self.komut_paketi(komut)
+        self._hat.write(cerceve_yap(self._muhur.muhurle(paket)))
+        return paket.sayac
+
+    def komut_paketi(self, komut: Komut) -> Paket:
+        """Komutun şifrelenmeye hazır hali. Her çağrı yeni bir sayaç kullanır."""
+        if self.donem is None:
             raise DonemBilinmiyor("karttan henüz geçerli telemetri gelmedi")
         # Takvim saati, program yeniden açılınca da ilerlemiş olur; sayacı bir dosyada saklamak gerekmez.
         self._komut_sayaci = max(self._komut_sayaci + 1, time.time_ns() // 1000)
-        yuk = donem(self._pencere.en_buyuk).to_bytes(DONEM_BOYU, "little") + komut.yuk
-        self._hat.write(cerceve_yap(self._muhur.muhurle(Paket(komut.tur, self._komut_sayaci, yuk))))
-        return self._komut_sayaci
+        yuk = self.donem.to_bytes(DONEM_BOYU, "little") + komut.yuk
+        return Paket(komut.tur, self._komut_sayaci, yuk)
 
     def komut_ver(self, komut: Komut) -> Cevap | None:
         """Komutu gönderir ve cevabını bekler; cevap gelmezse None.

@@ -64,8 +64,28 @@ def binlik(sayi: int) -> str:
     return f"{sayi:,}".replace(",", ".")
 
 
+def tablo_ciz(eksen, basliklar: list[str], satirlar: list[list[str]], genislikler: tuple[float, ...]) -> None:
+    """Eksenin yerine, satırları ince çizgiyle ayrılmış bir tablo koyar."""
+    eksen.axis("off")
+    tablo = eksen.table(
+        cellText=satirlar,
+        colLabels=basliklar,
+        colWidths=genislikler,
+        loc="center",
+        cellLoc="left",
+        colLoc="left",
+    )
+    tablo.auto_set_font_size(False)
+    tablo.set_fontsize(9)
+    tablo.scale(1, 1.5)
+    for (satir, _), hucre in tablo.get_celld().items():
+        hucre.set_edgecolor(IZGARA)
+        hucre.visible_edges = "B"
+        hucre.set_text_props(color=IKINCIL_METIN if satir == 0 else METIN)
+
+
 class Grafik(ABC):
-    """Tek bir rapor grafiği: hangi ölçümden beslendiğini bilir ve kendini PNG olarak kaydeder."""
+    """Tek bir rapor grafiği veya tablosu: hangi ölçümden beslendiğini bilir ve kendini PNG olarak kaydeder."""
 
     kod: str
     kaynak: str

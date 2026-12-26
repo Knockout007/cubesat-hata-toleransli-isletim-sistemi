@@ -1,4 +1,4 @@
-"""Rapor grafiklerini üretir. Proje kökünden çalıştırılır: python -m araclar.analiz [G1 G2 ...]"""
+"""Rapor grafiklerini ve tablolarını üretir. Proje kökünden çalıştırılır: python -m araclar.analiz [G1 T2 ...]"""
 
 import sys
 from pathlib import Path
@@ -10,6 +10,7 @@ from araclar.analiz.g4_gorev_tmr import GorevTmrGrafigi
 from araclar.analiz.g5_watchdog import WatchdogGrafigi
 from araclar.analiz.g8_yorunge import YorungeGrafigi
 from araclar.analiz.grafik import Grafik
+from araclar.analiz.t2_saldirilar import SaldiriTablosu
 
 PROJE_KOKU = Path(__file__).resolve().parents[2]
 HAM_KLASOR = PROJE_KOKU / "olcumler" / "ham"
@@ -22,6 +23,7 @@ GRAFIKLER: tuple[Grafik, ...] = (
     GorevTmrGrafigi(),
     WatchdogGrafigi(),
     YorungeGrafigi(),
+    SaldiriTablosu(),
 )
 
 

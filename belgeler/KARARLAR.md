@@ -398,11 +398,29 @@
 - **Doğrulama:** C++ ve Python, projenin kodu kullanılmadan hesaplanan aynı iki pakete karşı denenir. Bir paketin türünde, kimliğinde,
   sayacında, yükünde ve etiketinde her bit çevrildi; 264 denemenin hepsi iki dilde de reddedildi. Tekrar, eski dönem, yanlış anahtar ve
   değiştirilmiş komut gerçek FreeRTOS üzerinde de denendi.
-- **Bedeli (`-O0`):** 15.408 bayt Flash (kütüphane dahil) ve 2.096 bayt RAM; RAM'in 2.048 baytı haberleşme görevinin 2 KB'tan 4 KB'a çıkan
-  yığınıdır. En derin çağrı zinciri yaklaşık 2,4 KB hesaplandı, eski yığın taşardı.
+- **Alma belleği:** Şifreli paket en çok 99 bayttır, seri portun 80 baytlık alma kuyruğu buna yetmiyordu. Görev telemetri gönderirken gelen
+  komutun sonu kaybolabilirdi. Kuyruk 200 bayta çıktı (en uzun iki çerçeve); paket yine uzarsa derleme durur.
+- **Bedeli (`-O0`):** 15.408 bayt Flash (kütüphane dahil) ve 2.216 bayt RAM. RAM'in 2.048 baytı haberleşme görevinin 2 KB'tan 4 KB'a çıkan
+  yığını, 120 baytı alma kuyruğudur. En derin çağrı zinciri yaklaşık 2,4 KB hesaplandı, eski yığın taşardı.
 - **Sınırları:**
   - Enjektörün elle yazılan düz metin komutları (K-024) şifresizdir. Yalnızca deney derlemesinde vardır, uçuş derlemesinde yoktur.
   - PC'nin saati geri alınırsa uydu, kart resetlenene kadar komutları reddeder.
   - Yer istasyonu gördüğü sayaçları program kapanınca unutur; yeni açılan programa gerçek telemetriden önce eski kayıtlar gösterilebilir.
   - Kartı eline geçiren biri anahtarı Flash'tan okuyabilir. Yörüngedeki uydu için tehdit modelinin dışındadır.
 - **Kartta doğrulanacak:** Gerçek hatta şifreli telemetri ve komutlar, haberleşme görevinin gerçek yığın kullanımı, paket başına süre (D6).
+
+### K-038 · D7 ölçüm yöntemi: saldırı paketleri
+- **Uyduya giden yön gerçek kartta denenir.** Her saldırı, uyduyu gölgeye almaya çalışan bir komuttur; başarılı olsaydı telemetride görünürdü.
+- **Reddedildi demek:** Kartın "reddedilen" sayacı tam bir arttı, "bozuk" sayacı artmadı, cevap gelmedi ve uydu güneşte kaldı. Karta hiç
+  ulaşmayan paket reddedilmiş sayılmaz, deneme başarısız olur.
+- **Bütün saldırı paketlerinin CRC'si doğrudur.** Yanlış olsaydı şifreleme değil, hattaki gürültü denetimi sınanırdı.
+- **Tek bit değiştirilir,** yeri rastgele seçilir (seed sabit). Sürüm baytına dokunulmaz: o paket başka biçim sayılır, etikete bakılmaz.
+- **Kontrol paketi:** Aynı yoldan dokunulmamış komut da gönderilir ve kabul edilmesi beklenir. Bu olmasa "hepsi reddedildi" sonucu bozuk
+  bir kablodan da çıkabilirdi.
+- **Reset denemesi:** Kart gerçekten resetlenir, önceden kabul edilmiş komutlar yeni bir komuttan **önce** gönderilir. Sonra gönderilseydi
+  onları dönem değil sayaç reddederdi ve dönem denetimi hiç sınanmamış olurdu. Sahte uyduyla yapılan denemede bu hata bulundu.
+- **Yere inen yön:** Karttan gelen gerçek paketler bilgisayarda bozulup yer istasyonunun çekirdeğine verilir. Saldırıdan önce ve sonra gelen
+  gerçek paketlerin kabul edildiği de denetlenir.
+- **Betiğin kendisi de denendi:** Etiketi, sayacı veya dönemi denetlemeyen üç zayıf sahte uydunun üçünde de tam beklenen saldırılar yakalandı.
+- **Sınırları:** Kanal gürültüsü (BER, G7) ölçülmez, zaman kalırsa eklenecek. Şifreleme süresi D6'dadır. Cevap süresine bilgisayarın ve USB'nin
+  gecikmesi dahildir.
