@@ -31,6 +31,9 @@ namespace kupuydu::stm32f4
 class UartDriver final : public driver::IUart, public driver::IBaytAlici
 {
   public:
+    // Görev telemetri gönderirken gelen baytlar burada bekler; sığmayan bayt kaybolur ve çerçeveyi bozar.
+    static constexpr uint32_t ALMA_KUYRUGU_BOYU = 200U;
+
     explicit UartDriver(UART_HandleTypeDef& uart) noexcept : m_uart(uart) {}
 
     UartDriver(const UartDriver&) = delete;
@@ -55,8 +58,6 @@ class UartDriver final : public driver::IUart, public driver::IBaytAlici
     void acilGonder(const char* yazi) noexcept;
 
   private:
-    static constexpr uint32_t ALMA_KUYRUGU_BOYU = 80U; // En uzun çerçeveden (73 bayt) fazla.
-
     void sonrakiBaytiBekle() noexcept;
 
     UART_HandleTypeDef& m_uart;

@@ -41,6 +41,7 @@
 #include "rtos/log_task.hpp"
 #include "rtos/paylasilan_i2c.hpp"
 #include "rtos/paylasilan_uart.hpp"
+#include "telemetri/paket.hpp"
 #include "telemetri/telemetri_kuyrugu.hpp"
 
 #include "main.h"
@@ -123,6 +124,9 @@ static_assert(GUC_ZAMAN_ASIMI_MS < HABERLESME_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < FAYDALI_YUK_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < HABERLESME_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < DURUM_ZAMAN_ASIMI_MS);
+
+// Arka arkaya gelen en uzun iki çerçeve beklemeye sığar.
+static_assert(UartDriver::ALMA_KUYRUGU_BOYU >= (2U * kupuydu::telemetri::Cerceve::kapasite()));
 
 constexpr uint32_t KARARLI_SURE_MS = 60'000U; // K-023
 
