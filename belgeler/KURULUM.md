@@ -70,7 +70,7 @@ ctest --preset masaustu-test
 
 ### Kart programını derleme
 
-Repoyu yeni klonladıysan önce FreeRTOS'u indir: `git submodule update --init`
+Repoyu yeni klonladıysan önce FreeRTOS ve mbedTLS'i indir (PC testleri için de gerekir): `git submodule update --init`
 
 ```powershell
 cmake --preset stm32

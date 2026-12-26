@@ -329,3 +329,19 @@
 - **LED akımına duyarlı:** 6 mA varsayımıyla GUVENLI moda gölgenin son saniyelerinde girilir. LED'ler daha az çekerse GUVENLI hiç
   görülmez, test kalır ve kapasite ile panel gücü ayarlanır (K-028).
 - **D4'ün ek işlemci süresi D6'da ölçülür,** çünkü çevrim sayacı orada kurulacak. SAA ve yer istasyonu penceresi Faz 5.3'te eklenir.
+
+### K-034 · mbedTLS'in sürümü ve ayarları
+- **Sürüm:** mbedTLS 3.6.8 (LTS), git submodule olarak. Yalnızca gereken beş kaynak dosyası derlenir; TLS ve sertifika bölümleri projeye girmez.
+- **Neden 4.x değil:** 4.x'te AES ve GCM'e yalnızca PSA arayüzünden erişilir; bu arayüz anahtar deposu ve rastgele sayı üreteci de ister.
+  3.6'daki doğrudan GCM fonksiyonları tek anahtarlı bir uydu için yeterlidir.
+- **Ayarlar** (`guvenlik/mbedtls_ayarlari.h`): AES-128 ve GCM açık, gerisi kapalı. GCM çözerken de AES'in şifreleme yönünü kullandığı için
+  ters yön derlenmez.
+- **AES tabloları Flash'tadır:** Kapalı bırakılsaydı ilk kullanımda RAM'de hesaplanırlardı. RAM'deki tabloda tek bir bit hatası, sonraki
+  bütün paketleri bozardı.
+- **Dinamik bellek yok:** Şifreleme fonksiyonları bağlanmış kart programında `malloc` ve `calloc` bulunmadığı doğrulandı (K-010).
+- **Flash artışı (D6 için):** Hata ayıklama derlemesinde (`-O0`) 10.288 bayt (72.524'ten 82.812'ye), boyut için derlemede (`-Os`) 4.880 bayt
+  (35.380'den 40.260'a). 512 KB'lık Flash'ın sırasıyla yaklaşık %2'si ve %1'i. RAM'de sabit yer tutmaz; her şifreleme nesnesi 520 bayttır.
+- **Nasıl ölçüldü:** Aynı kart programı iki kez bağlandı; ikincisinde GCM'in kurma, şifreleme ve çözme fonksiyonları zorla eklendi. Henüz
+  hiçbir görev şifreleme kullanmadığı için bugünkü kart programının boyutu değişmedi.
+- **Sınırları:** AES tablolarına erişim süresi veriye bağlıdır; süre ölçerek anahtar bulmaya çalışan bir saldırı tehdit modelinin dışındadır.
+  3.6 dalının desteği Mart 2027'ye kadar sözlüdür; proje sürdürülürse 4.1 LTS'e geçilmelidir.

@@ -24,6 +24,27 @@ target_compile_options(kupuydu_ayarlar INTERFACE -Wall -Wextra -Wpedantic -Werro
 add_library(kupuydu_ucus_kisitlari INTERFACE)
 target_compile_options(kupuydu_ucus_kisitlari INTERFACE -fno-exceptions -fno-rtti)
 
+# mbedTLS'in kendi CMake dosyası kullanılmaz: TLS ve sertifika bölümlerini de derler. Bize yalnızca AES-GCM gerekiyor (K-034).
+set(MBEDTLS_KLASORU ${CMAKE_CURRENT_SOURCE_DIR}/ucuncu_parti/mbedtls)
+if(NOT EXISTS ${MBEDTLS_KLASORU}/library/gcm.c)
+    message(FATAL_ERROR "mbedTLS eksik. Önce şunu çalıştır: git submodule update --init")
+endif()
+add_library(kupuydu_mbedtls STATIC
+    ${MBEDTLS_KLASORU}/library/aes.c
+    ${MBEDTLS_KLASORU}/library/block_cipher.c
+    ${MBEDTLS_KLASORU}/library/constant_time.c
+    ${MBEDTLS_KLASORU}/library/gcm.c
+    ${MBEDTLS_KLASORU}/library/platform_util.c
+)
+if(WIN32)
+    target_sources(kupuydu_mbedtls PRIVATE ${MBEDTLS_KLASORU}/library/platform.c)
+endif()
+# SYSTEM: üçüncü parti başlıklar projenin uyarı kurallarına takılmasın.
+target_include_directories(kupuydu_mbedtls SYSTEM PUBLIC ${MBEDTLS_KLASORU}/include)
+target_include_directories(kupuydu_mbedtls PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
+# PUBLIC: ayarlar veri yapılarının boyunu değiştirir, kütüphaneyi kullanan kod da aynı ayarları görmelidir.
+target_compile_definitions(kupuydu_mbedtls PUBLIC MBEDTLS_CONFIG_FILE="guvenlik/mbedtls_ayarlari.h")
+
 # Donanımdan bağımsız çekirdek. Yeni .cpp dosyası ekleyince bu listeye yaz.
 add_library(kupuydu_cekirdek STATIC
     kaynak/alt_sistemler/guc/batarya_modeli.cpp
@@ -45,7 +66,7 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/telemetri/paket.cpp
 )
 target_include_directories(kupuydu_cekirdek PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
-target_link_libraries(kupuydu_cekirdek PUBLIC kupuydu_ayarlar PRIVATE kupuydu_ucus_kisitlari)
+target_link_libraries(kupuydu_cekirdek PUBLIC kupuydu_ayarlar kupuydu_mbedtls PRIVATE kupuydu_ucus_kisitlari)
 
 # Yalnızca PC'de çalışan deneyler. Testler de bu kütüphaneyi kullandığı için programdan ayrı tutulur.
 if(KUPUYDU_SIMULATOR OR KUPUYDU_TESTLER)

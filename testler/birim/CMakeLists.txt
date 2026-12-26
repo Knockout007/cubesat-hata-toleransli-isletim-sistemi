@@ -28,6 +28,7 @@ add_executable(birim_testler
     test_hamming_secded.cpp
     test_ina3221_driver.cpp
     test_kilit.cpp
+    test_mbedtls.cpp
     test_oylayici.cpp
     test_paket.cpp
     test_paylasilan_tmr.cpp
