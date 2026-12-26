@@ -16,6 +16,8 @@
 #include "ortak/dogrula.hpp"
 #include "ortak/satir_yazici.hpp"
 #include "platform/stm32f4/deneme_tasklari.hpp"
+#include "platform/stm32f4/gpio_driver.hpp"
+#include "platform/stm32f4/i2c_driver.hpp"
 #include "platform/stm32f4/iwdg_driver.hpp"
 #include "platform/stm32f4/reset_driver.hpp"
 #include "platform/stm32f4/uart_driver.hpp"
@@ -30,6 +32,7 @@
 
 // main.c'de CubeMX'in oluşturduğu donanım nesneleri.
 extern "C" UART_HandleTypeDef huart2;
+extern "C" I2C_HandleTypeDef hi2c1;
 extern "C" TIM_HandleTypeDef htim5;
 
 namespace
@@ -46,6 +49,8 @@ using kupuydu::hata_tolerans::ResetNedeni;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::TaskYigini;
 using kupuydu::stm32f4::DurumTask;
+using kupuydu::stm32f4::GpioDriver;
+using kupuydu::stm32f4::I2cDriver;
 using kupuydu::stm32f4::IwdgDriver;
 using kupuydu::stm32f4::LedTask;
 using kupuydu::stm32f4::RtcYedekBellek;
@@ -72,13 +77,15 @@ TaskYigini<YIGIN_KELIME> s_ledYigini;
 TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
 
 UartDriver s_uart(huart2);
+I2cDriver s_i2cHatti(hi2c1);
+GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
 IwdgDriver s_iwdg;
 RtcYedekBellek s_yedekBellek;
 ResetKaydi s_resetKaydi(s_yedekBellek);
 LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
 HataNoktasi s_hataNoktasi(s_log);
-LedTask s_led(LED_ONCELIGI, s_ledYigini, s_log, s_hataNoktasi);
+LedTask s_led(LED_ONCELIGI, s_ledYigini, s_yesilLed, s_log, s_hataNoktasi);
 DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg, s_log, s_resetKaydi,
                               KARARLI_SURE_MS);
 
@@ -112,6 +119,16 @@ void acilisiYaz(ResetNedeni neden, const AcilisDurumu& acilis)
     static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
 }
 
+// Kart bir okumanın ortasında resetlendiyse sensör hattı tutuyor olabilir; bu yüzden her açılışta kurtarılır.
+void i2cHattiniHazirla()
+{
+    const bool hazir = s_i2cHatti.kurtar() == Sonuc::BASARILI;
+    SatirYazici satir;
+    satir.metin(hazir ? "[acilis] i2c hatti hazir\r\n"
+                      : "[acilis] i2c hatti 0'da takili, kablolari kontrol et\r\n");
+    static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
+}
+
 void dogrulamaHatasiniYaz(const char* kosul, const char* dosya, uint32_t satir)
 {
     SatirYazici numara;
@@ -141,6 +158,7 @@ extern "C" void uygulamayiBaslat(void)
     const ResetNedeni neden = kupuydu::stm32f4::resetNedeniniAl();
     const AcilisDurumu acilis = s_resetKaydi.acilisiKaydet(neden);
     acilisiYaz(neden, acilis);
+    i2cHattiniHazirla();
 
     s_log.kuyruguKur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_durum, DURUM_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);

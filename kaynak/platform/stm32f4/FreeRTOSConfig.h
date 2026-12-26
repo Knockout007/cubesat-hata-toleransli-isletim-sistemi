@@ -70,6 +70,7 @@ extern "C"
 #define INCLUDE_vTaskDelay 1
 #define INCLUDE_vTaskSuspend 1
 #define INCLUDE_xTaskDelayUntil 1
+#define INCLUDE_xTaskGetCurrentTaskHandle 1 // PaylasilanI2c hattın sahibini tanır.
 #define INCLUDE_uxTaskGetStackHighWaterMark 1
 #define INCLUDE_xTaskGetIdleTaskHandle 1
 #define INCLUDE_xTaskGetHandle 1 // Hata enjektörü denetleyiciyi adıyla bulur.

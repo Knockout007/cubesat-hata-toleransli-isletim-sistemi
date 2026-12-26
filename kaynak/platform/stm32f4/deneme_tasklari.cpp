@@ -8,8 +8,6 @@
 
 #include "ortak/satir_yazici.hpp"
 
-#include "main.h"
-
 namespace kupuydu::stm32f4
 {
 
@@ -36,8 +34,8 @@ void LedTask::calis() noexcept
     static_cast<void>(m_log.yaz(SatirYazici().metin("[led] basladi, zaman ").sayi(simdiMs()).metin(" ms")));
     for (;;)
     {
-        HAL_GPIO_TogglePin(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
         ++tur;
+        m_led.yaz((tur % 2U) == 1U);
         static_cast<void>(m_log.yaz(SatirYazici().metin("[led] tur ").sayi(tur)));
         kalpAtisi();
         m_hataNoktasi.uygula();

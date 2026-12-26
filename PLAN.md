@@ -133,6 +133,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
 
 - [ ] **3.1 Driver arayüzleri.** `II2c`, `IGpio`, `IUart` ve STM32 HAL ile gerçeklemeleri; PC için sahte sürümleri.
   Çıktı: aynı arayüz kartta ve PC testinde kullanılıyor.
+  Durum: yazıldı, PC'de test edildi ve kart için derleniyor; I2C hattı kartta denenecek.
 - [ ] **3.2 INA3221 ve BMP180 driver'ları.** Kablolama + okuma. (bkz. KARARLAR K-015)
   Çıktı: log'da akım (mA), gerilim (mV), sıcaklık, basınç değerleri.
 - [ ] **3.3 `GucYonetimi`.** NORMAL / DUSUK_GUC / GUVENLI modları, histerezisli eşikler, LED yükleriyle yük atma.

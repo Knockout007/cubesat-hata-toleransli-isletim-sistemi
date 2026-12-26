@@ -224,3 +224,15 @@
 - **Güven aralığı:** 30/30 kurtarma "%100" demek değildir; %95 güvenle en az %89 demektir (Wilson). Raporda ikisi birlikte yazılır.
 - **Sınırı:** Görev hatası hep kalp atışından hemen sonra başlar. Bu, algılama için en uzun sürenin ölçülmesi demektir; süreler
   birbirine çok yakın çıkacaktır.
+
+### K-026 · I2C hattının paylaşılması
+- **Karar:** INA3221 ve BMP180 aynı I2C hattındadır (I2C1: PB8 = SCL, PB9 = SDA, 100 kHz). Görevler hatta `PaylasilanI2c` üzerinden
+  erişir: hattın sahibi olan görev kaydedilir, diğerleri uyuyarak en çok 50 ms sıra bekler.
+- **Neden mutex değil:** Watchdog bir görevi aktarımın ortasında silerse mutex kilitli kalırdı (K-018). Burada yeniden başlayan görev
+  kendini hâlâ sahip görür, hattı kurtarır ve sürdürür. PC'de gerçek FreeRTOS ile test edildi.
+- **Neden kritik bölge değil:** Aktarım birkaç milisaniye sürer; kesmeler o kadar uzun kapatılamaz.
+- **Hattın kurtarılması:** Yarım kalan okumada sensör veri hattını 0'da tutabilir ve kart reseti bunu düzeltmez. Hatta en çok 9 saat
+  darbesi ve STOP işareti verilir, I2C birimi baştan kurulur. Her açılışta ve her zaman aşımından sonra yapılır.
+- **100 kHz:** İki sensör de 400 kHz'i destekler, ama breadboard ve uzun kablolarda düşük hız daha güvenlidir.
+- **Sınırı:** Silinen görev hiç geri gelmezse hat sahipli kalır. O durumda görev zaten kurtarılamamıştır ve kart resetlenir (K-019).
+- **Kartta doğrulanacak:** Aktarım süresi ve kurtarmanın takılı bir hattı gerçekten açtığı.

@@ -83,6 +83,7 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
         kaynak/enjeksiyon/hata_noktasi.cpp
         kaynak/hata_tolerans/denetleyici_task.cpp
         kaynak/rtos/log_task.cpp
+        kaynak/rtos/paylasilan_i2c.cpp
         kaynak/rtos/task.cpp
     )
     target_link_libraries(kupuydu_rtos PUBLIC kupuydu_cekirdek freertos_kernel PRIVATE kupuydu_ucus_kisitlari)

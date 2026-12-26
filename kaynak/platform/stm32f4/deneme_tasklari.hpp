@@ -3,10 +3,11 @@
  * @brief   Kartı ve FreeRTOS'u denemek için iki görev. Faz 3'te yerlerini gerçek alt sistemler alacak.
  *
  * @gereksinim G-01
- * @bagimlilik enjeksiyon/hata_noktasi.hpp, rtos/task.hpp, rtos/log_task.hpp, STM32 HAL
+ * @bagimlilik driver/i_gpio.hpp, enjeksiyon/hata_noktasi.hpp, rtos/task.hpp, rtos/log_task.hpp
  */
 #pragma once
 
+#include "driver/i_gpio.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/task.hpp"
@@ -24,15 +25,16 @@ class LedTask final : public rtos::Task
     static constexpr uint32_t PERIYOT_MS = 500U;
 
     template <std::size_t KELIME>
-    LedTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, rtos::LogTask& log,
+    LedTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, driver::IGpio& led, rtos::LogTask& log,
             enjeksiyon::HataNoktasi& hataNoktasi) noexcept
-        : Task("Led", oncelik, yigin), m_log(log), m_hataNoktasi(hataNoktasi)
+        : Task("Led", oncelik, yigin), m_led(led), m_log(log), m_hataNoktasi(hataNoktasi)
     {
     }
 
   private:
     void calis() noexcept override;
 
+    driver::IGpio& m_led;
     rtos::LogTask& m_log;
     enjeksiyon::HataNoktasi& m_hataNoktasi;
 };

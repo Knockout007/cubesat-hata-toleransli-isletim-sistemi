@@ -4,10 +4,10 @@
  */
 #pragma once
 
-#include "driver/i_uart.hpp"
 #include "driver/i_watchdog.hpp"
 #include "driver/i_yedek_bellek.hpp"
 #include "ortak/sonuc.hpp"
+#include "platform/masaustu/sahte_uart.hpp"
 
 #include <array>
 #include <atomic>
@@ -20,25 +20,7 @@
 namespace rtos_test
 {
 
-class SahteUart final : public kupuydu::driver::IUart
-{
-  public:
-    kupuydu::Sonuc gonder(const uint8_t* veri, uint32_t uzunluk) noexcept override
-    {
-        for (uint32_t i = 0U; (i < uzunluk) && (m_boyut < sizeof(m_metin) - 1U); ++i)
-        {
-            m_metin[m_boyut] = static_cast<char>(veri[i]);
-            ++m_boyut;
-        }
-        return kupuydu::Sonuc::BASARILI;
-    }
-
-    std::string metin() const { return {m_metin, m_boyut}; }
-
-  private:
-    char m_metin[4096] = {};
-    uint32_t m_boyut = 0U;
-};
+using kupuydu::masaustu::SahteUart;
 
 class SahteWatchdog final : public kupuydu::driver::IWatchdog
 {
