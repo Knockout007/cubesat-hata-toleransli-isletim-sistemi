@@ -1,6 +1,6 @@
 /**
  * @file    deneme_tasklari.cpp
- * @brief   LedTask ve DurumTask sınıflarının gerçeklemesi.
+ * @brief   LedTask, DurumTask ve SensorTask sınıflarının gerçeklemesi.
  *
  * @bagimlilik platform/stm32f4/deneme_tasklari.hpp
  */
@@ -69,6 +69,61 @@ void DurumTask::calis() noexcept
                                         .sayi(m_log.atilanSayisi())));
         kalpAtisi();
     }
+}
+
+void SensorTask::calis() noexcept
+{
+    TickType_t sonUyanma = xTaskGetTickCount();
+    for (;;)
+    {
+        gucuYaz();
+        cevreyiYaz();
+        kalpAtisi();
+        periyotBekle(sonUyanma, PERIYOT_MS);
+    }
+}
+
+void SensorTask::gucuYaz() noexcept
+{
+    constexpr int32_t UA_BOLU_ONDA_MA = 100;
+
+    SatirYazici satir;
+    satir.metin("[guc]");
+    for (uint32_t kanal = 0U; kanal < driver::IGucOlcer::KANAL_SAYISI; ++kanal)
+    {
+        driver::GucOlcumu olcum;
+        const Sonuc sonuc = m_gucOlcer.oku(kanal, olcum);
+        if (sonuc != Sonuc::BASARILI)
+        {
+            satir.metin(" INA3221 okunamadi, sonuc ").sayi(static_cast<uint32_t>(sonuc));
+            break;
+        }
+        satir.metin(" kanal ")
+            .sayi(kanal + 1U)
+            .metin(": ")
+            .isaretliSayi(olcum.gerilimMv)
+            .metin(" mV ")
+            .ondaBirlik(olcum.akimUa / UA_BOLU_ONDA_MA)
+            .metin(" mA");
+    }
+    static_cast<void>(m_log.yaz(satir));
+}
+
+void SensorTask::cevreyiYaz() noexcept
+{
+    SatirYazici satir;
+    satir.metin("[cevre] ");
+    driver::CevreOlcumu olcum;
+    const Sonuc sonuc = m_sensor.oku(olcum);
+    if (sonuc == Sonuc::BASARILI)
+    {
+        satir.ondaBirlik(olcum.sicaklikOndaC).metin(" C, ").isaretliSayi(olcum.basincPa).metin(" Pa");
+    }
+    else
+    {
+        satir.metin("BMP180 okunamadi, sonuc ").sayi(static_cast<uint32_t>(sonuc));
+    }
+    static_cast<void>(m_log.yaz(satir));
 }
 
 } // namespace kupuydu::stm32f4

@@ -20,7 +20,7 @@ flowchart TB
     end
     subgraph Soyutlama["Soyutlama"]
         RT["rtos: Task, Kuyruk, Mutex"]
-        DR["driver: IUart, II2c, IGpio, ISensor"]
+        DR["driver: IUart, II2c, IGpio, IGucOlcer, ISensor"]
     end
     subgraph Platform["platform/stm32f4  |  platform/masaustu"]
         HAL[STM32 HAL + FreeRTOS]

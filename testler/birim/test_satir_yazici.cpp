@@ -34,6 +34,20 @@ TEST(SatirYazici, SayininUcDegerleriDogruYazilir)
     EXPECT_EQ(icerik(satir), "0 4294967295");
 }
 
+TEST(SatirYazici, IsaretliSayiYazilir)
+{
+    SatirYazici satir;
+    satir.isaretliSayi(-40).metin(" ").isaretliSayi(7).metin(" ").isaretliSayi(INT32_MIN);
+    EXPECT_EQ(icerik(satir), "-40 7 -2147483648");
+}
+
+TEST(SatirYazici, OndaBirlikDegerNoktaliYazilir)
+{
+    SatirYazici satir;
+    satir.ondaBirlik(253).metin(" ").ondaBirlik(-5).metin(" ").ondaBirlik(0);
+    EXPECT_EQ(icerik(satir), "25.3 -0.5 0.0");
+}
+
 TEST(SatirYazici, SigmayanMetinKesilir)
 {
     const std::string uzun(200U, 'a');

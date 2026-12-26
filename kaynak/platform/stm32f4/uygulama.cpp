@@ -9,6 +9,8 @@
  */
 #include "platform/stm32f4/uygulama.h"
 
+#include "driver/bmp180_driver.hpp"
+#include "driver/ina3221_driver.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
@@ -21,7 +23,9 @@
 #include "platform/stm32f4/iwdg_driver.hpp"
 #include "platform/stm32f4/reset_driver.hpp"
 #include "platform/stm32f4/uart_driver.hpp"
+#include "rtos/gecikme.hpp"
 #include "rtos/log_task.hpp"
+#include "rtos/paylasilan_i2c.hpp"
 
 #include "main.h"
 
@@ -41,12 +45,16 @@ namespace
 using kupuydu::DogrulamaKaydi;
 using kupuydu::SatirYazici;
 using kupuydu::Sonuc;
+using kupuydu::driver::Bmp180Driver;
+using kupuydu::driver::Ina3221Driver;
 using kupuydu::enjeksiyon::HataNoktasi;
 using kupuydu::hata_tolerans::AcilisDurumu;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::hata_tolerans::ResetNedeni;
+using kupuydu::rtos::Gecikme;
 using kupuydu::rtos::LogTask;
+using kupuydu::rtos::PaylasilanI2c;
 using kupuydu::rtos::TaskYigini;
 using kupuydu::stm32f4::DurumTask;
 using kupuydu::stm32f4::GpioDriver;
@@ -54,18 +62,22 @@ using kupuydu::stm32f4::I2cDriver;
 using kupuydu::stm32f4::IwdgDriver;
 using kupuydu::stm32f4::LedTask;
 using kupuydu::stm32f4::RtcYedekBellek;
+using kupuydu::stm32f4::SensorTask;
 using kupuydu::stm32f4::UartDriver;
 
 // Sayı büyüdükçe öncelik artar; 0 boşta görevinindir.
 constexpr UBaseType_t LOG_ONCELIGI = 1U;
 constexpr UBaseType_t DURUM_ONCELIGI = 2U;
+constexpr UBaseType_t SENSOR_ONCELIGI = 2U;
 constexpr UBaseType_t LED_ONCELIGI = 3U;
 constexpr UBaseType_t DENETLEYICI_ONCELIGI = configMAX_PRIORITIES - 1U;
 
 // Üç periyot: tek bir gecikme yanlış alarm vermesin. LED'in önceliği yüksek olduğu için süresi daha kısadır
 // (K-022).
 constexpr uint32_t LED_ZAMAN_ASIMI_MS = 3U * LedTask::PERIYOT_MS;
+constexpr uint32_t SENSOR_ZAMAN_ASIMI_MS = 3U * SensorTask::PERIYOT_MS;
 constexpr uint32_t DURUM_ZAMAN_ASIMI_MS = 3U * DurumTask::PERIYOT_MS;
+static_assert(LED_ZAMAN_ASIMI_MS < SENSOR_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < DURUM_ZAMAN_ASIMI_MS);
 
 constexpr uint32_t KARARLI_SURE_MS = 60'000U; // K-023
@@ -75,15 +87,21 @@ TaskYigini<YIGIN_KELIME> s_logYigini;
 TaskYigini<YIGIN_KELIME> s_durumYigini;
 TaskYigini<YIGIN_KELIME> s_ledYigini;
 TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
+TaskYigini<2U * YIGIN_KELIME> s_sensorYigini; // Driver, I2C ve HAL iç içe çağrılır.
 
 UartDriver s_uart(huart2);
 I2cDriver s_i2cHatti(hi2c1);
+PaylasilanI2c s_i2c(s_i2cHatti); // Görevler hatta yalnızca bunun üzerinden erişir.
+Gecikme s_gecikme;
+Ina3221Driver s_gucOlcer(s_i2c);
+Bmp180Driver s_cevreSensoru(s_i2c, s_gecikme);
 GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
 IwdgDriver s_iwdg;
 RtcYedekBellek s_yedekBellek;
 ResetKaydi s_resetKaydi(s_yedekBellek);
 LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
+SensorTask s_sensor(SENSOR_ONCELIGI, s_sensorYigini, s_gucOlcer, s_cevreSensoru, s_log);
 HataNoktasi s_hataNoktasi(s_log);
 LedTask s_led(LED_ONCELIGI, s_ledYigini, s_yesilLed, s_log, s_hataNoktasi);
 DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg, s_log, s_resetKaydi,
@@ -170,12 +188,14 @@ extern "C" void uygulamayiBaslat(void)
     KUPUYDU_DOGRULA(s_enjektor.baslat() == Sonuc::BASARILI);
 #endif
 
-    // Güvenli modda yalnızca vazgeçilmez görevler çalışır. Şimdilik LED görevi, Faz 3'te faydalı yük kapalı
-    // kalacak.
+    // Güvenli modda yalnızca vazgeçilmez görevler çalışır. Şimdilik LED ve sensör görevi, ileride faydalı yük
+    // kapalı kalacak.
     if (!acilis.guvenliMod)
     {
         KUPUYDU_DOGRULA(s_denetleyici.izle(s_led, LED_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
         KUPUYDU_DOGRULA(s_led.baslat() == Sonuc::BASARILI);
+        KUPUYDU_DOGRULA(s_denetleyici.izle(s_sensor, SENSOR_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+        KUPUYDU_DOGRULA(s_sensor.baslat() == Sonuc::BASARILI);
     }
     KUPUYDU_DOGRULA(s_denetleyici.baslat() == Sonuc::BASARILI);
 

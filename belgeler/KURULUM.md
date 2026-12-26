@@ -88,3 +88,25 @@ cmake --build --preset stm32
 
 `kaynak/platform/stm32f4/stm32f4.ioc` dosyasını CubeMX ile aç, değiştir, **Generate Code** de. Kendi kodun yalnızca `USER CODE`
 blokları arasında ise korunur.
+
+### Sensörleri ve LED'leri bağlama
+
+Kablolar, kart USB'den **çıkarılmışken** takılır. Kartın yan başlıklarında Arduino adları (D14, D15) yazar.
+
+| Nereden | Nereye |
+|---------|--------|
+| Kart 3V3 | INA3221 VS (bazı modüllerde VCC), BMP180 VIN (bazı modüllerde VCC) |
+| Kart GND | INA3221 GND, BMP180 GND |
+| Kart D15 (PB8) | INA3221 SCL, BMP180 SCL |
+| Kart D14 (PB9) | INA3221 SDA, BMP180 SDA |
+
+LED yükleri (her kanal için): kart 3V3, INA3221 IN+, IN-, 220 ohm direnç, LED'in uzun bacağı, kısa bacağı, pin. Pinler 3.3'te belirlenecek;
+o zamana kadar kısa bacak GND'ye bağlanır ve LED sürekli yanar.
+
+Takmadan önce:
+
+- Sensörlere 5 V verilmez: SDA ve SCL hattı da 5 V'a çekilirdi.
+- INA3221'in şönt dirençlerinde **R100** yazmalıdır (0,1 ohm). Başka bir değer yazıyorsa kodda `Ina3221Driver`'ın üçüncü parametresi değişir.
+
+Doğru bağlanınca log'da saniyede bir `[guc]` ve `[cevre]` satırları görünür. Sensör bulunamazsa satırda `okunamadi, sonuc` ve bir sayı yazar:
+5 sensörün cevap vermediğini (kablo veya adres), 4 hattın takılı olduğunu gösterir.

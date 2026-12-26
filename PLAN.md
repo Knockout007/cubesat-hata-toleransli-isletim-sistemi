@@ -136,6 +136,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
   Durum: yazıldı, PC'de test edildi ve kart için derleniyor; I2C hattı kartta denenecek.
 - [ ] **3.2 INA3221 ve BMP180 driver'ları.** Kablolama + okuma. (bkz. KARARLAR K-015)
   Çıktı: log'da akım (mA), gerilim (mV), sıcaklık, basınç değerleri.
+  Durum: driver'lar yazıldı, sahte I2C ile test edildi. Kablolama ve gerçek okuma kart gelince yapılacak (tarif: KURULUM.md).
 - [ ] **3.3 `GucYonetimi`.** NORMAL / DUSUK_GUC / GUVENLI modları, histerezisli eşikler, LED yükleriyle yük atma.
   Çıktı: mod geçiş mantığı PC'de birim testli, kartta LED'ler moda göre açılıp kapanıyor.
 - [ ] **3.4 Görev TMR.** Güç modu kararı üç `GucTask` kopyasında; `GucOylayiciTask` oylar ve uygular.

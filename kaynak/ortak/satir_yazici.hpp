@@ -53,10 +53,35 @@ class SatirYazici
         return *this;
     }
 
+    SatirYazici& isaretliSayi(int32_t deger) noexcept
+    {
+        if (deger < 0)
+        {
+            karakter('-');
+        }
+        return sayi(mutlak(deger));
+    }
+
+    // Onda birlik birimle tutulan değeri noktalı yazar: 253 -> 25.3
+    SatirYazici& ondaBirlik(int32_t deger) noexcept
+    {
+        if (deger < 0)
+        {
+            karakter('-'); // -5 / 10 sıfırdır ve işareti kaybolurdu.
+        }
+        return sayi(mutlak(deger) / 10U).metin(".").sayi(mutlak(deger) % 10U);
+    }
+
     [[nodiscard]] const char* veri() const noexcept { return m_karakterler.veri(); }
     [[nodiscard]] uint32_t uzunluk() const noexcept { return m_karakterler.boyut(); }
 
   private:
+    // İşaretsiz çıkarma, en küçük int32_t değerinde de taşmaz.
+    static uint32_t mutlak(int32_t deger) noexcept
+    {
+        return (deger < 0) ? (0U - static_cast<uint32_t>(deger)) : static_cast<uint32_t>(deger);
+    }
+
     void karakter(char c) noexcept { static_cast<void>(m_karakterler.ekle(c)); }
 
     SabitBuffer<char, KAPASITE> m_karakterler;

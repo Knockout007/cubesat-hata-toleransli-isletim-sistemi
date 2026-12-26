@@ -236,3 +236,15 @@
 - **100 kHz:** İki sensör de 400 kHz'i destekler, ama breadboard ve uzun kablolarda düşük hız daha güvenlidir.
 - **Sınırı:** Silinen görev hiç geri gelmezse hat sahipli kalır. O durumda görev zaten kurtarılamamıştır ve kart resetlenir (K-019).
 - **Kartta doğrulanacak:** Aktarım süresi ve kurtarmanın takılı bir hattı gerçekten açtığı.
+
+### K-027 · Sensör okuma ve yüklerin bağlanması
+- **LED'ler 3,3 V'tan beslenir, pin toprağa çeker:** Sıra 3,3 V, INA3221 IN+, IN-, direnç, LED, pin. Pin 0 olunca LED yanar.
+- **Neden böyle:** Bazı INA3221 modüllerinde üç kanalın IN+ uçları kart üzerinde birbirine bağlıdır. LED'ler doğrudan pinden beslenseydi üç
+  pin birbirine kısa devre olurdu. Bu sıra iki modül türünde de güvenlidir.
+- **Ek kazanç:** Gerilim IN- ucunda ölçüldüğü için yük kapalıyken de besleme gerilimi okunur.
+- **Ortalama:** INA3221 her değeri 16 ölçümün ortalamasıyla verir, BMP180 basıncı 8 örnekle ölçer. Tek gürültülü ölçüm mod kararını
+  kolayca değiştiremez. Bedeli, güç değerlerinin yaklaşık 106 ms'de bir yenilenmesidir.
+- **Kendiliğinden geri dönüş:** Bir okuma başarısız olursa sensör sonraki okumada yeniden tanınır ve ayarlanır. Kablosu çıkıp takılan
+  sensör için kartı resetlemek gerekmez.
+- **Hatalı veri:** Kimliği yanlış, kalibrasyonu geçersiz veya ölçüm aralığı dışında kalan BMP180 sonucu hata sayılır, kullanılmaz.
+- **Kartta doğrulanacak:** INA3221 modülünün şönt değeri (R100 = 0,1 ohm varsayıldı), adresi (0x40 varsayıldı) ve IN+ uçları.
