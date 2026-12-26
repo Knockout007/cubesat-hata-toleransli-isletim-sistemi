@@ -1,0 +1,55 @@
+/**
+ * @file    test_telemetri_paketleri.cpp
+ * @brief   Telemetri yüklerinin bayt yerleşimi için birim testleri. Yer istasyonu aynı yerleşimi bekler.
+ */
+#include "alt_sistemler/haberlesme/telemetri_paketleri.hpp"
+
+#include <gtest/gtest.h>
+
+#include <vector>
+
+using namespace kupuydu::alt_sistemler;
+using kupuydu::Sonuc;
+using kupuydu::telemetri::PaketTuru;
+using kupuydu::telemetri::Yuk;
+using Baytlar = std::vector<uint8_t>;
+
+namespace
+{
+
+Baytlar baytlar(const Yuk& yuk)
+{
+    return {yuk.veri(), yuk.veri() + yuk.boyut()};
+}
+
+} // namespace
+
+TEST(TelemetriPaketleri, DurumYerlesimi)
+{
+    DurumBilgisi bilgi;
+    bilgi.zamanMs = 0x01020304U;
+    bilgi.guc.mod = GucModu::DUSUK_GUC;
+    bilgi.guc.guneste = true;
+    bilgi.guc.dolulukBinde = 1000U;
+    bilgi.guc.olcumSonucu = Sonuc::BASARILI;
+    bilgi.guc.kanallar = {{{3300, 6000}, {3301, 0}, {3302, -1}}};
+    bilgi.faydaliYukAcik = true;
+    bilgi.atilanKayit = 5U;
+    bilgi.bozukCerceve = 256U;
+    EXPECT_EQ(baytlar(durumYuku(bilgi)),
+              (Baytlar{0x04, 0x03, 0x02, 0x01, 1,    3,    0xE8, 0x03, 0,    5,    0,    0,    0,    0,
+                       1,    0,    0,    0xE4, 0x0C, 0,    0,    0x70, 0x17, 0,    0,    0xE5, 0x0C, 0,
+                       0,    0,    0,    0,    0,    0xE6, 0x0C, 0,    0,    0xFF, 0xFF, 0xFF, 0xFF}));
+}
+
+TEST(TelemetriPaketleri, FaydaliYukYerlesimi)
+{
+    EXPECT_EQ(baytlar(faydaliYukYuku({1000U, Sonuc::BASARILI, {-15, 101'325}})),
+              (Baytlar{0xE8, 0x03, 0, 0, 0, 0xF1, 0xFF, 0xFF, 0xFF, 0xCD, 0x8B, 0x01, 0}));
+}
+
+TEST(TelemetriPaketleri, CevapKomutuTanitir)
+{
+    EXPECT_EQ(baytlar(cevapYuku({PaketTuru::MOD_SINIRLA, 0x1234U, {}}, Sonuc::GECERSIZ_PARAMETRE)),
+              (Baytlar{0x34, 0x12, 0x82, 3}));
+}

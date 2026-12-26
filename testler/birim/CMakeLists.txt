@@ -17,6 +17,8 @@ add_executable(birim_testler
     test_bellek_tarayici.cpp
     test_bit_islemleri.cpp
     test_bmp180_driver.cpp
+    test_cerceve_ayirici.cpp
+    test_cobs.cpp
     test_crc16.cpp
     test_dogrula.cpp
     test_dogrula_ucus.cpp
@@ -27,6 +29,7 @@ add_executable(birim_testler
     test_ina3221_driver.cpp
     test_kilit.cpp
     test_oylayici.cpp
+    test_paket.cpp
     test_paylasilan_tmr.cpp
     test_reset_bayraklari.cpp
     test_reset_kaydi.cpp
@@ -36,7 +39,9 @@ add_executable(birim_testler
     test_simulasyon.cpp
     test_sonuc.cpp
     test_task_denetleyici.cpp
+    test_telemetri_paketleri.cpp
     test_tmr_degisken.cpp
+    test_yer_komutu.cpp
 )
 target_link_libraries(birim_testler PRIVATE kupuydu_simulasyon GTest::gtest_main)
 

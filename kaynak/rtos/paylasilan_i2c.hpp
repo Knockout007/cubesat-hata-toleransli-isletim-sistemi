@@ -5,18 +5,16 @@
  * @details Hattı aynı anda tek görev kullanır, diğerleri uyuyarak sıra bekler. Mutex kullanılmaz: watchdog
  * bir görevi aktarımın ortasında silerse mutex sonsuza dek kilitli kalırdı (K-026). Burada hattın sahibi
  *          kayıtlıdır; yeniden başlatılan görev kendini hâlâ sahip görürse hattı kurtarıp kullanmaya devam
- * eder.
+ * eder (KaynakSahipligi).
  *
  * @gereksinim G-01, G-04, G-07
- * @bagimlilik driver/i_i2c.hpp, FreeRTOS
+ * @bagimlilik driver/i_i2c.hpp, rtos/kaynak_sahipligi.hpp
  */
 #pragma once
 
 #include "driver/i_i2c.hpp"
 #include "ortak/sonuc.hpp"
-
-#include <FreeRTOS.h>
-#include <task.h>
+#include "rtos/kaynak_sahipligi.hpp"
 
 #include <cstdint>
 
@@ -43,20 +41,12 @@ class PaylasilanI2c final : public driver::II2c
     [[nodiscard]] Sonuc kurtar() noexcept override;
 
   private:
-    enum class Istek : uint8_t
-    {
-        ALINDI,
-        MESGUL,
-        YARIM_KALMIS, // Hat zaten bu görevin: önceki çalışması aktarımın ortasında silinmiş.
-    };
-
-    [[nodiscard]] Istek sahiplen() noexcept;
     [[nodiscard]] Sonuc hattiAl() noexcept;
     // Aktarımın sonucuna göre hattı gerekiyorsa kurtarır ve bırakır; sonucu olduğu gibi döndürür.
     [[nodiscard]] Sonuc hattiBirak(Sonuc sonuc) noexcept;
 
     driver::II2c& m_hat;
-    TaskHandle_t m_sahip = nullptr;
+    KaynakSahipligi m_sahiplik;
 };
 
 } // namespace kupuydu::rtos

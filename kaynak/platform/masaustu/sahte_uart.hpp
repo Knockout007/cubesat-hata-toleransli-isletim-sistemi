@@ -30,6 +30,8 @@ class SahteUart final : public driver::IUart
         return Sonuc::BASARILI;
     }
 
+    void gondermeyiKurtar() noexcept override {}
+
     [[nodiscard]] std::string metin() const { return {m_metin.data(), m_boyut}; }
 
   private:

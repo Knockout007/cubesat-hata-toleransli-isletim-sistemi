@@ -148,6 +148,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
   Durum: yazıldı, PC'de sahte sensörle denendi, kart için derleniyor; aç/kapa komutu yerden 3.6 ile gelecek, sensör kartta denenecek.
 - [ ] **3.6 `Haberlesme`.** COBS çerçeveleme + CRC16, komut ayrıştırıcı (mod değiştir, enjeksiyon başlat, durum iste).
   Çıktı: bozuk çerçeve reddediliyor (birim testli).
+  Durum: yazıldı, bozuk çerçeve testleri geçti, görev PC'de gerçek FreeRTOS ile denendi, kart için derleniyor; seri port kartta denenecek.
 - [ ] **3.7 Yer istasyonu çekirdeği v1 (Python).** `cekirdek/` altında: seri port okuyucu, COBS + CRC çözücü,
   paket ayrıştırıcı, komut gönderici. Arayüz kodu içermez; komut satırından çalışan ince bir betik onu kullanır.
   Çıktı: `python -m araclar.yer_istasyonu.konsol` canlı telemetriyi terminale basıyor. (bkz. KARARLAR K-014)

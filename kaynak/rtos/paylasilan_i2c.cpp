@@ -2,11 +2,9 @@
  * @file    paylasilan_i2c.cpp
  * @brief   PaylasilanI2c sınıfının gerçeklemesi.
  *
- * @bagimlilik rtos/paylasilan_i2c.hpp, rtos/kritik_bolge.hpp
+ * @bagimlilik rtos/paylasilan_i2c.hpp
  */
 #include "rtos/paylasilan_i2c.hpp"
-
-#include "rtos/kritik_bolge.hpp"
 
 namespace kupuydu::rtos
 {
@@ -29,45 +27,20 @@ Sonuc PaylasilanI2c::kurtar() noexcept
     return (alma == Sonuc::BASARILI) ? hattiBirak(m_hat.kurtar()) : alma;
 }
 
-PaylasilanI2c::Istek PaylasilanI2c::sahiplen() noexcept
-{
-    KritikBolge kilit;
-    const KilitKoruyucu koruyucu(kilit);
-    // Yeniden başlatılan görev aynı statik kaydı kullandığı için tanıtıcısı (handle) değişmez.
-    const TaskHandle_t ben = xTaskGetCurrentTaskHandle();
-    if (m_sahip == ben)
-    {
-        return Istek::YARIM_KALMIS;
-    }
-    if (m_sahip != nullptr)
-    {
-        return Istek::MESGUL;
-    }
-    m_sahip = ben;
-    return Istek::ALINDI;
-}
-
 Sonuc PaylasilanI2c::hattiAl() noexcept
 {
-    const TickType_t baslangic = xTaskGetTickCount();
-    do
+    switch (m_sahiplik.al(EN_COK_BEKLEME_MS))
     {
-        switch (sahiplen())
-        {
-        case Istek::ALINDI:
-            return Sonuc::BASARILI;
-        case Istek::YARIM_KALMIS:
-        {
-            const Sonuc kurtarma = m_hat.kurtar();
-            return (kurtarma == Sonuc::BASARILI) ? kurtarma : hattiBirak(kurtarma);
-        }
-        default:
-            // Uyumak gerekir: hattı tutan görevin önceliği düşükse ancak böyle işini bitirebilir.
-            vTaskDelay(1U);
-            break;
-        }
-    } while ((xTaskGetTickCount() - baslangic) < pdMS_TO_TICKS(EN_COK_BEKLEME_MS));
-    return Sonuc::ZAMAN_ASIMI;
+    case KaynakSahipligi::Durum::ALINDI:
+        return Sonuc::BASARILI;
+    case KaynakSahipligi::Durum::YARIM_KALMIS:
+    {
+        const Sonuc kurtarma = m_hat.kurtar();
+        return (kurtarma == Sonuc::BASARILI) ? kurtarma : hattiBirak(kurtarma);
+    }
+    default:
+        return Sonuc::ZAMAN_ASIMI;
+    }
 }
 
 Sonuc PaylasilanI2c::hattiBirak(Sonuc sonuc) noexcept
@@ -77,9 +50,7 @@ Sonuc PaylasilanI2c::hattiBirak(Sonuc sonuc) noexcept
         // Kurtarma da başarısız olursa sonraki aktarım yine ZAMAN_ASIMI alır ve burası yeniden denenir.
         static_cast<void>(m_hat.kurtar());
     }
-    KritikBolge kilit;
-    const KilitKoruyucu koruyucu(kilit);
-    m_sahip = nullptr;
+    m_sahiplik.birak();
     return sonuc;
 }
 

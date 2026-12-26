@@ -14,6 +14,7 @@
 #include "alt_sistemler/guc/guc_task.hpp"
 #include "alt_sistemler/guc/guc_yonetimi.hpp"
 #include "alt_sistemler/guc/karar_kanali.hpp"
+#include "alt_sistemler/haberlesme/haberlesme_task.hpp"
 #include "driver/bmp180_driver.hpp"
 #include "driver/ina3221_driver.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
@@ -28,10 +29,12 @@
 #include "platform/stm32f4/iwdg_driver.hpp"
 #include "platform/stm32f4/reset_driver.hpp"
 #include "platform/stm32f4/uart_driver.hpp"
+#include "rtos/bayt_kanali.hpp"
 #include "rtos/gecikme.hpp"
 #include "rtos/kritik_bolge.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/paylasilan_i2c.hpp"
+#include "rtos/paylasilan_uart.hpp"
 #include "telemetri/telemetri_kuyrugu.hpp"
 
 #include "main.h"
@@ -58,6 +61,7 @@ using kupuydu::alt_sistemler::GucModu;
 using kupuydu::alt_sistemler::GucOylayiciTask;
 using kupuydu::alt_sistemler::GucTask;
 using kupuydu::alt_sistemler::GucYonetimi;
+using kupuydu::alt_sistemler::HaberlesmeTask;
 using kupuydu::alt_sistemler::KararKanali;
 using kupuydu::alt_sistemler::YukAnahtarlari;
 using kupuydu::driver::Bmp180Driver;
@@ -67,10 +71,12 @@ using kupuydu::hata_tolerans::AcilisDurumu;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::hata_tolerans::ResetNedeni;
+using kupuydu::rtos::BaytKanali;
 using kupuydu::rtos::Gecikme;
 using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::PaylasilanI2c;
+using kupuydu::rtos::PaylasilanUart;
 using kupuydu::rtos::TaskYigini;
 using kupuydu::stm32f4::DurumTask;
 using kupuydu::stm32f4::GpioDriver;
@@ -78,14 +84,13 @@ using kupuydu::stm32f4::I2cDriver;
 using kupuydu::stm32f4::IwdgDriver;
 using kupuydu::stm32f4::LedTask;
 using kupuydu::stm32f4::RtcYedekBellek;
-using kupuydu::stm32f4::TelemetriLogTask;
 using kupuydu::stm32f4::UartDriver;
 using kupuydu::telemetri::TelemetriKuyrugu;
 
 // Sayı büyüdükçe öncelik artar; 0 boşta görevinindir.
 constexpr UBaseType_t LOG_ONCELIGI = 1U;
 constexpr UBaseType_t DURUM_ONCELIGI = 2U;
-constexpr UBaseType_t TELEMETRI_LOG_ONCELIGI = 2U;
+constexpr UBaseType_t HABERLESME_ONCELIGI = 2U;
 constexpr UBaseType_t FAYDALI_YUK_ONCELIGI = 2U;
 constexpr UBaseType_t LED_ONCELIGI = 3U;
 constexpr UBaseType_t GUC_ONCELIGI = 3U;
@@ -98,15 +103,15 @@ constexpr uint32_t GUC_ZAMAN_ASIMI_MS = 1500U;
 constexpr uint32_t OYLAYICI_ZAMAN_ASIMI_MS = 1200U; // Altındaki görevlerden önce fark edilmeli.
 constexpr uint32_t LED_ZAMAN_ASIMI_MS = 3U * LedTask::PERIYOT_MS;
 constexpr uint32_t FAYDALI_YUK_ZAMAN_ASIMI_MS = 3U * FaydaliYukTask::PERIYOT_MS;
-constexpr uint32_t TELEMETRI_LOG_ZAMAN_ASIMI_MS = 3U * TelemetriLogTask::PERIYOT_MS;
+constexpr uint32_t HABERLESME_ZAMAN_ASIMI_MS = 3U * HaberlesmeTask::PERIYOT_MS;
 constexpr uint32_t DURUM_ZAMAN_ASIMI_MS = 3U * DurumTask::PERIYOT_MS;
 static_assert(OYLAYICI_ZAMAN_ASIMI_MS < GUC_ZAMAN_ASIMI_MS);
 static_assert(OYLAYICI_ZAMAN_ASIMI_MS < LED_ZAMAN_ASIMI_MS);
 static_assert(GucTask::GIRDI_BEKLEME_MS < GUC_ZAMAN_ASIMI_MS);
 static_assert(GUC_ZAMAN_ASIMI_MS < FAYDALI_YUK_ZAMAN_ASIMI_MS);
-static_assert(GUC_ZAMAN_ASIMI_MS < TELEMETRI_LOG_ZAMAN_ASIMI_MS);
+static_assert(GUC_ZAMAN_ASIMI_MS < HABERLESME_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < FAYDALI_YUK_ZAMAN_ASIMI_MS);
-static_assert(LED_ZAMAN_ASIMI_MS < TELEMETRI_LOG_ZAMAN_ASIMI_MS);
+static_assert(LED_ZAMAN_ASIMI_MS < HABERLESME_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < DURUM_ZAMAN_ASIMI_MS);
 
 constexpr uint32_t KARARLI_SURE_MS = 60'000U; // K-023
@@ -114,15 +119,16 @@ constexpr uint32_t KARARLI_SURE_MS = 60'000U; // K-023
 constexpr uint32_t YIGIN_KELIME = 256U;
 TaskYigini<YIGIN_KELIME> s_logYigini;
 TaskYigini<YIGIN_KELIME> s_durumYigini;
-TaskYigini<YIGIN_KELIME> s_telemetriLogYigini;
 TaskYigini<YIGIN_KELIME> s_ledYigini;
 TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
 std::array<TaskYigini<YIGIN_KELIME>, KararKanali::KOPYA_SAYISI> s_gucYiginlari;
-// Sensör okuyan görevlerde driver, I2C ve HAL iç içe çağrılır.
+// Sensör okuyan görevlerde driver, I2C ve HAL iç içe çağrılır; haberleşme paketleri yığında hazırlar.
+TaskYigini<2U * YIGIN_KELIME> s_haberlesmeYigini;
 TaskYigini<2U * YIGIN_KELIME> s_faydaliYukYigini;
 TaskYigini<2U * YIGIN_KELIME> s_oylayiciYigini;
 
 UartDriver s_uart(huart2);
+PaylasilanUart s_ortakUart(s_uart); // Görevler portu yalnızca bunun üzerinden kullanır.
 I2cDriver s_i2cHatti(hi2c1);
 PaylasilanI2c s_i2c(s_i2cHatti); // Görevler hatta yalnızca bunun üzerinden erişir.
 Gecikme s_gecikme;
@@ -138,13 +144,11 @@ GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
 IwdgDriver s_iwdg;
 RtcYedekBellek s_yedekBellek;
 ResetKaydi s_resetKaydi(s_yedekBellek);
-LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
+LogTask s_log(s_ortakUart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
 TelemetriKuyrugu s_telemetriKuyrugu;
 FaydaliYukTask s_faydaliYuk(FAYDALI_YUK_ONCELIGI, s_faydaliYukYigini, s_guc, s_cevreSensoru,
                             s_telemetriKuyrugu);
-TelemetriLogTask s_telemetriLog(TELEMETRI_LOG_ONCELIGI, s_telemetriLogYigini, s_guc, s_telemetriKuyrugu,
-                                s_log);
 HataNoktasi s_hataNoktasi(s_log);
 std::array<HataNoktasi, KararKanali::KOPYA_SAYISI> s_gucHataNoktalari{HataNoktasi(s_log), HataNoktasi(s_log),
                                                                       HataNoktasi(s_log)};
@@ -158,7 +162,14 @@ LedTask s_led(LED_ONCELIGI, s_ledYigini, s_yesilLed, s_log, s_hataNoktasi);
 DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg, s_log, s_resetKaydi,
                               KARARLI_SURE_MS);
 
-#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+#if !defined(KUPUYDU_HATA_ENJEKSIYONU)
+HaberlesmeTask s_haberlesme(HABERLESME_ONCELIGI, s_haberlesmeYigini,
+                            {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, nullptr});
+#else
+BaytKanali s_enjektorKanali;
+HaberlesmeTask s_haberlesme(HABERLESME_ONCELIGI, s_haberlesmeYigini,
+                            {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, &s_enjektorKanali});
+
 void hardFaultUret() noexcept
 {
     __asm volatile(
@@ -168,7 +179,7 @@ void hardFaultUret() noexcept
 constexpr UBaseType_t ENJEKTOR_ONCELIGI = 1U;
 TaskYigini<YIGIN_KELIME> s_enjektorYigini;
 kupuydu::enjeksiyon::HataEnjektoruTask
-    s_enjektor(ENJEKTOR_ONCELIGI, s_enjektorYigini, s_uart, s_log,
+    s_enjektor(ENJEKTOR_ONCELIGI, s_enjektorYigini, s_enjektorKanali, s_log,
                {s_hataNoktasi,
                 s_denetleyici,
                 s_resetKaydi,
@@ -255,8 +266,9 @@ extern "C" void uygulamayiBaslat(void)
 
     KUPUYDU_DOGRULA(s_log.baslat() == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_durum.baslat() == Sonuc::BASARILI);
-#if defined(KUPUYDU_HATA_ENJEKSIYONU)
     s_uart.almayiBaslat();
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+    s_enjektorKanali.kur();
     KUPUYDU_DOGRULA(s_enjektor.baslat() == Sonuc::BASARILI);
 #endif
 
@@ -264,10 +276,11 @@ extern "C" void uygulamayiBaslat(void)
     s_telemetriKuyrugu.kur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_faydaliYuk, FAYDALI_YUK_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_faydaliYuk.baslat() == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_denetleyici.izle(s_telemetriLog, TELEMETRI_LOG_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_telemetriLog.baslat() == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_haberlesme, HABERLESME_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_haberlesme.baslat() == Sonuc::BASARILI);
 
-    // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi açık, LED görevi kapalıdır. Faydalı yük
+    // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi ve haberleşme açık, LED görevi
+    // kapalıdır. Faydalı yük
     // görevi başlar ama GUVENLI modda ölçüm yapmaz.
     if (!acilis.guvenliMod)
     {

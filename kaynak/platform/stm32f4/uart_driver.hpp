@@ -3,7 +3,10 @@
  * @brief   IUart ve IBaytAlici arayüzlerinin STM32 HAL ile gerçeklemesi.
  *
  * @details Gönderme bekleyerek, alma kesmeyle yapılır: 115200 baud'da baytlar 87 us arayla gelir, bir görev
- * bu hıza yetişemezdi. Kesme baytı FreeRTOS stream buffer'ına koyar, görev oradan okur.
+ * bu hıza yetişemezdi. Kesme baytı FreeRTOS kuyruğuna koyar, görev oradan okur.
+ *
+ *          Stream buffer daha hafif olurdu, ama okuyan görev watchdog tarafından silinirse onu hâlâ okuyor
+ * sayar ve yeniden başlayan görevin ilk okuması assert ile kartı resetlerdi.
  *
  * @gereksinim G-05
  * @bagimlilik driver/i_uart.hpp, driver/i_bayt_alici.hpp, FreeRTOS, STM32 HAL
@@ -17,7 +20,7 @@
 #include "main.h"
 
 #include <FreeRTOS.h>
-#include <stream_buffer.h>
+#include <queue.h>
 
 #include <array>
 #include <cstdint>
@@ -36,6 +39,8 @@ class UartDriver final : public driver::IUart, public driver::IBaytAlici
     // Dikkat: aynı anda tek görev çağırabilir.
     [[nodiscard]] Sonuc gonder(const uint8_t* veri, uint32_t uzunluk) noexcept override;
 
+    void gondermeyiKurtar() noexcept override;
+
     // Almayı açar. FreeRTOS başlamadan önce bir kez çağrılır; çağrılmazsa al() kullanılamaz.
     void almayiBaslat() noexcept;
 
@@ -50,16 +55,15 @@ class UartDriver final : public driver::IUart, public driver::IBaytAlici
     void acilGonder(const char* yazi) noexcept;
 
   private:
-    static constexpr uint32_t ALMA_BUFFER_BOYU = 64U; // En uzun komutun iki katı.
+    static constexpr uint32_t ALMA_KUYRUGU_BOYU = 80U; // En uzun çerçeveden (73 bayt) fazla.
 
     void sonrakiBaytiBekle() noexcept;
 
     UART_HandleTypeDef& m_uart;
     uint8_t m_gelenBayt = 0U;
-    // FreeRTOS bir baytı boş tuttuğu için bellek bir fazladır.
-    std::array<uint8_t, ALMA_BUFFER_BOYU + 1U> m_almaBellegi{};
-    StaticStreamBuffer_t m_almaKaydi{};
-    StreamBufferHandle_t m_almaBufferi = nullptr;
+    std::array<uint8_t, ALMA_KUYRUGU_BOYU> m_almaBellegi{};
+    StaticQueue_t m_almaKaydi{};
+    QueueHandle_t m_almaKuyrugu = nullptr;
 };
 
 } // namespace kupuydu::stm32f4

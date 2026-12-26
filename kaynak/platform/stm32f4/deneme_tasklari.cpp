@@ -1,6 +1,6 @@
 /**
  * @file    deneme_tasklari.cpp
- * @brief   LedTask, DurumTask ve TelemetriLogTask sınıflarının gerçeklemesi.
+ * @brief   LedTask ve DurumTask sınıflarının gerçeklemesi.
  *
  * @bagimlilik platform/stm32f4/deneme_tasklari.hpp
  */
@@ -69,65 +69,6 @@ void DurumTask::calis() noexcept
                                         .sayi(m_log.atilanSayisi())));
         kalpAtisi();
     }
-}
-
-void TelemetriLogTask::calis() noexcept
-{
-    TickType_t sonUyanma = xTaskGetTickCount();
-    for (;;)
-    {
-        gucuYaz();
-        telemetri::TelemetriKaydi kayit;
-        for (uint32_t i = 0U; (i < telemetri::TelemetriKuyrugu::BOY) && m_kuyruk.al(kayit, 0U); ++i)
-        {
-            cevreyiYaz(kayit);
-        }
-        kalpAtisi();
-        periyotBekle(sonUyanma, PERIYOT_MS);
-    }
-}
-
-void TelemetriLogTask::gucuYaz() noexcept
-{
-    constexpr int32_t UA_BOLU_ONDA_MA = 100;
-
-    const alt_sistemler::GucDurumu durum = m_guc.durum();
-    SatirYazici satir;
-    satir.metin("[guc] ")
-        .metin(alt_sistemler::gucModuAdi(durum.mod))
-        .metin(", batarya binde ")
-        .sayi(durum.dolulukBinde);
-    if (durum.olcumSonucu == Sonuc::BASARILI)
-    {
-        satir.metin(", ").isaretliSayi(durum.kanallar[0].gerilimMv).metin(" mV, mA");
-        for (const driver::GucOlcumu& kanal : durum.kanallar)
-        {
-            satir.metin(" ").ondaBirlik(kanal.akimUa / UA_BOLU_ONDA_MA);
-        }
-    }
-    else
-    {
-        satir.metin(", INA3221 okunamadi, sonuc ").sayi(static_cast<uint32_t>(durum.olcumSonucu));
-    }
-    static_cast<void>(m_log.yaz(satir));
-}
-
-void TelemetriLogTask::cevreyiYaz(const telemetri::TelemetriKaydi& kayit) noexcept
-{
-    SatirYazici satir;
-    satir.metin("[cevre] ");
-    if (kayit.sonuc == Sonuc::BASARILI)
-    {
-        satir.ondaBirlik(kayit.olcum.sicaklikOndaC)
-            .metin(" C, ")
-            .isaretliSayi(kayit.olcum.basincPa)
-            .metin(" Pa");
-    }
-    else
-    {
-        satir.metin("BMP180 okunamadi, sonuc ").sayi(static_cast<uint32_t>(kayit.sonuc));
-    }
-    static_cast<void>(m_log.yaz(satir));
 }
 
 } // namespace kupuydu::stm32f4

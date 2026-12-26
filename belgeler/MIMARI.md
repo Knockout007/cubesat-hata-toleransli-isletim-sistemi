@@ -39,7 +39,7 @@ flowchart TB
 | `DenetleyiciTask` | En yüksek | 100 ms | Kalp atışlarını kontrol et, IWDG'yi besle | Hayır |
 | `GucTask` ×3 (TMR) | Yüksek | 500 ms | Aynı ölçümden mod kararı ver (üç kopya) | Evet |
 | `GucOylayiciTask` | Yüksek | 500 ms | Gücü ölç, üç kararı oyla, modu uygula | Evet |
-| `HaberlesmeTask` | Orta | Olay tabanlı | Komut al, telemetri gönder | Evet |
+| `HaberlesmeTask` | Orta | Olay tabanlı, telemetri 1 s | Komut al, durum ve ölçüm paketlerini gönder | Evet |
 | `FaydaliYukTask` | Orta | 1 s | Yük açıksa sensörü oku, ölçümü telemetri kuyruğuna koy | Evet |
 | `BellekTaramaTask` | Düşük | D2'ye göre | ECC'li bölgeyi tara, düzelt | Evet |
 | `HataEnjektoruTask` | Düşük | Komutla | Deney sırasında hata enjekte et (uçuş derlemesinde yok) | Hayır |
@@ -71,7 +71,26 @@ nonce sayacı. Batarya eşikleri değişmediği için Flash'ta durur (K-028).
 
 Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin paylaştığı değişken `PaylasilanTmr` ile tutulur (K-018).
 
-## 5. Telemetri paketi (taslak)
+## 5. Telemetri paketi
+
+Şimdiki biçim (sürüm 1, şifresiz, K-031). Sınır baytı sıfırdır ve COBS sayesinde paketin içinde hiç geçmez:
+
+```
+| 00 | COBS( sürüm 1B | tür 1B | sıra 2B | yük 0-64B | CRC16 2B ) | 00 |
+```
+
+| Tür | Yön | Yük |
+|-----|-----|-----|
+| `0x01` DURUM | Yere | Zaman, güç modu, güneş ve faydalı yük bayrakları, doluluk, ölçüm sonucu, atılan kayıt, bozuk çerçeve, üç kanal |
+| `0x02` FAYDALI_YUK | Yere | Zaman, sonuç, sıcaklık, basınç |
+| `0x03` CEVAP | Yere | Komutun sırası ve türü, sonuç |
+| `0x81` DURUM_ISTE | Uyduya | Yok |
+| `0x82` MOD_SINIRLA | Uyduya | Güç modu |
+| `0x83` FAYDALI_YUKU_AC | Uyduya | 0 veya 1 |
+| `0x84` GUNESE_AL | Uyduya | 0 veya 1 |
+| `0x85` HATA_ENJEKTE_ET | Uyduya | Enjektör komutu, düz metin |
+
+Bayt yerleşimi `telemetri_paketleri.hpp` içindedir. Faz 4'te (taslak):
 
 ```
 | Başlık (şifresiz, doğrulanır)          | Şifreli yük         | Etiket   |

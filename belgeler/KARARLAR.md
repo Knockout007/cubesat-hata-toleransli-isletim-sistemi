@@ -212,7 +212,7 @@
 - **Uçuş derlemesinde kapalı:** `KUPUYDU_HATA_ENJEKSIYONU=OFF` ile enjektör görevi ve komut alma programa girmez (derlenip doğrulandı).
 - **Zaman kartta ölçülür:** Hatanın başlangıcı, kurtarma ve görevin yeniden başlaması kendi zamanlarıyla log'a yazılır. Seri portun
   gecikmesi sonucu bozmaz. Kart resetlenince saat sıfırlandığı için reset süreleri bilgisayarda ölçülür.
-- **Alma kesmeyle:** Baytlar 87 us arayla gelir, bir görev yetişemez. Kesme baytı FreeRTOS stream buffer'ına koyar.
+- **Alma kesmeyle:** Baytlar 87 us arayla gelir, bir görev yetişemez. Kesme baytı FreeRTOS kuyruğuna koyar (K-031).
 - **Sınırı:** Enjektör de işlemci ve bellek kullanır (yaklaşık 3,5 KB Flash, 1,1 KB RAM); D6 ölçümleri enjektör kapalıyken yapılmalıdır.
 
 ### K-025 · D5 ölçüm yöntemi
@@ -291,3 +291,19 @@
 - **Sensör hatası da kayıttır:** Yer istasyonu "veri yok" ile "sensör arızalı" durumlarını ayırabilsin.
 - **Sınırı:** BMP180 doğrudan 3,3 V'a bağlıdır. "Kapalı" yük, sensörün okunmaması ve yük LED'inin sönmesidir; sensörün kendi beslemesi
   kesilmez.
+
+### K-031 · Haberleşme: paket biçimi ve seri portun paylaşılması
+- **Çerçeve:** COBS ile kodlanmış paket, iki ucunda sıfır baytı. Alıcı yayının ortasında dinlemeye başlasa da ilk sıfırda hizalanır.
+  Bütünlüğü CRC-16 denetler. Tek bit hatalarının ve eksik baytların hepsinin reddedildiği testle gösterildi.
+- **Log ve telemetri aynı seri porttan gider,** çünkü kartta tek USB seri port var. Metinde sıfır baytı olmadığı için yer istasyonu
+  ikisini ayırabilir. Elle yazılan enjektör komutları (K-024) da bu yüzden çalışmayı sürdürür.
+- **Portu tek görev okur:** `HaberlesmeTask`. Paket dışındaki metni enjektöre aktarır.
+- **Portun paylaşılması:** I2C'deki sahiplik kaydı (K-026) ortak bir sınıfa alındı, seri port da onu kullanır. Bir görev gönderimin
+  ortasında silinirse HAL portu sonsuza dek meşgul sayardı; yeniden başlayan görev portu önce kurtarır.
+- **Alma, stream buffer yerine kuyrukla:** Stream buffer, okurken silinen görevi hâlâ okuyor sayar ve yeniden başlayan görevin ilk
+  okuması assert ile kartı resetlerdi. Bu görev watchdog altında olduğu için sorun gerçekti.
+- **Komutlar uygulanmadan önce baştan sona denetlenir** ve her birine cevap paketi döner. Bozuk çerçeveye cevap verilmez, sayılır.
+- **Kaybolan paket yeniden gönderilmez:** Yer istasyonu kaybı sıra numarasındaki boşluktan görür. Komut cevapsız kalırsa yer
+  yeniden gönderebilir; bütün güç komutları iki kez uygulansa da sonuç aynıdır.
+- **Sınırı:** Bu sürümde şifre ve kimlik doğrulama yoktur, komutu herkes gönderebilir. Faz 4'te gelecek.
+- **Kartta doğrulanacak:** Gerçek hızda bayt kaybı olmadığı ve log ile telemetrinin birlikte porta sığdığı.

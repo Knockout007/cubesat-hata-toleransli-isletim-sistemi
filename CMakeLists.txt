@@ -29,6 +29,9 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/alt_sistemler/guc/batarya_modeli.cpp
     kaynak/alt_sistemler/guc/guc_modu.cpp
     kaynak/alt_sistemler/guc/guc_yonetimi.cpp
+    kaynak/alt_sistemler/haberlesme/cerceve_ayirici.cpp
+    kaynak/alt_sistemler/haberlesme/telemetri_paketleri.cpp
+    kaynak/alt_sistemler/haberlesme/yer_komutu.cpp
     kaynak/driver/bmp180_driver.cpp
     kaynak/driver/ina3221_driver.cpp
     kaynak/enjeksiyon/enjeksiyon_komutu.cpp
@@ -38,6 +41,8 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/hata_tolerans/task_denetleyici.cpp
     kaynak/ortak/crc16.cpp
     kaynak/ortak/dogrula.cpp
+    kaynak/telemetri/cobs.cpp
+    kaynak/telemetri/paket.cpp
 )
 target_include_directories(kupuydu_cekirdek PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
 target_link_libraries(kupuydu_cekirdek PUBLIC kupuydu_ayarlar PRIVATE kupuydu_ucus_kisitlari)
@@ -88,11 +93,14 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
         kaynak/alt_sistemler/guc/guc_oylayici_task.cpp
         kaynak/alt_sistemler/guc/guc_task.cpp
         kaynak/alt_sistemler/guc/karar_kanali.cpp
+        kaynak/alt_sistemler/haberlesme/haberlesme_task.cpp
         kaynak/enjeksiyon/hata_enjektoru_task.cpp
         kaynak/enjeksiyon/hata_noktasi.cpp
         kaynak/hata_tolerans/denetleyici_task.cpp
+        kaynak/rtos/kaynak_sahipligi.cpp
         kaynak/rtos/log_task.cpp
         kaynak/rtos/paylasilan_i2c.cpp
+        kaynak/rtos/paylasilan_uart.cpp
         kaynak/rtos/task.cpp
         kaynak/telemetri/telemetri_kuyrugu.cpp
     )

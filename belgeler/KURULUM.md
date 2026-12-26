@@ -113,5 +113,6 @@ Takmadan önce:
 - Sensörlere 5 V verilmez: SDA ve SCL hattı da 5 V'a çekilirdi.
 - INA3221'in şönt dirençlerinde **R100** yazmalıdır (0,1 ohm). Başka bir değer yazıyorsa kodda `Ina3221Driver`'ın üçüncü parametresi değişir.
 
-Doğru bağlanınca log'da saniyede bir `[guc]` ve `[cevre]` satırları görünür. Sensör bulunamazsa satırda `okunamadi, sonuc` ve bir sayı yazar:
+Ölçümler telemetri paketleriyle gelir ve yer istasyonu konsolunda görünür (Faz 3.7). Düz bir seri terminalde paketler anlamsız karakterler
+olarak çıkar, log satırları okunur kalır. Sensör bulunamazsa paketteki sonuç sıfırdan farklıdır:
 5 sensörün cevap vermediğini (kablo veya adres), 4 hattın takılı olduğunu gösterir.

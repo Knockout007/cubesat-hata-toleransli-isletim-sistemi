@@ -40,30 +40,36 @@ Sonuc UartDriver::gonder(const uint8_t* veri, uint32_t uzunluk) noexcept
     }
 }
 
+void UartDriver::gondermeyiKurtar() noexcept
+{
+    // Yarım kalan gönderimden sonra HAL portu sonsuza dek meşgul sayar.
+    static_cast<void>(HAL_UART_AbortTransmit(&m_uart));
+}
+
 void UartDriver::almayiBaslat() noexcept
 {
     KUPUYDU_DOGRULA(s_alici == nullptr);
-    m_almaBufferi = xStreamBufferCreateStatic(m_almaBellegi.size(), 1U, m_almaBellegi.data(), &m_almaKaydi);
-    KUPUYDU_DOGRULA(m_almaBufferi != nullptr);
+    m_almaKuyrugu = xQueueCreateStatic(ALMA_KUYRUGU_BOYU, 1U, m_almaBellegi.data(), &m_almaKaydi);
+    KUPUYDU_DOGRULA(m_almaKuyrugu != nullptr);
     s_alici = this;
     sonrakiBaytiBekle();
 }
 
 Sonuc UartDriver::al(uint8_t& cikti, uint32_t beklemeMs) noexcept
 {
-    if (m_almaBufferi == nullptr)
+    if (m_almaKuyrugu == nullptr)
     {
         return Sonuc::DONANIM_HATASI;
     }
-    const size_t adet = xStreamBufferReceive(m_almaBufferi, &cikti, 1U, pdMS_TO_TICKS(beklemeMs));
-    return (adet == 1U) ? Sonuc::BASARILI : Sonuc::ZAMAN_ASIMI;
+    const bool geldi = xQueueReceive(m_almaKuyrugu, &cikti, pdMS_TO_TICKS(beklemeMs)) == pdPASS;
+    return geldi ? Sonuc::BASARILI : Sonuc::ZAMAN_ASIMI;
 }
 
 void UartDriver::baytGeldi() noexcept
 {
     BaseType_t gorevUyandi = pdFALSE;
-    // Buffer doluysa bayt kaybolur; komut satırı bozulur ve "bilinmeyen komut" olarak görülür.
-    static_cast<void>(xStreamBufferSendFromISR(m_almaBufferi, &m_gelenBayt, 1U, &gorevUyandi));
+    // Kuyruk doluysa bayt kaybolur; paketin CRC'si tutmaz, metin komutu "bilinmeyen komut" olarak görülür.
+    static_cast<void>(xQueueSendFromISR(m_almaKuyrugu, &m_gelenBayt, &gorevUyandi));
     sonrakiBaytiBekle();
     portYIELD_FROM_ISR(gorevUyandi);
 }
