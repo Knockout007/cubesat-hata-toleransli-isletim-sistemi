@@ -28,6 +28,8 @@
 using kupuydu::Sonuc;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::PaylasilanTmr;
+using kupuydu::hata_tolerans::ResetKaydi;
+using kupuydu::hata_tolerans::ResetNedeni;
 using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::Task;
@@ -45,6 +47,9 @@ constexpr uint32_t PERIYOT_MS = 50U;
 constexpr uint32_t HASTA_ZAMAN_ASIMI_MS = 200U;
 constexpr uint32_t SAGLAM_ZAMAN_ASIMI_MS = 1000U;
 constexpr uint32_t SENARYO_MS = 2500U;
+// Son kurtarma yaklaşık 1,3. saniyede: süre açılıştan sayılsaydı sayaç senaryo içinde yanlışlıkla
+// sıfırlanırdı.
+constexpr uint32_t KARARLI_SURE_MS = 2000U;
 constexpr uint32_t SAGLIKLI_TUR = 3U;
 
 class HastaTask final : public Task
@@ -129,10 +134,12 @@ KritikBolge s_kilit;
 PaylasilanTmr<uint32_t> s_sayac(0U, s_kilit);
 SahteUart s_uart;
 SahteWatchdog s_watchdog;
+rtos_test::SahteYedekBellek s_yedekBellek;
+ResetKaydi s_resetKaydi(s_yedekBellek);
 LogTask s_log(s_uart, 1U, s_logYigini);
 SaglamTask s_saglam(2U, s_saglamYigini, s_sayac);
 HastaTask s_hasta(3U, s_hastaYigini, s_sayac);
-DenetleyiciTask s_denetleyici(5U, s_denetleyiciYigini, s_watchdog, s_log);
+DenetleyiciTask s_denetleyici(5U, s_denetleyiciYigini, s_watchdog, s_log, s_resetKaydi, KARARLI_SURE_MS);
 
 // Log'daki en uzun sessizliği bulur: "sessizlik 240 ms".
 uint32_t enUzunSessizlik(const std::string& metin)
@@ -159,6 +166,8 @@ void sonuclariDenetle()
     bekle(s_saglam.baslatma == 1U, "Saglam gorev hic yeniden baslatilmadi");
     bekle(s_saglam.tur > SENARYO_MS / PERIYOT_MS / 2U, "Saglam gorev calismayi surdurdu");
     bekle(s_saglam.uyusmazlik == 0U, "Paylasilan degiskende uyusmazlik yok");
+    bekle(s_resetKaydi.acilisiKaydet(ResetNedeni::DONANIM_WATCHDOG).hizliResetSayisi == 2U,
+          "Sorun surerken hizli reset sayaci sifirlanmadi");
     bekle(s_watchdog.beslemeSayisi > 0U, "Donanim watchdog'u beslendi");
     bekle(enUzunSessizlik(log) <= HASTA_ZAMAN_ASIMI_MS + DenetleyiciTask::PERIYOT_MS,
           "Algilama suresi zaman asimi + denetim periyodunu asmadi");
@@ -186,6 +195,7 @@ HakemTask s_hakem;
 
 int main()
 {
+    static_cast<void>(s_resetKaydi.acilisiKaydet(ResetNedeni::DONANIM_WATCHDOG));
     s_log.kuyruguKur();
     bekle(s_denetleyici.izle(s_saglam, SAGLAM_ZAMAN_ASIMI_MS) == Sonuc::BASARILI, "Saglam gorev izleniyor");
     bekle(s_denetleyici.izle(s_hasta, HASTA_ZAMAN_ASIMI_MS) == Sonuc::BASARILI, "Hasta gorev izleniyor");

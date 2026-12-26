@@ -11,6 +11,25 @@
 namespace kupuydu::hata_tolerans
 {
 
+const char* resetNedeniAdi(ResetNedeni neden) noexcept
+{
+    switch (neden)
+    {
+    case ResetNedeni::GUC_ACILISI:
+        return "guc acilisi";
+    case ResetNedeni::RESET_DUGMESI:
+        return "reset dugmesi";
+    case ResetNedeni::DONANIM_WATCHDOG:
+        return "donanim watchdog'u";
+    case ResetNedeni::YAZILIM:
+        return "yazilim";
+    case ResetNedeni::DUSUK_GERILIM:
+        return "dusuk gerilim";
+    default:
+        return "bilinmiyor";
+    }
+}
+
 AcilisDurumu ResetKaydi::acilisiKaydet(ResetNedeni neden) noexcept
 {
     // Boot sayacı yalnızca bilgidir; kurtarılamıyorsa baştan saymak zararsızdır.

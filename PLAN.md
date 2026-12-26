@@ -116,7 +116,7 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
   Durum: IWDG açılışta başlıyor; denetleyici durunca beslemenin kesildiği PC'de test edildi. Reset, 2.9'daki komutla kartta doğrulanacak.
 - [ ] **2.8 Reset kaydı.** Reset nedeni ve boot sayacı RTC yedek register'larında; N hızlı reset sonrası güvenli mod.
   Çıktı: her açılışta log'da reset nedeni ve sayaç.
-  Durum: sayaç ve güvenli mod mantığı yazıldı ve PC'de test edildi, RTC register'larına bağlanıp kartta doğrulanacak.
+  Durum: RTC register'larına bağlandı, açılışta log'a yazılıyor; mantığı PC'de test edildi. Kartta doğrulanacak.
 - [ ] **2.9 İlk hata enjektörü.** UART komutuyla: görevi sonsuz döngüye sok, bloke et, HardFault üret.
   Ek: denetleyiciyi durduran komut (2.7'nin kart doğrulaması).
   Ek: hızlı reset sayacını sıfırlayan komut. Yoksa 2.10'daki 30 donanım reseti kartı üçüncüsünde güvenli moda sokar.

@@ -23,6 +23,7 @@ add_executable(birim_testler
     test_kilit.cpp
     test_oylayici.cpp
     test_paylasilan_tmr.cpp
+    test_reset_bayraklari.cpp
     test_reset_kaydi.cpp
     test_sabit_buffer.cpp
     test_satir_yazici.cpp

@@ -28,9 +28,12 @@ enum class ResetNedeni : uint8_t
     GUC_ACILISI,
     RESET_DUGMESI, // Karttaki düğme veya programlayıcı.
     DONANIM_WATCHDOG,
-    YAZILIM, // Yazılımın istediği reset, ör. HardFault sonrası.
+    YAZILIM, // Yazılımın istediği reset. Hata ayıklayıcı da kartı böyle resetler.
     DUSUK_GERILIM,
 };
+
+// Log için okunur ad.
+[[nodiscard]] const char* resetNedeniAdi(ResetNedeni neden) noexcept;
 
 struct AcilisDurumu
 {

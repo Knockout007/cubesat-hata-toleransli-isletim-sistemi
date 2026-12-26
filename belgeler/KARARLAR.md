@@ -193,3 +193,13 @@
 - **PC testi:** Aynı kod, FreeRTOS'un Windows uyarlamasıyla PC'de çalıştırılır. Üç hata denenir: sonsuz döngü, sonsuz bekleme, görevden
   dönme. Üçünde de algılama süresi, zaman aşımı + denetim periyodu sınırını aşmadı.
 - **Sınırı:** Windows gerçek zamanlı değildir ve kartın kesmeleri yoktur. Süreler D5'te kartta ayrıca ölçülecek.
+
+### K-023 · Reset nedeni ve kararlı çalışma
+- **Bayrak sırası:** Çip, içeriden gelen her reset'te düğme bayrağını da yakar. Önce watchdog'a, en son düğmeye bakılır; yoksa her
+  reset insan müdahalesi sayılır ve güvenli mod hiç devreye girmezdi.
+- **Kararlı çalışma 60 s:** Hiçbir görev susmadan 60 s geçerse hızlı reset sayacı sıfırlanır. Süre son sorundan sayılır, açılıştan
+  değil. 60 değeri ilk tahmindir; en uzun görev zaman aşımından (6 s) belirgin uzun seçildi.
+- **Yazılım reseti hata sayılır:** Karta program yükleyen araç da varsayılan olarak böyle resetler. Bu yüzden `yukle` hedefi reset
+  hattını kullanır (kartta doğrulanacak). Kart geliştirme sırasında güvenli moda girerse siyah reset düğmesi sayacı sıfırlar.
+- **Güvenli moddan çıkış:** Mod, bir sonraki reset'e kadar sürer. Kararlı çalışma sayacı sıfırladığı için sonraki açılış normaldir.
+- **Sınırı:** Yedek register'lar güç kesilince silinir. Boot sayacı, son güç açılışından beri olan açılışları sayar.

@@ -9,6 +9,7 @@ set(CMAKE_PROJECT_NAME kupuydu_ucus)
 
 add_executable(kupuydu_ucus
     deneme_tasklari.cpp
+    reset_driver.cpp
     uart_driver.cpp
     uygulama.cpp
 )
@@ -27,12 +28,14 @@ target_link_options(kupuydu_ucus PRIVATE
 )
 
 # Karta yükleme: cmake --build --preset stm32 --target yukle
+# reset=HWrst: kart reset hattından resetlenir. Varsayılan yazılım reseti hata sayılır, art arda üç yükleme kartı
+# güvenli moda sokardı.
 # Dosya göreli yolla verilir: yükleyici, Türkçe harf içeren tam yolu reddediyor.
 file(GLOB YUKLEYICI_KLASORLERI "$ENV{LOCALAPPDATA}/stm32cube/bundles/programmer/*/bin")
 find_program(STM32_YUKLEYICI STM32_Programmer_CLI PATHS ${YUKLEYICI_KLASORLERI} NO_CMAKE_FIND_ROOT_PATH)
 if(STM32_YUKLEYICI)
     add_custom_target(yukle
-        COMMAND ${STM32_YUKLEYICI} --connect port=SWD --write $<TARGET_FILE_NAME:kupuydu_ucus> --verify --start
+        COMMAND ${STM32_YUKLEYICI} --connect port=SWD reset=HWrst --write $<TARGET_FILE_NAME:kupuydu_ucus> --verify --start
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
         DEPENDS kupuydu_ucus
         COMMENT "Program karta yükleniyor"

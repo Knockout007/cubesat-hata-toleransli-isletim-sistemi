@@ -16,6 +16,8 @@
 
 using kupuydu::Sonuc;
 using kupuydu::hata_tolerans::DenetleyiciTask;
+using kupuydu::hata_tolerans::ResetKaydi;
+using kupuydu::hata_tolerans::ResetNedeni;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::Task;
 using kupuydu::rtos::TaskYigini;
@@ -27,7 +29,8 @@ namespace
 constexpr uint32_t PERIYOT_MS = 50U;
 constexpr uint32_t ZAMAN_ASIMI_MS = 200U;
 constexpr uint32_t GOZLEM_MS = 500U;
-constexpr uint32_t KURTARMA_MS = 2000U; // Üç deneme ve sonrası: 4 x (200 + 100) ms'den uzun.
+constexpr uint32_t KARARLI_SURE_MS = 300U; // Gözlem süresinden kısa.
+constexpr uint32_t KURTARMA_MS = 2000U;    // Üç deneme ve sonrası: 4 x (200 + 100) ms'den uzun.
 
 class HastaTask final : public Task
 {
@@ -62,9 +65,11 @@ TaskYigini<YIGIN_KELIME> s_hakemYigini;
 
 rtos_test::SahteUart s_uart;
 rtos_test::SahteWatchdog s_watchdog;
+rtos_test::SahteYedekBellek s_yedekBellek;
+ResetKaydi s_resetKaydi(s_yedekBellek);
 LogTask s_log(s_uart, 1U, s_logYigini);
 HastaTask s_hasta(3U, s_hastaYigini);
-DenetleyiciTask s_denetleyici(5U, s_denetleyiciYigini, s_watchdog, s_log);
+DenetleyiciTask s_denetleyici(5U, s_denetleyiciYigini, s_watchdog, s_log, s_resetKaydi, KARARLI_SURE_MS);
 
 // Gözlem süresince kaç besleme yapıldığını sayar.
 uint32_t beslemeyiGozle()
@@ -83,6 +88,8 @@ class HakemTask final : public Task
     void calis() noexcept override
     {
         bekle(beslemeyiGozle() > 0U, "Gorevler saglikliyken watchdog besleniyor");
+        bekle(s_resetKaydi.acilisiKaydet(ResetNedeni::DONANIM_WATCHDOG).hizliResetSayisi == 1U,
+              "Kararli calisinca hizli reset sayaci sifirlandi");
 
         const TaskHandle_t denetleyici = xTaskGetHandle(s_denetleyici.ad());
         vTaskSuspend(denetleyici);
@@ -112,6 +119,7 @@ HakemTask s_hakem;
 
 int main()
 {
+    static_cast<void>(s_resetKaydi.acilisiKaydet(ResetNedeni::DONANIM_WATCHDOG));
     s_log.kuyruguKur();
     bekle(s_denetleyici.izle(s_hasta, ZAMAN_ASIMI_MS) == Sonuc::BASARILI, "Hasta gorev izleniyor");
     bekle(s_log.baslat() == Sonuc::BASARILI, "Log basladi");

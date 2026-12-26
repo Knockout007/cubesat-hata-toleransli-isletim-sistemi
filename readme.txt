@@ -64,9 +64,9 @@ simülatörüyle ilk üç deney yapılmıştır.
 
 FreeRTOS ve watchdog aşaması sürmektedir. Kilitlenen görevin yazılım
 watchdog'u ile kurtarılması, FreeRTOS'un bilgisayar uyarlamasında test
-edilmiştir. Reset kaydının karta bağlanması beklenmektedir. Alt sistemler,
-görev düzeyinde TMR, şifreli telemetri ve yörünge senaryosu sonraki
-aşamalarda geliştirilecektir.
+edilmiştir. Donanım watchdog'u ve reset kaydı yazılmıştır, kart üzerinde
+doğrulanmaları beklenmektedir. Alt sistemler, görev düzeyinde TMR, şifreli
+telemetri ve yörünge senaryosu sonraki aşamalarda geliştirilecektir.
 
 Bugüne kadarki tüm test ve ölçümler bilgisayarda yapılmıştır. Yazılım henüz
 gerçek kart üzerinde denenmemiştir.

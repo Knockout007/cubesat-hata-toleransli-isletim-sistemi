@@ -9,11 +9,13 @@
  * durdurur; denetleyici de onların arasında olsaydı kilidi kimse çözemezdi.
  *
  * @gereksinim G-07
- * @bagimlilik hata_tolerans/task_denetleyici.hpp, rtos/task.hpp, rtos/log_task.hpp
+ * @bagimlilik hata_tolerans/task_denetleyici.hpp, hata_tolerans/reset_kaydi.hpp, rtos/task.hpp,
+ * rtos/log_task.hpp
  */
 #pragma once
 
 #include "driver/i_watchdog.hpp"
+#include "hata_tolerans/reset_kaydi.hpp"
 #include "hata_tolerans/task_denetleyici.hpp"
 #include "ortak/sonuc.hpp"
 #include "rtos/i_task_baslatici.hpp"
@@ -32,10 +34,13 @@ class DenetleyiciTask final : public rtos::Task, private rtos::ITaskBaslatici
   public:
     static constexpr uint32_t PERIYOT_MS = 100U;
 
+    // kararliSureMs: hiçbir görev susmadan bu kadar süre geçerse sistem kararlı sayılır ve hızlı reset sayacı
+    // sıfırlanır.
     template <std::size_t KELIME>
     DenetleyiciTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, driver::IWatchdog& watchdog,
-                    rtos::LogTask& log) noexcept
-        : Task("Denetleyici", oncelik, yigin), m_log(log), m_denetleyici(*this, watchdog)
+                    rtos::LogTask& log, ResetKaydi& resetKaydi, uint32_t kararliSureMs) noexcept
+        : Task("Denetleyici", oncelik, yigin), m_log(log), m_resetKaydi(resetKaydi),
+          m_kararliSureMs(kararliSureMs), m_denetleyici(*this, watchdog)
     {
     }
 
@@ -48,11 +53,16 @@ class DenetleyiciTask final : public rtos::Task, private rtos::ITaskBaslatici
   private:
     void calis() noexcept override;
     [[nodiscard]] Sonuc yenidenBaslat(uint32_t taskNo) noexcept override;
+    void kararliligiIzle(Sonuc sonuc) noexcept;
     void olaylariYaz(const TaskDenetleyici::Olaylar& olaylar) noexcept;
 
     rtos::LogTask& m_log;
+    ResetKaydi& m_resetKaydi;
+    const uint32_t m_kararliSureMs;
     TaskDenetleyici m_denetleyici;
     std::array<Task*, TaskDenetleyici::MAKS_TASK> m_tasklar{};
+    uint32_t m_sonSorunMs = 0U;
+    bool m_kararli = false;
 };
 
 } // namespace kupuydu::hata_tolerans

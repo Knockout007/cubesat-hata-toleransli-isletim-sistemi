@@ -6,8 +6,10 @@
 
 #include "driver/i_uart.hpp"
 #include "driver/i_watchdog.hpp"
+#include "driver/i_yedek_bellek.hpp"
 #include "ortak/sonuc.hpp"
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -44,6 +46,16 @@ class SahteWatchdog final : public kupuydu::driver::IWatchdog
     void besle() noexcept override { beslemeSayisi.fetch_add(1U); }
 
     std::atomic<uint32_t> beslemeSayisi{0U};
+};
+
+class SahteYedekBellek final : public kupuydu::driver::IYedekBellek
+{
+  public:
+    uint32_t oku(uint32_t sira) const noexcept override { return m_kelimeler[sira]; }
+    void yaz(uint32_t sira, uint32_t deger) noexcept override { m_kelimeler[sira] = deger; }
+
+  private:
+    std::array<std::atomic<uint32_t>, KELIME_SAYISI> m_kelimeler{};
 };
 
 inline uint32_t s_basarisiz = 0U;

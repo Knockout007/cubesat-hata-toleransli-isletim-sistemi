@@ -28,11 +28,14 @@ void DenetleyiciTask::calis() noexcept
     TickType_t sonUyanma = xTaskGetTickCount();
     TaskDenetleyici::Olaylar olaylar;
     bool resetBildirildi = false;
+    m_sonSorunMs = simdiMs();
+    m_kararli = false;
     for (;;)
     {
         periyotBekle(sonUyanma, PERIYOT_MS);
         const Sonuc sonuc = m_denetleyici.kontrol(simdiMs(), olaylar);
         olaylariYaz(olaylar);
+        kararliligiIzle(sonuc);
         // Bir kez yazılır; yoksa reset gelene kadar her denetimde aynı satır log'u doldururdu.
         if ((sonuc == Sonuc::DUZELTILEMEDI) && !resetBildirildi)
         {
@@ -40,6 +43,22 @@ void DenetleyiciTask::calis() noexcept
                 SatirYazici().metin("[denetim] gorev kurtarilamadi, donanim watchdog'u beslenmiyor")));
             resetBildirildi = true;
         }
+    }
+}
+
+void DenetleyiciTask::kararliligiIzle(Sonuc sonuc) noexcept
+{
+    if (sonuc != Sonuc::BASARILI)
+    {
+        m_sonSorunMs = simdiMs();
+        return;
+    }
+    if (!m_kararli && ((simdiMs() - m_sonSorunMs) >= m_kararliSureMs))
+    {
+        m_kararli = true;
+        m_resetKaydi.kararliCalisiyor();
+        static_cast<void>(
+            m_log.yaz(SatirYazici().metin("[denetim] sistem kararli, hizli reset sayaci sifirlandi")));
     }
 }
 
