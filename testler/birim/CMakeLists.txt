@@ -20,10 +20,14 @@ add_executable(birim_testler
     test_dogrula.cpp
     test_dogrula_ucus.cpp
     test_hamming_secded.cpp
+    test_kilit.cpp
     test_oylayici.cpp
+    test_paylasilan_tmr.cpp
+    test_reset_kaydi.cpp
     test_sabit_buffer.cpp
     test_simulasyon.cpp
     test_sonuc.cpp
+    test_task_denetleyici.cpp
     test_tmr_degisken.cpp
 )
 target_link_libraries(birim_testler PRIVATE kupuydu_simulasyon GTest::gtest_main)

@@ -26,6 +26,8 @@ target_compile_options(kupuydu_ucus_kisitlari INTERFACE -fno-exceptions -fno-rtt
 add_library(kupuydu_cekirdek STATIC
     kaynak/hata_tolerans/bellek_tarayici.cpp
     kaynak/hata_tolerans/hamming_secded.cpp
+    kaynak/hata_tolerans/reset_kaydi.cpp
+    kaynak/hata_tolerans/task_denetleyici.cpp
     kaynak/ortak/crc16.cpp
     kaynak/ortak/dogrula.cpp
 )

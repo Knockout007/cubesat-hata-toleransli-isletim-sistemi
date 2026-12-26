@@ -5,6 +5,7 @@
 #include "hata_tolerans/bellek_tarayici.hpp"
 
 #include "ortak/bit_islemleri.hpp"
+#include "sahte_kilit.hpp"
 
 #include <gtest/gtest.h>
 
@@ -58,7 +59,8 @@ class BellekTarayiciTesti : public ::testing::Test
     }
 
     std::array<KodKelimesi, KELIME_SAYISI> m_bolge{};
-    BellekTarayici m_tarayici{m_bolge.data(), KELIME_SAYISI};
+    SahteKilit m_kilit;
+    BellekTarayici m_tarayici{m_bolge.data(), KELIME_SAYISI, m_kilit};
 };
 
 TEST_F(BellekTarayiciTesti, HatasizBolgedeHicbirSeyDegismez)
@@ -212,7 +214,31 @@ TEST_F(BellekTarayiciTesti, BozulanSiraNumarasiBolgeDisinaTasmaz)
     EXPECT_TRUE(saglamMi(0U));
 }
 
+// Kilit adım boyunca değil, kelime başına tutulmalı; yoksa büyük adımlar kesmeleri uzun süre bekletir.
+TEST_F(BellekTarayiciTesti, KilitHerKelimeIcinAyriAlinirVeBirakilir)
+{
+    bitBoz(2U, 5U);
+    ASSERT_EQ(m_tarayici.adim(8U), Sonuc::DUZELTILDI);
+
+    EXPECT_EQ(m_kilit.kilitlemeSayisi, 8U);
+    EXPECT_EQ(m_kilit.derinlik, 0U);
+    EXPECT_EQ(m_kilit.enCokDerinlik, 1U);
+}
+
+// Kilit bırakılır bırakılmaz araya giren bir görevin yazdığı değer sonraki kelimeler taranırken korunmalı.
+TEST_F(BellekTarayiciTesti, TaramaSirasindaYazilanYeniDegerKaybolmaz)
+{
+    constexpr uint32_t YENI_DEGER = 0x12345678U;
+    m_kilit.birakilinca = [this] { m_bolge[1U] = HammingSecded::kodla(YENI_DEGER); };
+    bitBoz(1U, 4U);
+
+    ASSERT_EQ(m_tarayici.adim(KELIME_SAYISI), Sonuc::BASARILI); // Bozuk kelime taranmadan yenisi yazıldı.
+
+    EXPECT_EQ(m_bolge[1U].veri, YENI_DEGER);
+}
+
 TEST(BellekTarayiciDeathTest, BosBolgeGelistirmedeDurdurur)
 {
-    EXPECT_DEATH(BellekTarayici(nullptr, 4U), "");
+    SahteKilit kilit;
+    EXPECT_DEATH(BellekTarayici(nullptr, 4U, kilit), "");
 }

@@ -60,11 +60,13 @@ flowchart LR
 Önce görevi kurtarmayı deneriz. Denetleyicinin kendisi çökerse donanım devreye girer. D5 bu ikisini karşılaştırır.
 
 Reset sonrası: reset nedeni ve boot sayacı reset'e dayanıklı bir alanda (RTC yedek register'ları) tutulur.
-Kısa sürede N kez reset olursa sistem **güvenli moda** açılır (yalnızca güç ve haberleşme).
+Kısa sürede N kez reset olursa sistem **güvenli moda** açılır (yalnızca güç ve haberleşme). Sınırlar K-019'da.
 
 ## 4. Kritik değişkenler (TMR ile korunacak)
 
 Fazlarda güncellenecek. İlk liste: güç modu, batarya eşikleri, boot sayacı, görev sağlık bayrakları, telemetri nonce sayacı.
+
+Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin paylaştığı değişken `PaylasilanTmr` ile tutulur (K-018).
 
 ## 5. Telemetri paketi (taslak)
 

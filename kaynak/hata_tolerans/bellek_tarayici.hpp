@@ -9,11 +9,12 @@
  *          ederdi. Adım büyüklüğü ve adımlar arasındaki süre, tarama aralığını belirler (D2 deneyi).
  *
  * @gereksinim G-03
- * @bagimlilik ortak/sonuc.hpp, ortak/dogrula.hpp, hata_tolerans/hamming_secded.hpp
+ * @bagimlilik ortak/sonuc.hpp, ortak/dogrula.hpp, ortak/kilit.hpp, hata_tolerans/hamming_secded.hpp
  */
 #pragma once
 
 #include "hata_tolerans/hamming_secded.hpp"
+#include "ortak/kilit.hpp"
 #include "ortak/sonuc.hpp"
 
 #include <cstdint>
@@ -21,13 +22,14 @@
 namespace kupuydu::hata_tolerans
 {
 
-// Dikkat: Sınıf kilitleme yapmaz. Bölgeye başka görevler de yazıyorsa adim() ile yazma işlemi aynı anda
-// çalışmamalıdır; yoksa tarayıcı, düzelttiği eski değeri yeni yazılan değerin üstüne yazabilir.
+// Dikkat: Bölgeye yazan görevler de aynı kilidi kullanmalıdır; yoksa tarayıcı, düzelttiği eski değeri yeni
+// yazılan değerin üstüne yazabilir. Tarayıcının kendisini tek görev kullanır.
 class BellekTarayici
 {
   public:
     // bolge: taranacak kelimelerin başlangıcı. Bölge tarayıcıdan uzun yaşamalıdır; tarayıcı onu kopyalamaz.
-    BellekTarayici(KodKelimesi* bolge, uint32_t kelimeSayisi) noexcept;
+    // kilit: her kelime için ayrı alınıp bırakılır. Tüm adım boyunca tutulsaydı kesmeler uzun süre beklerdi.
+    BellekTarayici(KodKelimesi* bolge, uint32_t kelimeSayisi, IKilit& kilit) noexcept;
 
     // Aynı bölgeyi iki tarayıcı yönetirse sayaçlar bölünür ve anlamını yitirir.
     BellekTarayici(const BellekTarayici&) = delete;
@@ -59,10 +61,12 @@ class BellekTarayici
 
   private:
     Sonuc siradakiniTara() noexcept;
+    [[nodiscard]] Sonuc kilitliOnar(KodKelimesi& kelime) noexcept;
     void ilerle() noexcept;
 
     KodKelimesi* const m_bolge;
     const uint32_t m_kelimeSayisi;
+    IKilit& m_kilit;
     uint32_t m_siradaki = 0U;
     uint32_t m_turSayisi = 0U;
     uint32_t m_duzeltilenSayisi = 0U;

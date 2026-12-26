@@ -27,7 +27,7 @@
 namespace kupuydu::hata_tolerans
 {
 
-// Dikkat: Sınıf kilitleme yapmaz. Değişkeni birden çok görev veya ISR paylaşıyorsa çağıran korumalıdır; yarım
+// Dikkat: Sınıf kilitleme yapmaz. Birden çok görev paylaşıyorsa PaylasilanTmr kullanılmalıdır; yarım
 // kalmış bir yaz() sırasında araya giren oku(), yeni değeri azınlık sanıp eskisiyle ezebilir.
 template <typename T> class TmrDegisken
 {

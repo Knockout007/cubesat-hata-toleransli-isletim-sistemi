@@ -80,7 +80,7 @@ Fonksiyonlar, bildirimlerinin hemen üstünde `//` yorumlarıyla açıklanır. �
 // cikti: oylanan değer buraya yazılır.
 // Dönüş: BASARILI (üçü aynı), DUZELTILDI (biri farklıydı, onarıldı),
 //        DUZELTILEMEDI (üçü de farklı; cikti değiştirilmez).
-// Dikkat: ISR içinden çağrılmamalı, kritik bölge kullanır.
+// Dikkat: Kilitleme yapmaz. Birden çok görev paylaşıyorsa PaylasilanTmr kullanılır.
 [[nodiscard]] Sonuc oku(T& cikti);
 ```
 

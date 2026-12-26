@@ -106,11 +106,14 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
   Çıktı: deneme görevleri bu sınıftan türetildi.
 - [ ] **2.6 `TaskDenetleyici` (yazılım watchdog).** Görevlerden kalp atışı toplar, susan görevi yeniden başlatır.
   Çıktı: bir görev kilitlenince log'da "görev yeniden başlatıldı" ve süre görünüyor.
+  Durum: karar mantığı yazıldı ve PC'de test edildi, FreeRTOS'a bağlanıp kartta doğrulanacak.
 - [ ] **2.7 IWDG (donanım watchdog).** Yalnızca tüm görevler sağlıklıysa beslenir.
   Çıktı: `TaskDenetleyici` durdurulunca kart resetleniyor.
 - [ ] **2.8 Reset kaydı.** Reset nedeni ve boot sayacı RTC yedek register'larında; N hızlı reset sonrası güvenli mod.
   Çıktı: her açılışta log'da reset nedeni ve sayaç.
+  Durum: sayaç ve güvenli mod mantığı yazıldı ve PC'de test edildi, RTC register'larına bağlanıp kartta doğrulanacak.
 - [ ] **2.9 İlk hata enjektörü.** UART komutuyla: görevi sonsuz döngüye sok, bloke et, HardFault üret.
+  Ek: hızlı reset sayacını sıfırlayan komut. Yoksa 2.10'daki 30 donanım reseti kartı üçüncüsünde güvenli moda sokar.
   Çıktı: üç hata türü komutla tetiklenebiliyor.
 - [ ] **2.10 Faz testi.** `testler/entegrasyon/faz2_watchdog.py`: her hata türü için 30 deneme, süreler CSV'ye.
   Geçme ölçütü: tüm denemelerde kurtarma; G5 üretildi. Merge + `faz-2-tamam`.

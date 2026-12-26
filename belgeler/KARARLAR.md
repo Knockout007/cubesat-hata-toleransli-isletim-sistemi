@@ -118,7 +118,7 @@
 - **Neden barrier:** Derleyici radyasyonu bilmez; üç kopyanın hep aynı olduğunu kanıtlayıp oylamayı silebilir. PC'de `-O2`
   ile denendi: barrier olmadan üç kopya okunmadan sabit değer dönüyor, barrier ile oylama kodda kalıyor.
 - **Vazgeçilen:** Kopyaları `volatile` yapmak (aynı korumayı sağlar, ama `memcpy` ve `memcmp` ile kullanılamaz).
-- **Açık konu:** Sınıf kilitleme yapmaz. Görevler arasında paylaşılan değişkenlerin korunması Faz 2'de kararlaştırılacak.
+- **Paylaşım:** Sınıf kilitleme yapmaz. Görevler arasında paylaşılan değişkenler `PaylasilanTmr` ile korunur (K-018).
 
 ### K-017 · Scrubbing aralığı: 10 saniye
 - **Karar:** ECC'li bölgenin tamamı 10 saniyede bir taranır. Tarama tek seferde değil, küçük adımlarla yapılır.
@@ -132,3 +132,28 @@
 - **Sınırı:** D2 her hatanın tek bit bozduğunu varsayar. Tek parçacık aynı kelimede iki bit bozarsa (MBU) tarama ne kadar sık olursa
   olsun kelime kurtarılamaz, yalnızca algılanır.
 - **Kartta doğrulanacak:** Taramanın işlemci yükü. Yük fazla çıkarsa aralık uzatılır.
+
+### K-018 · Paylaşılan veri: kısa kritik bölge
+- **Karar:** Görevler arasında paylaşılan kritik değişkenler `PaylasilanTmr` ile, ECC'li bölge `BellekTarayici`'ye verilen
+  kilitle korunur. İkisi de `IKilit` arayüzünü kullanır. Kartta bu arayüzün arkasında FreeRTOS kritik bölgesi olacak.
+- **Neden gerekli:** Üç kopyanın yazımı yarıdayken başka bir görev okursa yeni değer azınlık sayılıp silinebilir. PC'de iki iş
+  parçacığıyla, durmadan yazıp okuyarak denendi: kilit yokken okumaların yaklaşık %4-6'sında hata olmadığı halde uyuşmazlık
+  görüldü, kilitle hiç görülmedi. Bu bir zorlama testidir, kartta beklenen oran değildir.
+- **Neden mutex değil:** Watchdog bir görevi mutex'i tutarken silerse mutex kilitli kalır ve diğer görevler de takılır. Kritik
+  bölgede görev değişimi olmadığı için görev orada silinemez.
+- **Bedeli:** Kritik bölge boyunca kesmeler bekler. Bu yüzden tarayıcı kilidi adım başına değil, kelime başına alır.
+- **Sınırı:** ECC'li bölgeye yazan her görev aynı kilidi kullanmak zorundadır; bunu derleyici denetlemez.
+- **Kartta doğrulanacak:** Kritik bölgenin süresi.
+
+### K-019 · Kurtarma basamakları: görev, kart, güvenli mod
+- **Karar:** Susan görev yeniden başlatılır. Üst üste 3 başlatma işe yaramazsa IWDG beslenmez ve kart resetlenir. Kararlı çalışmaya
+  ulaşamadan 3 hata reseti gelirse kart güvenli modda açılır.
+- **Neden:** Her basamak bir öncekinden pahalıdır, ama onun çözemediği hatayı çözer. Sınır olmasaydı sistem aynı hatayla sonsuza
+  dek uğraşırdı.
+- **Hak ne zaman geri gelir:** Görev, zaman aşımının 10 katı boyunca sorunsuz çalışınca. İlk kalp atışında gelseydi, her
+  açılışta bir kez atıp kilitlenen görev hiçbir zaman üst basamağa geçmezdi.
+- **Besleme kuralı:** Bir görevin sustuğu denetimde IWDG beslenmez, görev başlatıldıysa sonraki denetimde beslenir. Bu nedenle IWDG
+  süresi denetim periyodundan (100 ms) belirgin uzun seçilmelidir.
+- **Reset sayacı:** Güç açılışı ve reset düğmesi insan müdahalesi sayılır, sayacı sıfırlar.
+- **Vazgeçilen:** Her hatada doğrudan kart reseti (basit ama sağlıklı görevlerin işini de keser; farkı D5 ölçecek).
+- **Sınırı:** Kalp atışı görevin döndüğünü gösterir, doğru hesap yaptığını göstermez. 3 ve 10 değerleri ilk tahmindir.

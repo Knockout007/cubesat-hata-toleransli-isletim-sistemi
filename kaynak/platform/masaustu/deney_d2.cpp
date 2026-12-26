@@ -8,6 +8,7 @@
 
 #include "hata_tolerans/bellek_tarayici.hpp"
 #include "hata_tolerans/hamming_secded.hpp"
+#include "ortak/kilit.hpp"
 #include "platform/masaustu/hata_enjeksiyonu.hpp"
 #include "platform/masaustu/rastgele_uretec.hpp"
 
@@ -109,7 +110,8 @@ D2Satiri deneyD2(const D2Ayar& ayar, double hataOrani, double taramaAraligiS, ui
     for (uint32_t kosu = 0U; kosu < ayar.kosuSayisi; ++kosu)
     {
         DenemeBellegi deneme(ayar.kelimeSayisi, uretec);
-        BellekTarayici tarayici(deneme.bellek().data(), ayar.kelimeSayisi);
+        KilitYok kilit; // Deney tek iş parçacığında çalışır.
+        BellekTarayici tarayici(deneme.bellek().data(), ayar.kelimeSayisi, kilit);
         for (uint32_t tarama = 0U; tarama < kosuTaramasi; ++tarama)
         {
             const uint32_t hataSayisi = uretec.poisson(turBasinaHata);

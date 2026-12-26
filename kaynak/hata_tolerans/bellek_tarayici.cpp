@@ -11,8 +11,8 @@
 namespace kupuydu::hata_tolerans
 {
 
-BellekTarayici::BellekTarayici(KodKelimesi* bolge, uint32_t kelimeSayisi) noexcept
-    : m_bolge(bolge), m_kelimeSayisi((bolge != nullptr) ? kelimeSayisi : 0U)
+BellekTarayici::BellekTarayici(KodKelimesi* bolge, uint32_t kelimeSayisi, IKilit& kilit) noexcept
+    : m_bolge(bolge), m_kelimeSayisi((bolge != nullptr) ? kelimeSayisi : 0U), m_kilit(kilit)
 {
     KUPUYDU_DOGRULA(m_kelimeSayisi > 0U);
 }
@@ -56,7 +56,7 @@ Sonuc BellekTarayici::siradakiniTara() noexcept
         m_buTurdakiBozuk = 0U;
     }
 
-    const Sonuc sonuc = HammingSecded::onar(m_bolge[m_siradaki]);
+    const Sonuc sonuc = kilitliOnar(m_bolge[m_siradaki]);
     if (sonuc == Sonuc::DUZELTILDI)
     {
         ++m_duzeltilenSayisi;
@@ -69,6 +69,12 @@ Sonuc BellekTarayici::siradakiniTara() noexcept
     }
     ilerle();
     return sonuc;
+}
+
+Sonuc BellekTarayici::kilitliOnar(KodKelimesi& kelime) noexcept
+{
+    const KilitKoruyucu koruyucu(m_kilit);
+    return HammingSecded::onar(kelime);
 }
 
 void BellekTarayici::ilerle() noexcept
