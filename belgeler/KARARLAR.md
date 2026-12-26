@@ -168,3 +168,11 @@
 - **HAL saati TIM6'da:** SysTick'i FreeRTOS kullanacak, ikisi aynı sayacı paylaşmamalı.
 - **RTC saati LSI:** Yalnızca reset'e dayanan yedek register'lar gerekiyor, saatin doğru işlemesi önemli değil.
 - **FreeRTOS CubeMX'ten alınmaz:** `ucuncu_parti/` altında submodule olarak eklenir; sürümü ve ayarları bizim denetimimizde kalır.
+
+### K-021 · FreeRTOS kurulumu ve log
+- **Sürüm:** FreeRTOS-Kernel V11.3.3, git submodule olarak. Sürüm repoda sabittir, kendiliğinden değişmez.
+- **Dinamik bellek:** Çekirdeğin bellek yöneticisi derlemeye hiç katılmaz (K-010). Kart programında `malloc` bulunmadığı doğrulandı.
+- **Denetimler:** Yığın taşması denetimi ve `configASSERT` açık. İkisi de `DogrulamaKaydi`'na düşer ve programı durdurur.
+- **Süre ölçümü:** TIM5 mikrosaniye sayar. 71 dakikada bir başa döner; bu yüzden hep iki okumanın farkı kullanılır.
+- **Log:** Görevler satırı kuyruğa bırakır, seri porta tek görev (`LogTask`) yazar. Seri port kilitlenmez, yavaş yazma diğer
+  görevleri bekletmez. Bedeli yaklaşık 2,8 KB RAM. Kuyruk dolarsa satır atılır ve sayılır.

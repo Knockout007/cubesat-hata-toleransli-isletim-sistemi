@@ -25,6 +25,7 @@ add_executable(birim_testler
     test_paylasilan_tmr.cpp
     test_reset_kaydi.cpp
     test_sabit_buffer.cpp
+    test_satir_yazici.cpp
     test_simulasyon.cpp
     test_sonuc.cpp
     test_task_denetleyici.cpp

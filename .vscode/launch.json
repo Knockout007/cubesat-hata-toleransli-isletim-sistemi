@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Kart: yükle ve hata ayıkla",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "stlink",
+      "interface": "swd",
+      "device": "STM32F446RE",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/stm32/kupuydu_ucus.elf",
+      "preLaunchTask": "Kart programini derle",
+      "runToEntryPoint": "main",
+      "armToolchainPath": "${env:LOCALAPPDATA}/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin",
+      "gdbPath": "${env:LOCALAPPDATA}/stm32cube/bundles/gnu-gdb-for-stm32/14.3.1+st.2/bin/arm-none-eabi-gdb.exe",
+      "stlinkPath": "${env:LOCALAPPDATA}/stm32cube/bundles/stlink-gdbserver/7.14.0+st.2/bin/ST-LINK_gdbserver.exe",
+      "stm32cubeprogrammer": "${env:LOCALAPPDATA}/stm32cube/bundles/programmer/2.24.0+st.1/bin"
+    }
+  ]
+}

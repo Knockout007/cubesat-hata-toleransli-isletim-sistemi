@@ -70,11 +70,19 @@ ctest --preset masaustu-test
 
 ### Kart programını derleme
 
+Repoyu yeni klonladıysan önce FreeRTOS'u indir: `git submodule update --init`
+
 ```powershell
 cmake --preset stm32
 cmake --build --preset stm32
 ```
 Çıktı: `build/stm32/kupuydu_ucus.elf`.
+
+### Karta yükleme ve hata ayıklama
+
+- **Yalnızca yükle:** `cmake --build --preset stm32 --target yukle`
+- **Yükle ve hata ayıkla:** VS Code'da F5 ("Kart: yükle ve hata ayıkla"). Program `main` satırında durur.
+- **Log'u oku:** VS Code'un Serial Monitor sekmesinde "STLink Virtual COM Port", 115200 baud.
 
 ### Donanım ayarını değiştirme
 

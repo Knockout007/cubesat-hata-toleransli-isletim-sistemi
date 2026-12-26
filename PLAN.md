@@ -16,7 +16,7 @@
 ```
 cubesat-hata-toleransli-isletim-sistemi/
 ├── PLAN.md                  ← bu dosya
-├── README.md                ← projeye giriş, hızlı başlangıç
+├── readme.txt               ← projeye giriş, hızlı başlangıç
 ├── CMakeLists.txt           ← kök derleme dosyası
 ├── CMakePresets.json        ← "masaustu-test" ve (Faz 2'de) "stm32" ön ayarları
 ├── .vscode/                 ← önerilen eklentiler ve ayarlar
@@ -100,8 +100,10 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
   Çıktı: `kaynak/platform/stm32f4/` altında üretilen kod, `stm32` ön ayarı CMakePresets.json'da.
 - [ ] **2.3 İlk ışık.** LED yakıp söndür, UART'tan "merhaba" bas, VS Code'dan breakpoint ile durdur.
   Çıktı: derle, yükle, hata ayıkla zinciri çalışıyor.
+  Durum: kod ve ayarlar hazır, kartta denenecek.
 - [ ] **2.4 FreeRTOS (statik bellek).** `configSUPPORT_DYNAMIC_ALLOCATION = 0`, iki deneme görevi.
   Çıktı: iki görev farklı periyotla log basıyor; run-time stats açık.
+  Durum: kod kart için derleniyor, kartta denenecek.
 - [ ] **2.5 `Task` temel sınıfı.** FreeRTOS görevini saran C++ sınıfı (`baslat()`, sanal `calis()`, statik yığın).
   Çıktı: deneme görevleri bu sınıftan türetildi.
 - [ ] **2.6 `TaskDenetleyici` (yazılım watchdog).** Görevlerden kalp atışı toplar, susan görevi yeniden başlatır.
@@ -182,7 +184,7 @@ Branch: `faz-6-rapor` · Tarih: 6–8 Oca
 - [ ] **6.2 Sonuçlar bölümü.** Her grafik için: ne gösteriyor, beklentiyle örtüşüyor mu, neden.
 - [ ] **6.3 Sınırlamalar.** DEGERLENDIRME §7'deki notları genişlet.
 - [ ] **6.4 Sunum ve canlı demo.** Kartta hata enjekte et, yer istasyonunda kurtarmayı canlı göster.
-- [ ] **6.5 Teslim.** Son merge, `v1.0` etiketi, README güncel.
+- [ ] **6.5 Teslim.** Son merge, `v1.0` etiketi, readme.txt güncel.
 
 ## Faz 7 — Yer istasyonu arayüzü (Streamlit) — zaman kalırsa
 

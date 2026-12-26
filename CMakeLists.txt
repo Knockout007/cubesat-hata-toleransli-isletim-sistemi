@@ -3,7 +3,7 @@
   İki hedef var: masaüstü (PC testleri ve simülatör) ve kart (stm32). Hangisinin derleneceğini ön ayar seçer.
   Neden tek CMake? Aynı kaynak kodu hem PC'de test etmek hem karta yüklemek için iki ayrı proje tutmayalım.
 ]]
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.25)
 project(cubesat_hata_toleransli_isletim_sistemi VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)

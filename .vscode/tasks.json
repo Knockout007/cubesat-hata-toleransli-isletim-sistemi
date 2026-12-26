@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Kart programini derle",
+      "type": "shell",
+      "command": "cmake --preset stm32; if ($?) { cmake --build --preset stm32 }",
+      "options": { "shell": { "executable": "powershell.exe", "args": ["-NoProfile", "-Command"] } },
+      "problemMatcher": "$gcc"
+    }
+  ]
+}
