@@ -176,3 +176,17 @@
 - **Süre ölçümü:** TIM5 mikrosaniye sayar. 71 dakikada bir başa döner; bu yüzden hep iki okumanın farkı kullanılır.
 - **Log:** Görevler satırı kuyruğa bırakır, seri porta tek görev (`LogTask`) yazar. Seri port kilitlenmez, yavaş yazma diğer
   görevleri bekletmez. Bedeli yaklaşık 2,8 KB RAM. Kuyruk dolarsa satır atılır ve sayılır.
+
+### K-022 · Görevlerin izlenmesi: öncelik, zaman aşımı, yeniden başlatma
+- **Denetleyici en yüksek önceliktedir:** Sonsuz döngüye giren görev, önceliği kendinden düşük herkesi durdurur. Testte denetleyicinin
+  önceliği düşürülünce kilitlenen görev hiç kurtarılamadı.
+- **Yüksek öncelikli göreve kısa, düşük öncelikliye uzun zaman aşımı:** Kilitlenen görev altındaki görevleri de susturur. Alttakinin
+  süresi, üsttekinin süresinden en az bir denetim periyodu (100 ms) uzun olmalıdır; yoksa suçsuz görev de yeniden başlatılır. Testte
+  süre 1000 ms'den 120 ms'ye indirilince bu yanlış alarm görüldü.
+- **Yeniden başlatma:** Görev silinir ve aynı statik bellekle baştan kurulur. Nesnenin üyeleri eski değerini korur; `calis()` durumunu
+  kendisi sıfırlamalıdır.
+- **Mutex kullanılmaz:** Silinen görevin tuttuğu mutex sonsuza dek kilitli kalırdı. Paylaşılan veri kritik bölgeyle korunur (K-018).
+- **`LogTask` izlenmez:** Log yalnızca teşhis içindir, susması kartı resetlemeyi gerektirmez.
+- **PC testi:** Aynı kod, FreeRTOS'un Windows uyarlamasıyla PC'de çalıştırılır. Üç hata denenir: sonsuz döngü, sonsuz bekleme, görevden
+  dönme. Üçünde de algılama süresi, zaman aşımı + denetim periyodu sınırını aşmadı.
+- **Sınırı:** Windows gerçek zamanlı değildir ve kartın kesmeleri yoktur. Süreler D5'te kartta ayrıca ölçülecek.

@@ -13,8 +13,8 @@
  *          görev TMR'ı yakalar.
  *
  * @gereksinim G-07
- * @bagimlilik driver/i_watchdog.hpp, rtos/i_task_baslatici.hpp, hata_tolerans/tmr_degisken.hpp,
- *             ortak/sabit_buffer.hpp
+ * @bagimlilik driver/i_watchdog.hpp, rtos/i_task_baslatici.hpp, rtos/i_kalp_atisi.hpp,
+ * hata_tolerans/tmr_degisken.hpp, ortak/sabit_buffer.hpp
  */
 #pragma once
 
@@ -22,6 +22,7 @@
 #include "hata_tolerans/tmr_degisken.hpp"
 #include "ortak/sabit_buffer.hpp"
 #include "ortak/sonuc.hpp"
+#include "rtos/i_kalp_atisi.hpp"
 #include "rtos/i_task_baslatici.hpp"
 
 #include <array>
@@ -42,7 +43,7 @@ struct KurtarmaOlayi
 
 // kaydet() görevler başlamadan önce, kontrol() yalnızca denetleyici görevden çağrılır.
 // kalpAtisi() her görevden çağrılabilir.
-class TaskDenetleyici
+class TaskDenetleyici final : public rtos::IKalpAtisiAlici
 {
   public:
     static constexpr uint32_t MAKS_TASK = 8U;
@@ -70,7 +71,7 @@ class TaskDenetleyici
 
     // Görevin yaşadığını bildirir. Geçersiz numara yok sayılır: bozulan bir numara başka görevi canlı
     // göstermemelidir.
-    void kalpAtisi(uint32_t taskNo, uint32_t simdiMs) noexcept;
+    void kalpAtisi(uint32_t taskNo, uint32_t simdiMs) noexcept override;
 
     // Tüm görevleri denetler, susanları yeniden başlatır ve herkes sağlıklıysa watchdog'u besler.
     // olaylar: bu denetimde yapılan kurtarmalar (önceki içeriği silinir).

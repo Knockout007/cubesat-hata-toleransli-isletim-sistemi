@@ -1,0 +1,55 @@
+/**
+ * @file    deneme_tasklari.hpp
+ * @brief   Kartı ve FreeRTOS'u denemek için iki görev. Faz 3'te yerlerini gerçek alt sistemler alacak.
+ *
+ * @gereksinim G-01
+ * @bagimlilik rtos/task.hpp, rtos/log_task.hpp, STM32 HAL
+ */
+#pragma once
+
+#include "rtos/log_task.hpp"
+#include "rtos/task.hpp"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace kupuydu::stm32f4
+{
+
+// LED'i yakıp söndürür ve her turda log yazar.
+class LedTask final : public rtos::Task
+{
+  public:
+    static constexpr uint32_t PERIYOT_MS = 500U;
+
+    template <std::size_t KELIME>
+    LedTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, rtos::LogTask& log) noexcept
+        : Task("Led", oncelik, yigin), m_log(log)
+    {
+    }
+
+  private:
+    void calis() noexcept override;
+
+    rtos::LogTask& m_log;
+};
+
+// Çalışma süresini ve son periyottaki işlemci yükünü log'a yazar.
+class DurumTask final : public rtos::Task
+{
+  public:
+    static constexpr uint32_t PERIYOT_MS = 2000U;
+
+    template <std::size_t KELIME>
+    DurumTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, rtos::LogTask& log) noexcept
+        : Task("Durum", oncelik, yigin), m_log(log)
+    {
+    }
+
+  private:
+    void calis() noexcept override;
+
+    rtos::LogTask& m_log;
+};
+
+} // namespace kupuydu::stm32f4

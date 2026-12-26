@@ -1,0 +1,76 @@
+/**
+ * @file    denetleyici_task.cpp
+ * @brief   DenetleyiciTask sınıfının gerçeklemesi.
+ *
+ * @bagimlilik hata_tolerans/denetleyici_task.hpp
+ */
+#include "hata_tolerans/denetleyici_task.hpp"
+
+#include "ortak/satir_yazici.hpp"
+
+namespace kupuydu::hata_tolerans
+{
+
+Sonuc DenetleyiciTask::izle(Task& task, uint32_t zamanAsimiMs) noexcept
+{
+    uint32_t taskNo = 0U;
+    const Sonuc sonuc = m_denetleyici.kaydet(zamanAsimiMs, simdiMs(), taskNo);
+    if (sonuc == Sonuc::BASARILI)
+    {
+        m_tasklar[taskNo] = &task;
+        task.denetimeBagla(m_denetleyici, taskNo);
+    }
+    return sonuc;
+}
+
+void DenetleyiciTask::calis() noexcept
+{
+    TickType_t sonUyanma = xTaskGetTickCount();
+    TaskDenetleyici::Olaylar olaylar;
+    bool resetBildirildi = false;
+    for (;;)
+    {
+        periyotBekle(sonUyanma, PERIYOT_MS);
+        const Sonuc sonuc = m_denetleyici.kontrol(simdiMs(), olaylar);
+        olaylariYaz(olaylar);
+        // Bir kez yazılır; yoksa reset gelene kadar her denetimde aynı satır log'u doldururdu.
+        if ((sonuc == Sonuc::DUZELTILEMEDI) && !resetBildirildi)
+        {
+            static_cast<void>(m_log.yaz(
+                SatirYazici().metin("[denetim] gorev kurtarilamadi, donanim watchdog'u beslenmiyor")));
+            resetBildirildi = true;
+        }
+    }
+}
+
+Sonuc DenetleyiciTask::yenidenBaslat(uint32_t taskNo) noexcept
+{
+    if ((taskNo >= m_tasklar.size()) || (m_tasklar[taskNo] == nullptr))
+    {
+        return Sonuc::GECERSIZ_PARAMETRE;
+    }
+    return m_tasklar[taskNo]->yenidenBaslat();
+}
+
+void DenetleyiciTask::olaylariYaz(const TaskDenetleyici::Olaylar& olaylar) noexcept
+{
+    for (uint32_t sira = 0U; sira < olaylar.boyut(); ++sira)
+    {
+        KurtarmaOlayi olay{};
+        if ((olaylar.oku(sira, olay) != Sonuc::BASARILI) || (olay.taskNo >= m_tasklar.size()))
+        {
+            continue;
+        }
+        static_cast<void>(m_log.yaz(SatirYazici()
+                                        .metin("[denetim] ")
+                                        .metin(m_tasklar[olay.taskNo]->ad())
+                                        .metin((olay.sonuc == Sonuc::BASARILI) ? " gorevi yeniden baslatildi"
+                                                                               : " gorevi baslatilamadi")
+                                        .metin(", sessizlik ")
+                                        .sayi(olay.sessizlikMs)
+                                        .metin(" ms, deneme ")
+                                        .sayi(olay.deneme)));
+    }
+}
+
+} // namespace kupuydu::hata_tolerans

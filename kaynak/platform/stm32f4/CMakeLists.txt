@@ -7,23 +7,16 @@
 # CubeMX'in ürettiği CMake dosyası kaynakları bu adı taşıyan hedefe ekler. Değişiklik yalnızca bu klasörde geçerlidir.
 set(CMAKE_PROJECT_NAME kupuydu_ucus)
 
-# FreeRTOS çekirdeği (ucuncu_parti/FreeRTOS-Kernel, submodule). Ayarları FreeRTOSConfig.h'dedir. FREERTOS_HEAP
-# bilerek verilmez: dinamik bellek yönetimi derlemeye hiç girmez (K-010).
-add_library(freertos_config INTERFACE)
-target_include_directories(freertos_config SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
-set(FREERTOS_PORT GCC_ARM_CM4F CACHE STRING "" FORCE)
-add_subdirectory(${CMAKE_SOURCE_DIR}/ucuncu_parti/FreeRTOS-Kernel ${CMAKE_BINARY_DIR}/freertos EXCLUDE_FROM_ALL SYSTEM)
-
 add_executable(kupuydu_ucus
+    deneme_tasklari.cpp
     uart_driver.cpp
     uygulama.cpp
-    ${CMAKE_SOURCE_DIR}/kaynak/rtos/log_task.cpp
 )
 set_target_properties(kupuydu_ucus PROPERTIES SUFFIX ".elf" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 add_subdirectory(cmake/stm32cubemx)
 
 # Anahtar sözcüksüz biçim zorunlu: üretilen dosya da böyle bağlıyor, CMake ikisinin karışmasına izin vermez.
-target_link_libraries(kupuydu_ucus stm32cubemx kupuydu_cekirdek freertos_kernel)
+target_link_libraries(kupuydu_ucus stm32cubemx kupuydu_rtos)
 
 # MX_IWDG_Init() üretilir ama 2.7'ye kadar çağrılmaz; watchdog şimdiden başlasaydı kart sürekli resetlenirdi.
 set_source_files_properties(Core/Src/main.c PROPERTIES COMPILE_OPTIONS -Wno-unused-function)

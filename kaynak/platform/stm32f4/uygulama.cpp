@@ -2,16 +2,18 @@
  * @file    uygulama.cpp
  * @brief   Nesneleri ve görevleri kurup FreeRTOS'u başlatan dosya.
  *
- * @details Şimdilik iki deneme görevi var: biri LED'i yakıp söndürür, diğeri işlemci yükünü log'a yazar.
- *          Adım 2.5'te Task sınıfına taşınacaklar.
+ * @details Tüm görevlerin öncelikleri, yığın boyları ve zaman aşımları burada, tek yerde görünür.
  *
  * @gereksinim G-01
- * @bagimlilik platform/stm32f4/uart_driver.hpp, rtos/log_task.hpp, FreeRTOS
+ * @bagimlilik platform/stm32f4, hata_tolerans/denetleyici_task.hpp, rtos/log_task.hpp, FreeRTOS
  */
 #include "platform/stm32f4/uygulama.h"
 
+#include "hata_tolerans/denetleyici_task.hpp"
 #include "ortak/dogrula.hpp"
 #include "ortak/satir_yazici.hpp"
+#include "platform/stm32f4/deneme_tasklari.hpp"
+#include "platform/stm32f4/iwdg_driver.hpp"
 #include "platform/stm32f4/uart_driver.hpp"
 #include "rtos/log_task.hpp"
 
@@ -20,7 +22,6 @@
 #include <FreeRTOS.h>
 #include <task.h>
 
-#include <array>
 #include <cstdint>
 
 // main.c'de CubeMX'in oluşturduğu donanım nesneleri.
@@ -32,69 +33,39 @@ namespace
 
 using kupuydu::DogrulamaKaydi;
 using kupuydu::SatirYazici;
+using kupuydu::Sonuc;
+using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::rtos::LogTask;
+using kupuydu::rtos::TaskYigini;
+using kupuydu::stm32f4::DurumTask;
+using kupuydu::stm32f4::IwdgDriver;
+using kupuydu::stm32f4::LedTask;
 using kupuydu::stm32f4::UartDriver;
-
-constexpr uint32_t YIGIN_KELIME = 256U;
-constexpr uint32_t LED_PERIYOT_MS = 500U;
-constexpr uint32_t DURUM_PERIYOT_MS = 2000U;
 
 // Sayı büyüdükçe öncelik artar; 0 boşta görevinindir.
 constexpr UBaseType_t LOG_ONCELIGI = 1U;
 constexpr UBaseType_t DURUM_ONCELIGI = 2U;
 constexpr UBaseType_t LED_ONCELIGI = 3U;
+constexpr UBaseType_t DENETLEYICI_ONCELIGI = configMAX_PRIORITIES - 1U;
+
+// Üç periyot: tek bir gecikme yanlış alarm vermesin. LED'in önceliği yüksek olduğu için süresi daha kısadır
+// (K-022).
+constexpr uint32_t LED_ZAMAN_ASIMI_MS = 3U * LedTask::PERIYOT_MS;
+constexpr uint32_t DURUM_ZAMAN_ASIMI_MS = 3U * DurumTask::PERIYOT_MS;
+static_assert(LED_ZAMAN_ASIMI_MS < DURUM_ZAMAN_ASIMI_MS);
+
+constexpr uint32_t YIGIN_KELIME = 256U;
+TaskYigini<YIGIN_KELIME> s_logYigini;
+TaskYigini<YIGIN_KELIME> s_durumYigini;
+TaskYigini<YIGIN_KELIME> s_ledYigini;
+TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
 
 UartDriver s_uart(huart2);
-LogTask s_log(s_uart);
-
-StaticTask_t s_ledKaydi;
-StaticTask_t s_durumKaydi;
-std::array<StackType_t, YIGIN_KELIME> s_ledYigini;
-std::array<StackType_t, YIGIN_KELIME> s_durumYigini;
-
-[[noreturn]] void ledTask(void*)
-{
-    TickType_t sonUyanma = xTaskGetTickCount();
-    uint32_t tur = 0U;
-    for (;;)
-    {
-        HAL_GPIO_TogglePin(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
-        ++tur;
-        static_cast<void>(s_log.yaz(SatirYazici().metin("[led] tur ").sayi(tur)));
-        vTaskDelayUntil(&sonUyanma, pdMS_TO_TICKS(LED_PERIYOT_MS));
-    }
-}
-
-// Sayaçların farkı alınır: 32 bitlik mikrosaniye sayacı 71 dakikada bir başa döner, fark yine doğru çıkar.
-[[noreturn]] void durumTask(void*)
-{
-    TickType_t sonUyanma = xTaskGetTickCount();
-    uint32_t oncekiZaman = portGET_RUN_TIME_COUNTER_VALUE();
-    uint32_t oncekiBosta = ulTaskGetIdleRunTimeCounter();
-    for (;;)
-    {
-        vTaskDelayUntil(&sonUyanma, pdMS_TO_TICKS(DURUM_PERIYOT_MS));
-
-        const uint32_t zaman = portGET_RUN_TIME_COUNTER_VALUE();
-        const uint32_t bosta = ulTaskGetIdleRunTimeCounter();
-        const uint32_t gecenUs = zaman - oncekiZaman;
-        const uint32_t bostaUs = bosta - oncekiBosta;
-        const uint32_t yukBinde =
-            (bostaUs < gecenUs)
-                ? static_cast<uint32_t>((static_cast<uint64_t>(gecenUs - bostaUs) * 1000U) / gecenUs)
-                : 0U;
-        oncekiZaman = zaman;
-        oncekiBosta = bosta;
-
-        static_cast<void>(s_log.yaz(SatirYazici()
-                                        .metin("[durum] sure ")
-                                        .sayi(xTaskGetTickCount() / configTICK_RATE_HZ)
-                                        .metin(" s, islemci yuku binde ")
-                                        .sayi(yukBinde)
-                                        .metin(", atilan log ")
-                                        .sayi(s_log.atilanSayisi())));
-    }
-}
+IwdgDriver s_iwdg;
+LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
+DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
+LedTask s_led(LED_ONCELIGI, s_ledYigini, s_log);
+DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg, s_log);
 
 void dogrulamaHatasiniYaz(const char* kosul, const char* dosya, uint32_t satir)
 {
@@ -122,11 +93,14 @@ extern "C" void uygulamayiBaslat(void)
     static constexpr char MERHABA[] = "\r\nmerhaba, kup uydu yazilimi basliyor\r\n";
     static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(MERHABA), sizeof(MERHABA) - 1U));
 
-    s_log.baslat(LOG_ONCELIGI);
-    KUPUYDU_DOGRULA(xTaskCreateStatic(&ledTask, "Led", YIGIN_KELIME, nullptr, LED_ONCELIGI,
-                                      s_ledYigini.data(), &s_ledKaydi) != nullptr);
-    KUPUYDU_DOGRULA(xTaskCreateStatic(&durumTask, "Durum", YIGIN_KELIME, nullptr, DURUM_ONCELIGI,
-                                      s_durumYigini.data(), &s_durumKaydi) != nullptr);
+    s_log.kuyruguKur();
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_durum, DURUM_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_led, LED_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+
+    KUPUYDU_DOGRULA(s_log.baslat() == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_durum.baslat() == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_led.baslat() == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_denetleyici.baslat() == Sonuc::BASARILI);
 
     vTaskStartScheduler();
 

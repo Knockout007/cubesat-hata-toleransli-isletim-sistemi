@@ -151,6 +151,7 @@ C++ ile C#'a en yakın şekilde OOP yapıyoruz, ama gömülü sistemin sınırla
 ## 9. Test kuralları
 
 - `kaynak/` altındaki donanımdan bağımsız her sınıfın `testler/birim/` altında bir test dosyası vardır: `test_<dosya_adi>.cpp`.
+- FreeRTOS'a bağlı ama donanımdan bağımsız kod `testler/rtos/` altında, FreeRTOS'un PC uyarlamasıyla denenir.
 - Test isimleri Türkçe ve cümle gibi okunur: `TEST(TmrDegisken, TekKopyaBozulursaDogruDegerOkunur)`.
 - Her hata düzeltmesi, o hatayı yakalayan bir testle birlikte commit edilir.
 

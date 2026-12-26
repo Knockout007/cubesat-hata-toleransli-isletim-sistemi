@@ -38,6 +38,7 @@ cubesat-hata-toleransli-isletim-sistemi/
 ├── ucuncu_parti/            ← FreeRTOS-Kernel, mbedTLS (git submodule)
 ├── testler/
 │   ├── birim/               ← GoogleTest, PC'de çalışır
+│   ├── rtos/                ← FreeRTOS senaryoları, PC'de çalışır (Windows)
 │   └── entegrasyon/         ← kart + PC birlikte (Python betikleri)
 ├── araclar/
 │   ├── yer_istasyonu/       ← Python yer istasyonu
@@ -106,9 +107,10 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
   Durum: kod kart için derleniyor, kartta denenecek.
 - [ ] **2.5 `Task` temel sınıfı.** FreeRTOS görevini saran C++ sınıfı (`baslat()`, sanal `calis()`, statik yığın).
   Çıktı: deneme görevleri bu sınıftan türetildi.
+  Durum: yazıldı, FreeRTOS'un PC uyarlamasında çalıştı ve kart için derleniyor; deneme görevleri kartta denenecek.
 - [ ] **2.6 `TaskDenetleyici` (yazılım watchdog).** Görevlerden kalp atışı toplar, susan görevi yeniden başlatır.
   Çıktı: bir görev kilitlenince log'da "görev yeniden başlatıldı" ve süre görünüyor.
-  Durum: karar mantığı yazıldı ve PC'de test edildi, FreeRTOS'a bağlanıp kartta doğrulanacak.
+  Durum: FreeRTOS'a bağlandı, kilitlenen görevin kurtarıldığı PC'de gerçek FreeRTOS çekirdeğiyle test edildi. Kartta doğrulanacak.
 - [ ] **2.7 IWDG (donanım watchdog).** Yalnızca tüm görevler sağlıklıysa beslenir.
   Çıktı: `TaskDenetleyici` durdurulunca kart resetleniyor.
 - [ ] **2.8 Reset kaydı.** Reset nedeni ve boot sayacı RTC yedek register'larında; N hızlı reset sonrası güvenli mod.

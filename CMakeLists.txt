@@ -58,6 +58,32 @@ if(KUPUYDU_SIMULATOR)
     target_link_libraries(kupuydu_simulator PRIVATE kupuydu_simulasyon)
 endif()
 
+# FreeRTOS iki yerde çalışır: kartta gerçek donanımla, PC'de FreeRTOS'un Windows uyarlamasıyla (testler/rtos).
+# Ayarlar farklı FreeRTOSConfig.h dosyalarından gelir. FREERTOS_HEAP bilerek verilmez: dinamik bellek yönetimi
+# derlemeye hiç girmez (K-010).
+if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
+    if(NOT EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/ucuncu_parti/FreeRTOS-Kernel/CMakeLists.txt)
+        message(FATAL_ERROR "FreeRTOS eksik. Önce şunu çalıştır: git submodule update --init")
+    endif()
+    add_library(freertos_config INTERFACE)
+    if(KUPUYDU_KART)
+        set(FREERTOS_PORT GCC_ARM_CM4F CACHE STRING "" FORCE)
+        target_include_directories(freertos_config SYSTEM INTERFACE kaynak/platform/stm32f4)
+    else()
+        set(FREERTOS_PORT MSVC_MINGW CACHE STRING "" FORCE)
+        target_include_directories(freertos_config SYSTEM INTERFACE testler/rtos)
+    endif()
+    add_subdirectory(ucuncu_parti/FreeRTOS-Kernel ${CMAKE_BINARY_DIR}/freertos EXCLUDE_FROM_ALL SYSTEM)
+
+    # FreeRTOS'a bağlı, ama donanımdan bağımsız kod.
+    add_library(kupuydu_rtos STATIC
+        kaynak/hata_tolerans/denetleyici_task.cpp
+        kaynak/rtos/log_task.cpp
+        kaynak/rtos/task.cpp
+    )
+    target_link_libraries(kupuydu_rtos PUBLIC kupuydu_cekirdek freertos_kernel PRIVATE kupuydu_ucus_kisitlari)
+endif()
+
 if(KUPUYDU_KART)
     enable_language(ASM) # Başlangıç kodu (startup) assembly ile yazılı.
     add_subdirectory(kaynak/platform/stm32f4)
@@ -66,4 +92,7 @@ endif()
 if(KUPUYDU_TESTLER)
     enable_testing()
     add_subdirectory(testler/birim)
+    if(MINGW)
+        add_subdirectory(testler/rtos)
+    endif()
 endif()

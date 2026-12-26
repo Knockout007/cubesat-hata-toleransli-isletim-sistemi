@@ -36,13 +36,15 @@ flowchart TB
 
 | Task | Öncelik | Periyot | Görevi | Kalp atışı |
 |------|:-------:|:-------:|--------|:----------:|
-| `TaskDenetleyici` | En yüksek | 100 ms | Kalp atışlarını kontrol et, IWDG'yi besle | Hayır |
+| `DenetleyiciTask` | En yüksek | 100 ms | Kalp atışlarını kontrol et, IWDG'yi besle | Hayır |
 | `GucTask` ×3 (TMR) | Yüksek | 500 ms | Güç ölç, mod kararı ver (üç kopya) | Evet |
 | `GucOylayiciTask` | Yüksek | 500 ms | Üç kararı oyla, modu uygula | Evet |
 | `HaberlesmeTask` | Orta | Olay tabanlı | Komut al, telemetri gönder | Evet |
 | `FaydaliYukTask` | Orta | 1 s | Sensör oku | Evet |
 | `BellekTaramaTask` | Düşük | D2'ye göre | ECC'li bölgeyi tara, düzelt | Evet |
 | `HataEnjektoruTask` | Düşük | Komutla | Deney sırasında hata enjekte et (uçuş derlemesinde yok) | Hayır |
+
+`DenetleyiciTask`, karar mantığını tutan `TaskDenetleyici`'yi çalıştırır. Öncelik ve zaman aşımı kuralları K-022'de.
 
 ## 3. Watchdog hiyerarşisi
 

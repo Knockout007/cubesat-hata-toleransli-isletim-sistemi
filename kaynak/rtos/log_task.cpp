@@ -11,13 +11,10 @@
 namespace kupuydu::rtos
 {
 
-void LogTask::baslat(UBaseType_t oncelik) noexcept
+void LogTask::kuyruguKur() noexcept
 {
     m_kuyruk = xQueueCreateStatic(KUYRUK_BOYU, sizeof(SatirYazici), m_kuyrukBellegi.data(), &m_kuyrukKaydi);
     KUPUYDU_DOGRULA(m_kuyruk != nullptr);
-    const TaskHandle_t task =
-        xTaskCreateStatic(&LogTask::giris, "Log", YIGIN_KELIME, this, oncelik, m_yigin.data(), &m_taskKaydi);
-    KUPUYDU_DOGRULA(task != nullptr);
 }
 
 Sonuc LogTask::yaz(const SatirYazici& satir) noexcept
@@ -28,11 +25,6 @@ Sonuc LogTask::yaz(const SatirYazici& satir) noexcept
         return Sonuc::DOLU;
     }
     return Sonuc::BASARILI;
-}
-
-void LogTask::giris(void* nesne) noexcept
-{
-    static_cast<LogTask*>(nesne)->calis();
 }
 
 void LogTask::calis() noexcept
