@@ -345,3 +345,19 @@
   hiçbir görev şifreleme kullanmadığı için bugünkü kart programının boyutu değişmedi.
 - **Sınırları:** AES tablolarına erişim süresi veriye bağlıdır; süre ölçerek anahtar bulmaya çalışan bir saldırı tehdit modelinin dışındadır.
   3.6 dalının desteği Mart 2027'ye kadar sözlüdür; proje sürdürülürse 4.1 LTS'e geçilmelidir.
+
+### K-035 · `GuvenliKanal`: nonce ve anahtarın kullanımı
+- **Nonce'taki cihaz kimliği gönderenindir:** Uydu ve yer istasyonu aynı anahtarı kullanır. Nonce'ta yalnızca sayaç olsaydı, iki tarafın
+  sayacı aynı değere geldiğinde aynı nonce iki kez kullanılır ve GCM'in koruması çökerdi (K-006).
+- **Anahtar tabloları RAM'de tutulmaz:** AES ve GCM tabloları (520 bayt) her pakette Flash'taki anahtardan yeniden hesaplanır, iş bitince
+  silinir. Kalıcı dursalardı tek bir SEU, sonraki bütün paketleri yer istasyonunun çözemeyeceği hale getirirdi. Şimdi en çok o anki paket kaybolur.
+- **Bedeli:** Her pakette ek hesap süresi (D6'da ölçülecek) ve çağıran görevin yığınında yaklaşık 600 bayt. Alt fonksiyonlarla birlikte
+  `-O0` derlemede 1,3 KB'a yaklaşır; şifrelemeyi kullanacak görevin yığını buna göre ayarlanmalıdır.
+- **Doğrulanmayan veri dışarı çıkmaz:** Etiket tutmazsa çıktı sıfırlanır. Dönüş kodu CRC hatasıyla aynıdır (`DUZELTILEMEDI`).
+- **CRC'den farkı:** CRC'yi herkes yeniden hesaplayabilir, etiketi yalnızca anahtarı bilen üretebilir.
+- **Doğrulama:** NIST'in resmi vektörlerinden projenin boylarına (128 bit anahtar, 96 bit nonce, 128 bit etiket) uyanların tamamı: 375
+  şifreleme ve 375 çözme. Çözmede 196 vektörün etiketi bilerek yanlıştır, hepsi reddedildi. Vektörler `testler/birim/veri` altındadır. Ayrıca
+  örnek bir paketin başlığında, şifreli yükünde, etiketinde ve anahtarında her bit tek tek çevrildi; 368 denemenin hepsi reddedildi.
+- **Flash bedeli (D6 için):** Kütüphaneyle birlikte 11.404 bayt (`-O0`), 5.236 bayt (`-Os`).
+- **Sınırı:** Sınıf, nonce'un tekrarlanıp tekrarlanmadığını denetlemez. Sayaç 4.3'te korunacak, eski paketin yeniden gönderilmesi 4.4'te
+  reddedilecek. Anahtarın repoya girmeden saklanması da 4.4'te, kart programı şifrelemeyi kullanmaya başlarken eklenecek.

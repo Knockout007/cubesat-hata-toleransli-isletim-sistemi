@@ -25,6 +25,7 @@ add_executable(birim_testler
     test_enjeksiyon_komutu.cpp
     test_guc_modu.cpp
     test_guc_yonetimi.cpp
+    test_guvenli_kanal.cpp
     test_hamming_secded.cpp
     test_ina3221_driver.cpp
     test_kilit.cpp
@@ -47,4 +48,5 @@ add_executable(birim_testler
 target_link_libraries(birim_testler PRIVATE kupuydu_simulasyon GTest::gtest_main)
 
 include(GoogleTest)
-gtest_discover_tests(birim_testler)
+# NIST vektörleri veri/ altından göreli yolla okunur.
+gtest_discover_tests(birim_testler WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

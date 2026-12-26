@@ -164,8 +164,8 @@ Branch: `faz-4-guvenlik` · Tarih: 2–3 Oca · Deney: D7
 
 - [x] **4.1 mbedTLS ekle.** `ucuncu_parti/` altına submodule; yalnızca AES ve GCM açık bir yapılandırma dosyası.
   Çıktı: Flash artışı ölçüldü ve not edildi (D6 için). (bkz. KARARLAR K-034)
-- [ ] **4.2 `GuvenliKanal`.** Şifrele/çöz; nonce = cihaz kimliği + sayaç; başlık AAD olarak doğrulanır.
-  Çıktı: NIST GCM test vektörleriyle PC'de birim testli.
+- [x] **4.2 `GuvenliKanal`.** Şifrele/çöz; nonce = cihaz kimliği + sayaç; başlık AAD olarak doğrulanır.
+  Çıktı: NIST GCM test vektörleriyle PC'de birim testli. (bkz. KARARLAR K-035)
 - [ ] **4.3 Nonce sayacının korunması.** Sayaç TMR ile tutulur ve reset sonrası geri gitmez.
   Çıktı: reset sonrası ilk paketin sayacı öncekinden büyük.
 - [ ] **4.4 Yer istasyonu çekirdeği v2.** `cekirdek/` içine şifre çözme, etiket doğrulama, replay penceresi.
