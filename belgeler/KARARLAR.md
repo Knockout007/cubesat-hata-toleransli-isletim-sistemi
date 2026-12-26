@@ -214,3 +214,13 @@
   gecikmesi sonucu bozmaz. Kart resetlenince saat sıfırlandığı için reset süreleri bilgisayarda ölçülür.
 - **Alma kesmeyle:** Baytlar 87 us arayla gelir, bir görev yetişemez. Kesme baytı FreeRTOS stream buffer'ına koyar.
 - **Sınırı:** Enjektör de işlemci ve bellek kullanır (yaklaşık 3,5 KB Flash, 1,1 KB RAM); D6 ölçümleri enjektör kapalıyken yapılmalıdır.
+
+### K-025 · D5 ölçüm yöntemi
+- **Sıra:** Her turda sonsuz döngü, HardFault, deadlock, denetleyicinin durması. Yazılım ve donanım kurtarması sırayla denendiği için
+  aradaki kart reseti görevin yeniden başlatma hakkını (K-019) tazeler; görev denemeleri arasında 15 s beklemek gerekmez.
+- **Hangi saat:** Görev kurtarma kartın saatiyle, kart reseti bilgisayarın saatiyle ölçülür. Reset'te kartın saati sıfırlanır.
+- **Donanım ölçümünün payı:** Enjektör, satırı yazdıktan 50 ms sonra hatayı başlatır; betik bunu süreden çıkarır. Seri port ve
+  işletim sistemi birkaç ms belirsizlik ekler, saniyelik sürelerde önemsizdir.
+- **Güven aralığı:** 30/30 kurtarma "%100" demek değildir; %95 güvenle en az %89 demektir (Wilson). Raporda ikisi birlikte yazılır.
+- **Sınırı:** Görev hatası hep kalp atışından hemen sonra başlar. Bu, algılama için en uzun sürenin ölçülmesi demektir; süreler
+  birbirine çok yakın çıkacaktır.

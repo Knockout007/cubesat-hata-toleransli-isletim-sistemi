@@ -124,8 +124,7 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
   Çıktı: üç hata türü komutla tetiklenebiliyor.
   Durum: yazıldı; HardFault dışındaki komutlar PC'de gerçek FreeRTOS ile test edildi. Kartta doğrulanacak.
 - [ ] **2.10 Faz testi.** `testler/entegrasyon/faz2_watchdog.py`: her hata türü için 30 deneme, süreler CSV'ye.
-  Dikkat: görev kilitleme denemeleri arasında 15 saniyeden uzun beklenir. Daha sık gelirse görev yeniden başlatma hakkını
-  tüketir ve kart resetlenir (K-019). HardFault denemelerinden önce `sayac sifirla` gönderilir.
+  Durum: betik ve G5 yazıldı, sahte kartla test edildi. Kart gelince ölçüm alınacak.
   Geçme ölçütü: tüm denemelerde kurtarma; G5 üretildi. Merge + `faz-2-tamam`.
 
 ## Faz 3 — Alt sistemler ve görev TMR

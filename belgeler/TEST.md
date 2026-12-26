@@ -60,6 +60,17 @@ python -m unittest discover -s testler/analiz
 
 Entegrasyon betikleri ilgili fazda yazılacak.
 
+### Faz 2 testi (D5)
+
+Kart takılı ve program yüklüyken proje kökünden çalıştırılır. Dört hata türünü 30'ar kez dener ve `olcumler/ham/d5_watchdog.csv`
+yazar; yaklaşık 7 dakika sürer. Önce kod commit edilir ve o halinden derlenip karta yüklenir. Açık seri terminal kapatılır.
+
+```bash
+python -m testler.entegrasyon.faz2_watchdog --tur 2   # önce kısa deneme
+python -m testler.entegrasyon.faz2_watchdog
+python -m araclar.analiz G5
+```
+
 ## Test yazma kuralları
 
 - Her test **tek bir davranışı** kontrol eder ve adı bu davranışı anlatır.
