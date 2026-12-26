@@ -113,6 +113,17 @@ Takmadan önce:
 - Sensörlere 5 V verilmez: SDA ve SCL hattı da 5 V'a çekilirdi.
 - INA3221'in şönt dirençlerinde **R100** yazmalıdır (0,1 ohm). Başka bir değer yazıyorsa kodda `Ina3221Driver`'ın üçüncü parametresi değişir.
 
-Ölçümler telemetri paketleriyle gelir ve yer istasyonu konsolunda görünür (Faz 3.7). Düz bir seri terminalde paketler anlamsız karakterler
-olarak çıkar, log satırları okunur kalır. Sensör bulunamazsa paketteki sonuç sıfırdan farklıdır:
-5 sensörün cevap vermediğini (kablo veya adres), 4 hattın takılı olduğunu gösterir.
+Ölçümler telemetri paketleriyle gelir ve yer istasyonu konsolunda görünür (aşağıda). Düz bir seri terminalde paketler anlamsız karakterler
+olarak çıkar, log satırları okunur kalır.
+
+### Yer istasyonu konsolu
+
+Kart takılıyken proje kökünden çalıştırılır. Portu aynı anda tek program açabilir, önce seri terminal kapatılır.
+
+```bash
+python -m araclar.yer_istasyonu.konsol
+```
+
+Saniyede bir `DURUM` ve `ÖLÇÜM` satırı görünür. Komutlar aynı pencereye yazılır; listesi için `yardim`, çıkmak için `cik`. Sürekli
+tekrarlayan log satırları gizlidir, `--log` hepsini gösterir. Sensör okunamazsa satırda nedeni yazar: `DONANIM_HATASI` sensörün cevap
+vermediğini (kablo veya adres), `ZAMAN_ASIMI` hattın takılı olduğunu gösterir.

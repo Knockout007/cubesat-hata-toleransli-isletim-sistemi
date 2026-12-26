@@ -47,6 +47,14 @@ python -m araclar.analiz
 python -m unittest discover -s testler/analiz
 ```
 
+## Yer istasyonu
+
+Kart gerekmez; seri portun yerine sahtesi takılır. Beklenen paket baytları karttaki C++ testlerindekilerle aynıdır.
+
+```bash
+python -m unittest discover -s testler/yer_istasyonu
+```
+
 ## Faz testleri
 
 | Faz | Faz testi | Geçme ölçütü |

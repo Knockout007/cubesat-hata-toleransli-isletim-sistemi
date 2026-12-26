@@ -40,6 +40,7 @@ cubesat-hata-toleransli-isletim-sistemi/
 ├── testler/
 │   ├── birim/               ← GoogleTest, PC'de çalışır
 │   ├── rtos/                ← FreeRTOS senaryoları, PC'de çalışır (Windows)
+│   ├── yer_istasyonu/       ← Python yer istasyonunun testleri, PC'de çalışır
 │   └── entegrasyon/         ← kart + PC birlikte (Python betikleri)
 ├── araclar/
 │   ├── yer_istasyonu/       ← Python yer istasyonu
@@ -152,6 +153,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
 - [ ] **3.7 Yer istasyonu çekirdeği v1 (Python).** `cekirdek/` altında: seri port okuyucu, COBS + CRC çözücü,
   paket ayrıştırıcı, komut gönderici. Arayüz kodu içermez; komut satırından çalışan ince bir betik onu kullanır.
   Çıktı: `python -m araclar.yer_istasyonu.konsol` canlı telemetriyi terminale basıyor. (bkz. KARARLAR K-014)
+  Durum: yazıldı, sahte seri portla denendi; canlı telemetri kart gelince görülecek.
 - [ ] **3.8 Faz testi.** `testler/entegrasyon/faz3_alt_sistemler.py`: D4 (görev TMR maskeleme) + D8 sade senaryo.
   Geçme ölçütü: tek kopya hatalarının tamamı maskelendi, mod geçişleri doğru; G4, G8 üretildi. Merge + `faz-3-tamam`.
 

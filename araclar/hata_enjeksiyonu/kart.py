@@ -2,10 +2,11 @@
 
 import time
 from abc import ABC, abstractmethod
+from collections import deque
 from dataclasses import dataclass
 
-BAUD = 115200
-ST_LINK_USB_URETICISI = 0x0483  # STMicroelectronics
+from araclar.yer_istasyonu.cekirdek import seri_hat
+from araclar.yer_istasyonu.cekirdek.ayirici import AkisAyirici
 
 
 @dataclass(frozen=True)
@@ -31,43 +32,31 @@ class Kart(ABC):
 
 
 class SeriKart(Kart):
-    """Gerçek kart. pyserial yalnızca burada gerekir; sahte kartla çalışan testler onsuz da çalışır."""
+    """Gerçek kart. Aynı porttan gelen telemetri paketleri ayıklanır, deneye yalnızca log satırları ulaşır."""
 
-    def __init__(self, port: str | None = None):
-        import serial
-
-        self._seri = serial.Serial(port or self._portu_bul(), BAUD, timeout=0.05)
-        self._yarim = bytearray()
+    def __init__(self, port: str | None = None, hat: seri_hat.Hat | None = None):
+        self._hat = hat or seri_hat.ac(port)
+        self._ayirici = AkisAyirici()
+        self._satirlar: deque[Satir] = deque()
 
     def __enter__(self) -> "SeriKart":
         return self
 
     def __exit__(self, *_) -> None:
-        self._seri.close()
+        self._hat.close()
 
     def an(self) -> float:
         return time.monotonic()
 
     def gonder(self, komut: str) -> None:
-        self._seri.write(f"{komut}\n".encode("ascii"))
+        self._hat.write(f"{komut}\n".encode("ascii"))
 
     def satir_oku(self, bitis: float) -> Satir | None:
-        while True:
-            self._yarim += self._seri.readline()
-            if self._yarim.endswith(b"\n"):
-                # Reset anında yarım kalan baytlar bozuk olabilir; deney onlar yüzünden durmasın.
-                metin = self._yarim.decode("ascii", errors="replace").strip()
-                self._yarim.clear()
-                if metin:
-                    return Satir(self.an(), metin)
-            if self.an() >= bitis:
+        while not self._satirlar:
+            baytlar = seri_hat.oku(self._hat)
+            an = self.an()
+            olaylar = self._ayirici.ekle(baytlar) if baytlar else self._ayirici.hat_sustu()
+            self._satirlar += [Satir(an, olay) for olay in olaylar if isinstance(olay, str)]
+            if not self._satirlar and an >= bitis:
                 return None
-
-    @staticmethod
-    def _portu_bul() -> str:
-        from serial.tools import list_ports
-
-        portlar = [p.device for p in list_ports.comports() if p.vid == ST_LINK_USB_URETICISI]
-        if len(portlar) != 1:
-            raise RuntimeError(f"Tek bir ST-LINK portu bekleniyordu, bulunan: {portlar}. --port ile belirt.")
-        return portlar[0]
+        return self._satirlar.popleft()

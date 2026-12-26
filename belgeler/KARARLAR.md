@@ -307,3 +307,12 @@
   yeniden gönderebilir; bütün güç komutları iki kez uygulansa da sonuç aynıdır.
 - **Sınırı:** Bu sürümde şifre ve kimlik doğrulama yoktur, komutu herkes gönderebilir. Faz 4'te gelecek.
 - **Kartta doğrulanacak:** Gerçek hızda bayt kaybı olmadığı ve log ile telemetrinin birlikte porta sığdığı.
+
+### K-032 · Yer istasyonunun çekirdeği
+- **Paketleri ve log'u ayıran kod tektir:** Deney betikleri de (`kart.py`) onu kullanır. Log satırları olduğu gibi kaldığı için D5
+  betiği telemetriden etkilenmez.
+- **Cevap gelmezse komut en çok üç kez gönderilir.** Hata enjeksiyonu bunun dışındadır: cevap yolda kaybolduysa ikinci gönderim ikinci
+  bir hata üretir ve deneyi bozardı.
+- **Kayıp paket sıra numarasından sayılır.** Numara 1000'den fazla atlarsa kayıp değil, kart reseti sayılır.
+  Sınırlama: numara başa dönmek üzereyken (son 1000 paket) gelen bir reset kayıp gibi görünür; reset anında kaybolan paketler ise sayılmaz.
+- **Kart gönderimin ortasında resetlenirse** yarım paket, hat 50 ms susunca bırakılır; açılış satırları gecikmeden okunur.

@@ -1,0 +1,196 @@
+"""Uydu ile yer istasyonu arasındaki paketler (sürüm 1, şifresiz; K-031).
+
+Kart tarafı: kaynak/telemetri/paket.hpp ve kaynak/alt_sistemler/haberlesme/telemetri_paketleri.hpp.
+Biçim değişirse iki taraf birlikte değişir.
+"""
+
+import binascii
+import struct
+from dataclasses import dataclass
+from enum import IntEnum
+
+from araclar.yer_istasyonu.cekirdek import cobs
+
+SURUM = 1
+SINIR = b"\0"
+EN_UZUN_YUK = 64
+EN_UZUN_ENJEKSIYON = 32
+SIRA_SAYISI = 1 << 16
+
+# "<": küçük bayt önce ve alanların arasında boşluk yok.
+_BASLIK = struct.Struct("<BBH")
+_CRC = struct.Struct("<H")
+_DURUM = struct.Struct("<IBBHBII6i")
+_FAYDALI_YUK = struct.Struct("<IBii")
+_CEVAP = struct.Struct("<HBB")
+
+EN_UZUN_KODLU = _BASLIK.size + EN_UZUN_YUK + _CRC.size + 1
+
+_GUNESTE_BITI = 0x01
+_FAYDALI_YUK_BITI = 0x02
+
+
+class PaketTuru(IntEnum):
+    DURUM = 0x01
+    FAYDALI_YUK = 0x02
+    CEVAP = 0x03
+    DURUM_ISTE = 0x81
+    MOD_SINIRLA = 0x82
+    FAYDALI_YUKU_AC = 0x83
+    GUNESE_AL = 0x84
+    HATA_ENJEKTE_ET = 0x85
+
+
+class GucModu(IntEnum):
+    NORMAL = 0
+    DUSUK_GUC = 1
+    GUVENLI = 2
+
+
+class Sonuc(IntEnum):
+    BASARILI = 0
+    DUZELTILDI = 1
+    DUZELTILEMEDI = 2
+    GECERSIZ_PARAMETRE = 3
+    ZAMAN_ASIMI = 4
+    DONANIM_HATASI = 5
+    DOLU = 6
+
+
+class PaketHatasi(ValueError):
+    """CRC'si doğru ama içeriği anlaşılamayan paket: iki tarafın sürümü farklı olabilir."""
+
+
+@dataclass(frozen=True)
+class Paket:
+    tur: int
+    sira: int
+    yuk: bytes = b""
+
+
+@dataclass(frozen=True)
+class Kanal:
+    gerilim_mv: int
+    akim_ua: int
+
+
+@dataclass(frozen=True)
+class Durum:
+    zaman_ms: int
+    mod: GucModu
+    guneste: bool
+    faydali_yuk_acik: bool
+    doluluk_binde: int
+    olcum_sonucu: Sonuc  # BASARILI değilse kanallar eski değerlerdir.
+    atilan_kayit: int
+    bozuk_cerceve: int
+    kanallar: tuple[Kanal, Kanal, Kanal]  # radyo, ısıtıcı, faydalı yük
+
+
+@dataclass(frozen=True)
+class FaydaliYukOlcumu:
+    zaman_ms: int
+    sonuc: Sonuc
+    sicaklik_c: float  # Bu ve basınç, yalnızca sonuç BASARILI ise anlamlıdır.
+    basinc_pa: int
+
+
+@dataclass(frozen=True)
+class Cevap:
+    komut_sirasi: int
+    komut_turu: int
+    sonuc: Sonuc
+
+
+Telemetri = Durum | FaydaliYukOlcumu | Cevap
+
+
+@dataclass(frozen=True)
+class Komut:
+    tur: PaketTuru
+    yuk: bytes = b""
+
+    @property
+    def tekrarlanabilir(self) -> bool:
+        """Kart komutu iki kez alsa da sonuç aynı mı? Cevap kaybolunca yalnızca böyle komut yeniden gönderilir."""
+        return self.tur != PaketTuru.HATA_ENJEKTE_ET
+
+
+def durum_iste() -> Komut:
+    return Komut(PaketTuru.DURUM_ISTE)
+
+
+def mod_sinirla(en_serbest: GucModu) -> Komut:
+    """Mod bundan daha serbest olamaz. NORMAL sınırı kaldırır; batarya boşsa mod yine de kısıtlı kalır."""
+    return Komut(PaketTuru.MOD_SINIRLA, bytes([en_serbest]))
+
+
+def faydali_yuku_ac(ac: bool) -> Komut:
+    return Komut(PaketTuru.FAYDALI_YUKU_AC, bytes([ac]))
+
+
+def gunese_al(guneste: bool) -> Komut:
+    return Komut(PaketTuru.GUNESE_AL, bytes([guneste]))
+
+
+def hata_enjekte_et(metin: str) -> Komut:
+    """Enjektör komutu, ör. "hata girdi 1" (K-024, K-029)."""
+    if not (metin.isascii() and metin.isprintable() and 0 < len(metin) <= EN_UZUN_ENJEKSIYON):
+        raise ValueError(f"Enjektör komutu 1-{EN_UZUN_ENJEKSIYON} ASCII karakter olmalı: {metin!r}")
+    return Komut(PaketTuru.HATA_ENJEKTE_ET, metin.encode("ascii"))
+
+
+def cerceve_yap(paket: Paket) -> bytes:
+    """Paketi gönderilmeye hazır, iki ucunda sınır baytı olan çerçeveye çevirir."""
+    if len(paket.yuk) > EN_UZUN_YUK:
+        raise ValueError(f"Yük en çok {EN_UZUN_YUK} bayt olabilir, gelen: {len(paket.yuk)}")
+    duz = _BASLIK.pack(SURUM, paket.tur, paket.sira) + paket.yuk
+    return SINIR + cobs.kodla(duz + _CRC.pack(_crc16(duz))) + SINIR
+
+
+def cerceve_coz(kodlu: bytes) -> Paket | None:
+    """İki sınır baytının arasını çözer. Biçim veya CRC yanlışsa None."""
+    duz = cobs.coz(kodlu) if len(kodlu) <= EN_UZUN_KODLU else None
+    if duz is None or len(duz) < _BASLIK.size + _CRC.size:
+        return None
+    govde, crc = duz[: -_CRC.size], duz[-_CRC.size :]
+    surum, tur, sira = _BASLIK.unpack_from(govde)
+    if _CRC.pack(_crc16(govde)) != crc or surum != SURUM:
+        return None
+    return Paket(tur, sira, govde[_BASLIK.size :])
+
+
+def telemetriyi_coz(paket: Paket) -> Telemetri:
+    """Uydudan gelen paketin yükünü anlamlı alanlara çevirir; çevrilemezse PaketHatasi."""
+    try:
+        match paket.tur:
+            case PaketTuru.DURUM:
+                return _durumu_coz(paket.yuk)
+            case PaketTuru.FAYDALI_YUK:
+                zaman, sonuc, onda_c, basinc = _FAYDALI_YUK.unpack(paket.yuk)
+                return FaydaliYukOlcumu(zaman, Sonuc(sonuc), onda_c / 10, basinc)
+            case PaketTuru.CEVAP:
+                sira, tur, sonuc = _CEVAP.unpack(paket.yuk)
+                return Cevap(sira, tur, Sonuc(sonuc))
+    except (struct.error, ValueError) as neden:
+        raise PaketHatasi(f"tür {paket.tur:#04x}, {len(paket.yuk)} bayt: {neden}") from neden
+    raise PaketHatasi(f"bilinmeyen tür {paket.tur:#04x}")
+
+
+def _durumu_coz(yuk: bytes) -> Durum:
+    zaman, mod, bayraklar, doluluk, sonuc, atilan, bozuk, *olcum = _DURUM.unpack(yuk)
+    return Durum(
+        zaman_ms=zaman,
+        mod=GucModu(mod),
+        guneste=bool(bayraklar & _GUNESTE_BITI),
+        faydali_yuk_acik=bool(bayraklar & _FAYDALI_YUK_BITI),
+        doluluk_binde=doluluk,
+        olcum_sonucu=Sonuc(sonuc),
+        atilan_kayit=atilan,
+        bozuk_cerceve=bozuk,
+        kanallar=tuple(Kanal(*olcum[i : i + 2]) for i in range(0, len(olcum), 2)),
+    )
+
+
+def _crc16(veri: bytes) -> int:
+    return binascii.crc_hqx(veri, 0xFFFF)
