@@ -21,9 +21,10 @@
   Black Pill F411 (ucuz ama ayrı ST-LINK gerekir, kablolama artar).
 
 ### K-003 · Derleme: CMake + Ninja, iki derleyici
-- **Karar:** Kart için `arm-none-eabi-gcc` (STM32CubeCLT içinde gelir), PC testleri için MinGW-w64 `gcc` (MSYS2).
+- **Karar:** Kart için `arm-none-eabi-gcc` (GCC 14.3, VS Code'daki ST eklentisinin `cube` aracıyla kurulur), PC testleri için MinGW-w64 `gcc` (MSYS2).
 - **Neden:** Aynı iş mantığını iki yerde derliyoruz. PC'de test saniyeler sürer, karta yükleyip beklemek dakikalar.
   CMake, VS Code ile doğrudan çalışır ve STM32CubeMX artık CMake projesi üretebiliyor.
+- **Neden CubeCLT değil:** ST, CubeCLT'nin yerini `cube` aracının alacağını duyurdu. Bu yol ST hesabı da istemiyor.
 - **Vazgeçilen:** STM32CubeIDE (Eclipse tabanlı, VS Code isteğiyle çelişir; ama hata ayıklamada takılırsak yedek).
 
 ### K-004 · Test stratejisi: üç katman
@@ -157,3 +158,13 @@
 - **Reset sayacı:** Güç açılışı ve reset düğmesi insan müdahalesi sayılır, sayacı sıfırlar.
 - **Vazgeçilen:** Her hatada doğrudan kart reseti (basit ama sağlıklı görevlerin işini de keser; farkı D5 ölçecek).
 - **Sınırı:** Kalp atışı görevin döndüğünü gösterir, doğru hesap yaptığını göstermez. 3 ve 10 değerleri ilk tahmindir.
+
+### K-020 · Kartın temel ayarları (CubeMX)
+- **Saat 180 MHz:** Kartın en yüksek hızı; ST-LINK'in verdiği 8 MHz'lik saatten üretilir. Bedeli daha çok akım çekmesidir. Gerçek
+  uyduda düşük hız daha uygun olabilir; ölçümler tek hızda yapıldığı için korumalı/korumasız karşılaştırmayı etkilemez.
+- **IWDG yaklaşık 2 s:** 100 ms'lik denetim periyodundan belirgin uzun (K-019). IWDG'yi besleyen iç osilatör (LSI) hassas değildir:
+  veri sayfasındaki 17-47 kHz aralığında süre yaklaşık 1,4 ile 3,8 s arasında değişir. D5'te gerçek değer ölçülecek.
+- **IWDG 2.7'ye kadar başlatılmaz:** Besleyen kod olmadan başlarsa kart sürekli resetlenir.
+- **HAL saati TIM6'da:** SysTick'i FreeRTOS kullanacak, ikisi aynı sayacı paylaşmamalı.
+- **RTC saati LSI:** Yalnızca reset'e dayanan yedek register'lar gerekiyor, saatin doğru işlemesi önemli değil.
+- **FreeRTOS CubeMX'ten alınmaz:** `ucuncu_parti/` altında submodule olarak eklenir; sürümü ve ayarları bizim denetimimizde kalır.

@@ -24,11 +24,28 @@
         "CMAKE_CXX_COMPILER": "g++",
         "KUPUYDU_TESTLER": "OFF"
       }
+    },
+    {
+      "name": "stm32",
+      "displayName": "Kart - NUCLEO-F446RE",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/stm32",
+      "toolchainFile": "${sourceDir}/kaynak/platform/stm32f4/cmake/gcc-arm-none-eabi.cmake",
+      "environment": {
+        "PATH": "$env{LOCALAPPDATA}/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin;$penv{PATH}"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "KUPUYDU_KART": "ON",
+        "KUPUYDU_TESTLER": "OFF",
+        "KUPUYDU_SIMULATOR": "OFF"
+      }
     }
   ],
   "buildPresets": [
     { "name": "masaustu-test", "configurePreset": "masaustu-test" },
-    { "name": "simulasyon", "configurePreset": "simulasyon" }
+    { "name": "simulasyon", "configurePreset": "simulasyon" },
+    { "name": "stm32", "configurePreset": "stm32" }
   ],
   "testPresets": [
     {

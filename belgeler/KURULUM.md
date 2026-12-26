@@ -1,7 +1,7 @@
 # Kurulum (Windows)
 
 > Faz 0 için gereken her şey. Takıldığın adımda dur ve bana yaz, ekran çıktısıyla birlikte çözeriz.
-> Faz 2 araçları (STM32CubeCLT, CubeMX) kart gelince kurulacak, aşağıda ayrı bölümde.
+> Faz 2'nin kart araçları aşağıda ayrı bölümde.
 
 ## Faz 0: PC'de test için
 
@@ -53,11 +53,30 @@ ctest --preset masaustu-test
 
 ---
 
-## Faz 2: kart için (kart gelince)
+## Faz 2: kart için
 
-- **STM32CubeCLT**: ST'nin komut satırı araç paketi. İçinde `arm-none-eabi-gcc`, ST-LINK GDB sunucusu ve programlayıcı var.
-- **STM32CubeMX**: pin ve saat ayarlarını görsel yapıp CMake projesi üretir.
-- **ST-LINK USB driver**: kart takılınca Windows tanısın diye.
-- VS Code eklentisi: **STM32 VS Code Extension** ve **Cortex-Debug** (öneriler listesinde zaten var).
+1. **Derleyici, yükleyici, hata ayıklayıcı, USB driver.** VS Code'da STM32 eklentisi kurulu olmalı (öneriler listesinde var).
+   Eklentinin içindeki `cube` aracı hepsini indirir, ST hesabı gerekmez:
+   ```powershell
+   cube bundle install gnu-tools-for-stm32@14.3.1+st.2 gnu-gdb-for-stm32@14.3.1+st.2 programmer stlink-gdbserver stlink-usb-driver
+   ```
+   `cube` komutu bulunamazsa tam yolu: `%USERPROFILE%\.vscode\extensions\stmicroelectronics.stm32cube-ide-core-*\resources\binaries\win32\x86_64\cube.exe`
+2. **ST-LINK USB driver'ı.** İnen dosyaları Windows'a kurmak için, kart takılı değilken:
+   ```powershell
+   & "$env:LOCALAPPDATA\stm32cube\bundles\stlink-usb-driver\2.1.2+st.5\bin\dpinst_amd64.exe"
+   ```
+3. **STM32CubeMX 6.19** (st.com) ve içinden **STM32F4 paketi 1.28.3** (Help > Manage embedded software packages). Yalnızca
+   pin veya saat ayarı değiştirmek için gerekir, derlemek için gerekmez.
 
-Hepsi st.com'dan ücretsiz indirilir (ST hesabı ister). Ayrıntılı adımları Faz 2'nin başında birlikte yapacağız.
+### Kart programını derleme
+
+```powershell
+cmake --preset stm32
+cmake --build --preset stm32
+```
+Çıktı: `build/stm32/kupuydu_ucus.elf`.
+
+### Donanım ayarını değiştirme
+
+`kaynak/platform/stm32f4/stm32f4.ioc` dosyasını CubeMX ile aç, değiştir, **Generate Code** de. Kendi kodun yalnızca `USER CODE`
+blokları arasında ise korunur.

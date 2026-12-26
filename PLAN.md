@@ -94,9 +94,9 @@ Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
 
 Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
 
-- [ ] **2.1 Kart araçlarını kur.** STM32CubeCLT, STM32CubeMX, ST-LINK driver, STM32 ve Cortex-Debug eklentileri.
+- [ ] **2.1 Kart araçlarını kur.** Derleyici, yükleyici ve hata ayıklayıcı (K-003), STM32CubeMX, ST-LINK driver, STM32 ve Cortex-Debug eklentileri.
   Çıktı: kart takılınca Windows'ta "STLink Virtual COM Port" görünüyor.
-- [ ] **2.2 CubeMX projesi.** Saat, UART2 (sanal COM), LED, IWDG, RTC (yedek register'lar için) ayarla; CMake projesi üret.
+- [x] **2.2 CubeMX projesi.** Saat, UART2 (sanal COM), LED, IWDG, RTC (yedek register'lar için) ayarla; CMake projesi üret.
   Çıktı: `kaynak/platform/stm32f4/` altında üretilen kod, `stm32` ön ayarı CMakePresets.json'da.
 - [ ] **2.3 İlk ışık.** LED yakıp söndür, UART'tan "merhaba" bas, VS Code'dan breakpoint ile durdur.
   Çıktı: derle, yükle, hata ayıkla zinciri çalışıyor.

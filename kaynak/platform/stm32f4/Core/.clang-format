@@ -1,0 +1,3 @@
+# STM32CubeMX üretir; biçimi değişirse her yeniden üretimde gereksiz fark çıkar.
+DisableFormat: true
+SortIncludes: Never

@@ -7,6 +7,10 @@ out/
 *.hex
 *.map
 
+# CubeMX her üretimde yeniden yazar; proje kökündeki ön ayarlar kullanılır
+kaynak/platform/stm32f4/CMakePresets.json
+kaynak/platform/stm32f4/cmake/starm-clang.cmake
+
 # Editör / işletim sistemi
 .vscode/*
 !.vscode/extensions.json
