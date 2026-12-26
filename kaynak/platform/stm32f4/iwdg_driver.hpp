@@ -3,7 +3,8 @@
  * @brief   IWatchdog arayüzünün STM32'nin bağımsız watchdog'u (IWDG) ile gerçeklemesi.
  *
  * @details IWDG kendi saatiyle (LSI) çalışır; işlemcinin saati dursa bile kartı resetler.
- *          Başlatılması adım 2.7'de eklenecek. Başlamamış IWDG'yi beslemek zararsızdır.
+ *          CubeMX'in ürettiği MX_IWDG_Init() onu görevlerden önce başlatır; bir kez başlayınca reset'e kadar
+ *          durdurulamaz. Süresi yaklaşık 2 s'dir (K-020).
  *
  * @gereksinim G-07
  * @bagimlilik driver/i_watchdog.hpp, STM32 HAL

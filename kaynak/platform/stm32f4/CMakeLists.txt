@@ -18,9 +18,6 @@ add_subdirectory(cmake/stm32cubemx)
 # Anahtar sözcüksüz biçim zorunlu: üretilen dosya da böyle bağlıyor, CMake ikisinin karışmasına izin vermez.
 target_link_libraries(kupuydu_ucus stm32cubemx kupuydu_rtos)
 
-# MX_IWDG_Init() üretilir ama 2.7'ye kadar çağrılmaz; watchdog şimdiden başlasaydı kart sürekli resetlenirdi.
-set_source_files_properties(Core/Src/main.c PROPERTIES COMPILE_OPTIONS -Wno-unused-function)
-
 # -fno-use-linker-plugin: linker, araçların yolu Türkçe harf içeriyorsa LTO eklentisini yükleyemeyip durur. LTO
 # kullanmadığımız için eklentiye gerek yok.
 target_link_options(kupuydu_ucus PRIVATE

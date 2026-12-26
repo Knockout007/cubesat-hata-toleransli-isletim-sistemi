@@ -46,3 +46,4 @@ extern "C"
 #define INCLUDE_vTaskSuspend 1
 #define INCLUDE_xTaskDelayUntil 1
 #define INCLUDE_xTaskGetCurrentTaskHandle 1
+#define INCLUDE_xTaskGetHandle 1

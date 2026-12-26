@@ -164,7 +164,10 @@
   uyduda düşük hız daha uygun olabilir; ölçümler tek hızda yapıldığı için korumalı/korumasız karşılaştırmayı etkilemez.
 - **IWDG yaklaşık 2 s:** 100 ms'lik denetim periyodundan belirgin uzun (K-019). IWDG'yi besleyen iç osilatör (LSI) hassas değildir:
   veri sayfasındaki 17-47 kHz aralığında süre yaklaşık 1,4 ile 3,8 s arasında değişir. D5'te gerçek değer ölçülecek.
-- **IWDG 2.7'ye kadar başlatılmaz:** Besleyen kod olmadan başlarsa kart sürekli resetlenir.
+- **IWDG görevlerden önce başlar:** Açılış sırasındaki takılmaları da yakalar. Başladıktan sonra reset'e kadar durdurulamaz.
+- **Breakpoint'te IWDG de durur:** Yoksa hata ayıklarken kart resetlenirdi. Hata ayıklayıcı bağlı değilken etkisi yoktur.
+- **Doğrulama hatası kesmeleri kapatır:** Standart `abort()` yalnızca hatalı görevi döngüye sokar, denetleyici IWDG'yi beslemeyi
+  sürdürür ve kart hiç resetlenmezdi. Kendi `abort()`'umuz her şeyi durdurur, IWDG de kartı resetler.
 - **HAL saati TIM6'da:** SysTick'i FreeRTOS kullanacak, ikisi aynı sayacı paylaşmamalı.
 - **RTC saati LSI:** Yalnızca reset'e dayanan yedek register'lar gerekiyor, saatin doğru işlemesi önemli değil.
 - **FreeRTOS CubeMX'ten alınmaz:** `ucuncu_parti/` altında submodule olarak eklenir; sürümü ve ayarları bizim denetimimizde kalır.

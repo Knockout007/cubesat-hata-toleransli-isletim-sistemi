@@ -4,7 +4,7 @@
  *
  * @details Tüm görevlerin öncelikleri, yığın boyları ve zaman aşımları burada, tek yerde görünür.
  *
- * @gereksinim G-01
+ * @gereksinim G-01, G-07
  * @bagimlilik platform/stm32f4, hata_tolerans/denetleyici_task.hpp, rtos/log_task.hpp, FreeRTOS
  */
 #include "platform/stm32f4/uygulama.h"
@@ -105,6 +105,16 @@ extern "C" void uygulamayiBaslat(void)
     vTaskStartScheduler();
 
     KUPUYDU_DOGRULA(false); // Buraya yalnızca FreeRTOS başlayamazsa gelinir.
+}
+
+// Standart kütüphanenin abort()'unun yerini alır. O, yalnızca çağıran görevi döngüye sokar; denetleyici
+// çalışmayı ve IWDG'yi beslemeyi sürdürürdü. Kesmeler kapanınca her şey durur ve IWDG kartı resetler.
+extern "C" [[noreturn]] void abort(void)
+{
+    __disable_irq();
+    for (;;)
+    {
+    }
 }
 
 // FreeRTOS'un kendi denetimleri (configASSERT) aynı hata kaydına düşer.

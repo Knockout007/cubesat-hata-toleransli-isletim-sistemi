@@ -13,6 +13,8 @@
  *          Sınırlama: Windows gerçek zamanlı değildir. Süreler FreeRTOS saatine göre doğrulanır, kartta
  * ayrıca ölçülecektir (D5).
  */
+#include "rtos_test_ortak.hpp"
+
 #include "hata_tolerans/denetleyici_task.hpp"
 #include "hata_tolerans/paylasilan_tmr.hpp"
 #include "rtos/kritik_bolge.hpp"
@@ -20,7 +22,6 @@
 #include "rtos/task.hpp"
 
 #include <atomic>
-#include <cstdio>
 #include <cstdlib>
 #include <string>
 
@@ -31,6 +32,11 @@ using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::Task;
 using kupuydu::rtos::TaskYigini;
+using rtos_test::bekle;
+using rtos_test::gecisSayisi;
+using rtos_test::programiBitir;
+using rtos_test::SahteUart;
+using rtos_test::SahteWatchdog;
 
 namespace
 {
@@ -40,34 +46,6 @@ constexpr uint32_t HASTA_ZAMAN_ASIMI_MS = 200U;
 constexpr uint32_t SAGLAM_ZAMAN_ASIMI_MS = 1000U;
 constexpr uint32_t SENARYO_MS = 2500U;
 constexpr uint32_t SAGLIKLI_TUR = 3U;
-
-class SahteUart final : public kupuydu::driver::IUart
-{
-  public:
-    Sonuc gonder(const uint8_t* veri, uint32_t uzunluk) noexcept override
-    {
-        for (uint32_t i = 0U; (i < uzunluk) && (m_boyut < sizeof(m_metin) - 1U); ++i)
-        {
-            m_metin[m_boyut] = static_cast<char>(veri[i]);
-            ++m_boyut;
-        }
-        return Sonuc::BASARILI;
-    }
-
-    std::string metin() const { return {m_metin, m_boyut}; }
-
-  private:
-    char m_metin[4096] = {};
-    uint32_t m_boyut = 0U;
-};
-
-class SahteWatchdog final : public kupuydu::driver::IWatchdog
-{
-  public:
-    void besle() noexcept override { beslemeSayisi.fetch_add(1U); }
-
-    std::atomic<uint32_t> beslemeSayisi{0U};
-};
 
 class HastaTask final : public Task
 {
@@ -156,24 +134,6 @@ SaglamTask s_saglam(2U, s_saglamYigini, s_sayac);
 HastaTask s_hasta(3U, s_hastaYigini, s_sayac);
 DenetleyiciTask s_denetleyici(5U, s_denetleyiciYigini, s_watchdog, s_log);
 
-uint32_t s_basarisiz = 0U;
-
-void bekle(bool kosul, const char* aciklama)
-{
-    std::printf("%s: %s\n", kosul ? "GECTI" : "KALDI", aciklama);
-    s_basarisiz += kosul ? 0U : 1U;
-}
-
-uint32_t gecisSayisi(const std::string& metin, const std::string& aranan)
-{
-    uint32_t sayi = 0U;
-    for (std::size_t yer = metin.find(aranan); yer != std::string::npos; yer = metin.find(aranan, yer + 1U))
-    {
-        ++sayi;
-    }
-    return sayi;
-}
-
 // Log'daki en uzun sessizliği bulur: "sessizlik 240 ms".
 uint32_t enUzunSessizlik(const std::string& metin)
 {
@@ -216,22 +176,13 @@ class HakemTask final : public Task
         vTaskDelay(pdMS_TO_TICKS(SENARYO_MS));
         vTaskSuspendAll(); // Denetim sırasında kimse değerleri değiştirmesin.
         sonuclariDenetle();
-        std::fflush(stdout);
-        // exit() değil: o, diğer görevlerin iş parçacıkları çalışırken statik nesneleri yıkardı.
-        std::_Exit((s_basarisiz == 0U) ? EXIT_SUCCESS : EXIT_FAILURE);
+        programiBitir();
     }
 };
 
 HakemTask s_hakem;
 
 } // namespace
-
-extern "C" void freertosDogrulamaHatasi(const char* dosya, uint32_t satir)
-{
-    std::printf("KALDI: configASSERT %s:%u\n", dosya, static_cast<unsigned>(satir));
-    std::fflush(stdout);
-    std::_Exit(EXIT_FAILURE);
-}
 
 int main()
 {

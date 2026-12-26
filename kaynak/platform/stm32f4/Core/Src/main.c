@@ -100,6 +100,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   MX_RTC_Init();
+  MX_IWDG_Init();
   MX_TIM5_Init();
   /* USER CODE BEGIN 2 */
   uygulamayiBaslat();
@@ -181,7 +182,8 @@ static void MX_IWDG_Init(void)
 {
 
   /* USER CODE BEGIN IWDG_Init 0 */
-
+  /* Breakpoint'te beklerken IWDG de durur; yoksa hata ayıklama sırasında kart resetlenirdi. */
+  __HAL_DBGMCU_FREEZE_IWDG();
   /* USER CODE END IWDG_Init 0 */
 
   /* USER CODE BEGIN IWDG_Init 1 */
