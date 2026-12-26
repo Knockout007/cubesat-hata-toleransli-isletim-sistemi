@@ -79,6 +79,20 @@ python -m testler.entegrasyon.faz2_watchdog
 python -m araclar.analiz G5
 ```
 
+### Faz 3 testi (D4 ve D8)
+
+Hazırlığı Faz 2 testiyle aynıdır; ayrıca sensörler ve üç yük LED'i bağlı olmalıdır (KURULUM). D4 üç hata türünü her kopyada 10'ar kez
+dener, D8 90 saniyelik yörüngeyi üç kez oynatır.
+
+```bash
+python -m testler.entegrasyon.faz3_alt_sistemler --tur 1 --yorunge 1   # önce kısa deneme
+python -m testler.entegrasyon.faz3_alt_sistemler
+python -m araclar.analiz G4 G8
+```
+
+Sonuçlar `olcumler/ham` altındaki `d4_gorev_tmr.csv`, `d4_oylar.csv` ve `d8_yorunge.csv` dosyalarına yazılır. Yalnızca birini
+çalıştırmak için `--yalniz d4` veya `--yalniz d8` eklenir.
+
 ## Test yazma kuralları
 
 - Her test **tek bir davranışı** kontrol eder ve adı bu davranışı anlatır.

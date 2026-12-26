@@ -316,3 +316,16 @@
 - **Kayıp paket sıra numarasından sayılır.** Numara 1000'den fazla atlarsa kayıp değil, kart reseti sayılır.
   Sınırlama: numara başa dönmek üzereyken (son 1000 paket) gelen bir reset kayıp gibi görünür; reset anında kaybolan paketler ise sayılmaz.
 - **Kart gönderimin ortasında resetlenirse** yarım paket, hat 50 ms susunca bırakılır; açılış satırları gecikmeden okunur.
+
+### K-033 · D4 ve D8 ölçüm yöntemi
+- **D4'te maskelendi demek:** Hatadan sonraki her turda karar NORMAL kaldı ve en az bir uyuşmazlık görüldü. Uyuşmazlık hiç çıkmazsa
+  hata oluşmamış sayılır ve deneme başarısız olur.
+- **Eksik tur başarısızlıktır:** Log'da bir tur bile kaybolursa kararın hep doğru kaldığı söylenemez.
+- **Denemeler arası bekleme:** Aynı kopya 16 saniyeden önce yeniden bozulmaz. Yoksa üst üste yeniden başlatma hakkı biter ve kart
+  resetlenirdi (K-019).
+- **D8'in başarı ölçütü:** Her yörüngede tam dört geçiş olur: DUSUK_GUC, GUVENLI, DUSUK_GUC, NORMAL. Fazlası titreme, azı denenmemiş
+  eşik demektir. Geçişler saniyede bir gelen paketten değil, 500 ms'lik her turun log'undan sayılır.
+- **Yük atma ölçülen akımla doğrulanır:** 1 mA'in üstü açık sayılır.
+- **LED akımına duyarlı:** 6 mA varsayımıyla GUVENLI moda gölgenin son saniyelerinde girilir. LED'ler daha az çekerse GUVENLI hiç
+  görülmez, test kalır ve kapasite ile panel gücü ayarlanır (K-028).
+- **D4'ün ek işlemci süresi D6'da ölçülür,** çünkü çevrim sayacı orada kurulacak. SAA ve yer istasyonu penceresi Faz 5.3'te eklenir.

@@ -156,6 +156,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
   Durum: yazıldı, sahte seri portla denendi; canlı telemetri kart gelince görülecek.
 - [ ] **3.8 Faz testi.** `testler/entegrasyon/faz3_alt_sistemler.py`: D4 (görev TMR maskeleme) + D8 sade senaryo.
   Geçme ölçütü: tek kopya hatalarının tamamı maskelendi, mod geçişleri doğru; G4, G8 üretildi. Merge + `faz-3-tamam`.
+  Durum: betikler ve grafikler yazıldı, sahte kartla denendi; ölçümler, G4, G8 ve merge kartı bekliyor.
 
 ## Faz 4 — Şifreli telemetri
 

@@ -65,6 +65,18 @@ class YerIstasyonu:
         self._bekleyen.clear()
         return olaylar
 
+    def an(self) -> float:
+        """Olayların `an` alanıyla aynı saat."""
+        return self._saat()
+
+    def sonraki(self, bitis: float) -> Olay | None:
+        """Sıradaki olayı döndürür; `bitis` anına kadar gelmezse None. Deney betikleri bunu kullanır."""
+        while not self._bekleyen:
+            self._bekleyen += self._hatti_oku()
+            if not self._bekleyen and self._saat() >= bitis:
+                return None
+        return self._bekleyen.popleft()
+
     def gonder(self, komut: Komut) -> int:
         """Komutu bir kez gönderir, cevap beklemez. Dönüş: cevapta geri gelecek sıra numarası."""
         self._komut_sirasi = (self._komut_sirasi + 1) % SIRA_SAYISI
