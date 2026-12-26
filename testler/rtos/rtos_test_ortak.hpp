@@ -9,6 +9,8 @@
 #include "ortak/sonuc.hpp"
 #include "platform/masaustu/sahte_uart.hpp"
 
+#include <windows.h>
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -40,11 +42,25 @@ class SahteYedekBellek final : public kupuydu::driver::IYedekBellek
     std::array<std::atomic<uint32_t>, KELIME_SAYISI> m_kelimeler{};
 };
 
+// FreeRTOS'un Windows uyarlaması 1 ms'lik tik için sistemden hassas zamanlayıcı ister. Windows 11, penceresi
+// görünmeyen programda bu isteği yok sayabilir; tik 15 ms'ye uzar ve senaryo zaman aşımına uğrar. Program
+// başlarken bu kısıtlamadan çıkılır. Çıkılamazsa senaryo yine çalışır, yalnızca yavaşlayabilir.
+inline const bool s_hassasZaman = []
+{
+    PROCESS_POWER_THROTTLING_STATE durum{};
+    durum.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+    durum.ControlMask =
+        PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION | PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+    durum.StateMask = 0U; // Denetlenen iki kısıtlama da kapalı.
+    return SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &durum, sizeof(durum)) != 0;
+}();
+
 inline uint32_t s_basarisiz = 0U;
 
 inline void bekle(bool kosul, const char* aciklama)
 {
     std::printf("%s: %s\n", kosul ? "GECTI" : "KALDI", aciklama);
+    std::fflush(stdout); // Senaryo takılır ve durdurulursa nerede kaldığı görülsün.
     s_basarisiz += kosul ? 0U : 1U;
 }
 
