@@ -361,3 +361,20 @@
 - **Flash bedeli (D6 için):** Kütüphaneyle birlikte 11.404 bayt (`-O0`), 5.236 bayt (`-Os`).
 - **Sınırı:** Sınıf, nonce'un tekrarlanıp tekrarlanmadığını denetlemez. Sayaç 4.3'te korunacak, eski paketin yeniden gönderilmesi 4.4'te
   reddedilecek. Anahtarın repoya girmeden saklanması da 4.4'te, kart programı şifrelemeyi kullanmaya başlarken eklenecek.
+
+### K-036 · Paket sayacı reset'ten sonra nasıl geri gitmez
+- **Karar:** 64 bitlik sayacın üst yarısı dönem, alt yarısı o dönemdeki paket numarasıdır. Her açılış, Flash'ta bir kelime işaretleyerek yeni
+  bir dönem açar. Çalışırken sayaç RAM'de TMR ile korunur.
+- **Neden son sayaç kaydedilmiyor:** Her pakette kalıcı belleğe yazmak Flash'ı yıpratırdı. Dönem değişince sayaç zaten eskisinden büyük olur.
+- **Neden RTC yedek register'ları değil:** Reset'e dayanırlar ama güç kesilince silinirler. Sayaç baştan başlar, aynı anahtarla eski
+  nonce'lar yeniden kullanılır ve GCM'in koruması çökerdi (K-006).
+- **Dönem sayı olarak yazılmaz:** Numara, işaretli son kelimenin sırasıdır. Bir kelime, bitlerinin çoğu 0 ise işaretli sayılır; Flash'taki tek
+  bir bit hatası bu yüzden dönemi değiştiremez. PC'de 64 kelimelik defterin 2048 bitinin her biri ayrı ayrı çevrilerek denendi.
+- **Sayaç RAM'de kurtarılamazsa** eski değer tahmin edilmez, yeni döneme geçilir. Sayaç ileri atlar, tekrarlanmaz.
+- **Flash hiç silinmez:** Tek kelime yazmak mikrosaniyeler sürer. 128 KB'lık sektörü silmek ise 1-2 saniye alabilir, bu sırada işlemci durur
+  ve IWDG kartı resetleyebilirdi (K-020).
+- **Yeri:** Flash'ın son sektörü (7, 128 KB) linker betiğinde programdan ayrıldı; programa 384 KB kalır, bugün 75 KB kullanılıyor.
+- **Sınırları:** 32.768 açılış sonra defter dolar ve şifreli paket gönderilemez (günde 10 reset ile yaklaşık 9 yıl). Çipin tamamı silinirse
+  dönem 1'e döner, anahtar da değiştirilmelidir.
+- **Bedeli (`-O0`):** 2.452 bayt Flash, 64 bayt RAM ve ayrılan sektör.
+- **Kartta doğrulanacak:** Reset'te, güç kesilip gelince ve yeniden program yüklenince dönemin arttığı; sektör 7'nin kart geldiğinde boş olduğu.

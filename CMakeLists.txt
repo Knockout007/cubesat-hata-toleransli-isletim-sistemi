@@ -56,7 +56,9 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/driver/bmp180_driver.cpp
     kaynak/driver/ina3221_driver.cpp
     kaynak/enjeksiyon/enjeksiyon_komutu.cpp
+    kaynak/guvenlik/donem_defteri.cpp
     kaynak/guvenlik/guvenli_kanal.cpp
+    kaynak/guvenlik/nonce_sayaci.cpp
     kaynak/hata_tolerans/bellek_tarayici.cpp
     kaynak/hata_tolerans/hamming_secded.cpp
     kaynak/hata_tolerans/reset_kaydi.cpp

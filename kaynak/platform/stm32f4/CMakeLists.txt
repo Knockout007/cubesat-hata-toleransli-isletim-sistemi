@@ -9,6 +9,7 @@ set(CMAKE_PROJECT_NAME kupuydu_ucus)
 
 add_executable(kupuydu_ucus
     deneme_tasklari.cpp
+    flash_driver.cpp
     i2c_driver.cpp
     reset_driver.cpp
     uart_driver.cpp

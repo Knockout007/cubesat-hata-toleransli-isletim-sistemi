@@ -56,8 +56,13 @@ ENTRY(Reset_Handler)
 MEMORY
 {
 RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 128K
-FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 512K
+FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 384K
+/* Son sektor (7) programa verilmez: paket sayacinin donemleri burada isaretlenir (KARARLAR K-036). */
+DEFTER (r)      : ORIGIN = 0x8060000, LENGTH = 128K
 }
+
+_defter_basi = ORIGIN(DEFTER);
+_defter_sonu = ORIGIN(DEFTER) + LENGTH(DEFTER);
 
 /* Highest address of the user mode stack */
 _estack = ORIGIN(RAM) + LENGTH(RAM);    /* end of RAM */

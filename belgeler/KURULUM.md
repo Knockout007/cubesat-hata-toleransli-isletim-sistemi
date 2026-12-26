@@ -84,6 +84,9 @@ cmake --build --preset stm32
 - **Yükle ve hata ayıkla:** VS Code'da F5 ("Kart: yükle ve hata ayıkla"). Program `main` satırında durur.
 - **Log'u oku:** VS Code'un Serial Monitor sekmesinde "STLink Virtual COM Port", 115200 baud.
 
+Açılışta `[acilis] paket sayaci donemi N` satırı görünür. N, reset'te ve USB çıkarılıp takılınca da artmalıdır (K-036). Programlama aracıyla
+çipin tamamı silinirse (full chip erase) N 1'e döner; o zaman şifreleme anahtarı da değiştirilmelidir. Normal yükleme N'yi etkilemez.
+
 ### Donanım ayarını değiştirme
 
 `kaynak/platform/stm32f4/stm32f4.ioc` dosyasını CubeMX ile aç, değiştir, **Generate Code** de. Kendi kodun yalnızca `USER CODE`

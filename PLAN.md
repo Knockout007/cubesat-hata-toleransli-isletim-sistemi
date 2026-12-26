@@ -167,7 +167,9 @@ Branch: `faz-4-guvenlik` · Tarih: 2–3 Oca · Deney: D7
 - [x] **4.2 `GuvenliKanal`.** Şifrele/çöz; nonce = cihaz kimliği + sayaç; başlık AAD olarak doğrulanır.
   Çıktı: NIST GCM test vektörleriyle PC'de birim testli. (bkz. KARARLAR K-035)
 - [ ] **4.3 Nonce sayacının korunması.** Sayaç TMR ile tutulur ve reset sonrası geri gitmez.
-  Çıktı: reset sonrası ilk paketin sayacı öncekinden büyük.
+  Çıktı: reset sonrası ilk paketin sayacı öncekinden büyük. (bkz. KARARLAR K-036)
+  Durum: yazıldı, PC'de sahte Flash ile 64 reset ve tek bit hataları denendi, kart için derleniyor; gerçek reset ve güç kesintisi kartta
+  denenecek, paketlere 4.4'te bağlanacak.
 - [ ] **4.4 Yer istasyonu çekirdeği v2.** `cekirdek/` içine şifre çözme, etiket doğrulama, replay penceresi.
   Çıktı: telemetri şifreli geliyor, ekranda çözülmüş görünüyor.
 - [ ] **4.5 Faz testi.** `testler/entegrasyon/faz4_guvenlik.py`: değiştirilmiş, tekrarlanmış, yanlış anahtarlı paketler.

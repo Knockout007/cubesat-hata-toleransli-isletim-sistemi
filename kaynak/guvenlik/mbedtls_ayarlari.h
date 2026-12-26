@@ -3,8 +3,8 @@
  * @brief   mbedTLS'in derleme ayarları: yalnızca AES-128 ve GCM açık.
  *
  * @details mbedTLS bu dosyayı kendi varsayılan ayarlarının yerine okur (CMake'teki MBEDTLS_CONFIG_FILE).
- * Burada yazmayan her özellik kapalıdır. Kütüphane C ile derlendiği ve makro beklediği için dosya .h
- * uzantılıdır ve sabitler #define ile yazılır.
+ *          Burada yazmayan her özellik kapalıdır. Kütüphane C ile derlendiği ve makro beklediği için dosya .h
+ *          uzantılıdır ve sabitler #define ile yazılır.
  *
  *          Dinamik bellek, dosya, saat ve rastgele sayı kullanan bölümler kapalıdır (K-010, K-034).
  *

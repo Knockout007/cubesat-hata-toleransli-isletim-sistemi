@@ -19,11 +19,14 @@
 #include "driver/ina3221_driver.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
+#include "guvenlik/donem_defteri.hpp"
+#include "guvenlik/nonce_sayaci.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
 #include "hata_tolerans/reset_kaydi.hpp"
 #include "ortak/dogrula.hpp"
 #include "ortak/satir_yazici.hpp"
 #include "platform/stm32f4/deneme_tasklari.hpp"
+#include "platform/stm32f4/flash_driver.hpp"
 #include "platform/stm32f4/gpio_driver.hpp"
 #include "platform/stm32f4/i2c_driver.hpp"
 #include "platform/stm32f4/iwdg_driver.hpp"
@@ -67,6 +70,8 @@ using kupuydu::alt_sistemler::YukAnahtarlari;
 using kupuydu::driver::Bmp180Driver;
 using kupuydu::driver::Ina3221Driver;
 using kupuydu::enjeksiyon::HataNoktasi;
+using kupuydu::guvenlik::DonemDefteri;
+using kupuydu::guvenlik::NonceSayaci;
 using kupuydu::hata_tolerans::AcilisDurumu;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::ResetKaydi;
@@ -79,6 +84,7 @@ using kupuydu::rtos::PaylasilanI2c;
 using kupuydu::rtos::PaylasilanUart;
 using kupuydu::rtos::TaskYigini;
 using kupuydu::stm32f4::DurumTask;
+using kupuydu::stm32f4::FlashIsaretBellegi;
 using kupuydu::stm32f4::GpioDriver;
 using kupuydu::stm32f4::I2cDriver;
 using kupuydu::stm32f4::IwdgDriver;
@@ -144,6 +150,9 @@ GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
 IwdgDriver s_iwdg;
 RtcYedekBellek s_yedekBellek;
 ResetKaydi s_resetKaydi(s_yedekBellek);
+FlashIsaretBellegi s_isaretBellegi;
+DonemDefteri s_donemDefteri(s_isaretBellegi);
+NonceSayaci s_nonceSayaci(s_donemDefteri);
 LogTask s_log(s_ortakUart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
 TelemetriKuyrugu s_telemetriKuyrugu;
@@ -203,6 +212,23 @@ void acilisiYaz(ResetNedeni neden, const AcilisDurumu& acilis)
     static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
 }
 
+// Paket sayacı her açılışta yeni bir dönemden sürer. Açılamazsa kart yine çalışır; ilk pakette yeniden
+// denenir.
+void paketSayaciniBaslat()
+{
+    uint32_t donem = 0U;
+    SatirYazici satir;
+    if (s_nonceSayaci.yeniDonem(donem) == Sonuc::BASARILI)
+    {
+        satir.metin("[acilis] paket sayaci donemi ").sayi(donem).metin("\r\n");
+    }
+    else
+    {
+        satir.metin("[acilis] paket sayaci donemi acilamadi\r\n");
+    }
+    static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
+}
+
 // Kart bir okumanın ortasında resetlendiyse sensör hattı tutuyor olabilir; bu yüzden her açılışta kurtarılır.
 void i2cHattiniHazirla()
 {
@@ -255,6 +281,7 @@ extern "C" void uygulamayiBaslat(void)
     const ResetNedeni neden = kupuydu::stm32f4::resetNedeniniAl();
     const AcilisDurumu acilis = s_resetKaydi.acilisiKaydet(neden);
     acilisiYaz(neden, acilis);
+    paketSayaciniBaslat();
     i2cHattiniHazirla();
     if (acilis.guvenliMod)
     {

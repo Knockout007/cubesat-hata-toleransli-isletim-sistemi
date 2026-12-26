@@ -30,6 +30,7 @@ add_executable(birim_testler
     test_ina3221_driver.cpp
     test_kilit.cpp
     test_mbedtls.cpp
+    test_nonce_sayaci.cpp
     test_oylayici.cpp
     test_paket.cpp
     test_paylasilan_tmr.cpp

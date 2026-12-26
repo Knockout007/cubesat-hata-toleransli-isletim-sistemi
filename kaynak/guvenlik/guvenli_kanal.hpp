@@ -7,7 +7,7 @@
  *          değiştirilemez.
  *
  *          Aynı anahtarla aynı nonce iki kez kullanılırsa GCM'in koruması çöker. Bu sınıf nonce'u takip
- * etmez; tekrarlanmamasını çağıran sağlar.
+ *          etmez; tekrarlanmamasını çağıran sağlar.
  *
  *          Anahtardan türetilen tablolar her çağrıda yeniden hesaplanır ve iş bitince silinir. RAM'de sürekli
  *          dursalardı tek bir bit hatası sonraki bütün paketleri bozardı (K-035).
