@@ -14,6 +14,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)   # VS Code IntelliSense için
 option(KUPUYDU_TESTLER "PC birim testlerini derle" ON)
 option(KUPUYDU_SIMULATOR "PC deney simülatörünü (D1, D2, D3) derle" ON)
 option(KUPUYDU_KART "Kart programını (NUCLEO-F446RE) derle" OFF)
+option(KUPUYDU_HATA_ENJEKSIYONU "Deney için komutla hata üretmeyi aç (uçuş derlemesinde OFF)" ON)
 
 # Projenin uyarı kuralları (KOD_STANDART §1). Tüm hedefler buna bağlanır.
 add_library(kupuydu_ayarlar INTERFACE)
@@ -25,6 +26,7 @@ target_compile_options(kupuydu_ucus_kisitlari INTERFACE -fno-exceptions -fno-rtt
 
 # Donanımdan bağımsız çekirdek. Yeni .cpp dosyası ekleyince bu listeye yaz.
 add_library(kupuydu_cekirdek STATIC
+    kaynak/enjeksiyon/enjeksiyon_komutu.cpp
     kaynak/hata_tolerans/bellek_tarayici.cpp
     kaynak/hata_tolerans/hamming_secded.cpp
     kaynak/hata_tolerans/reset_kaydi.cpp
@@ -77,11 +79,16 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
 
     # FreeRTOS'a bağlı, ama donanımdan bağımsız kod.
     add_library(kupuydu_rtos STATIC
+        kaynak/enjeksiyon/hata_enjektoru_task.cpp
+        kaynak/enjeksiyon/hata_noktasi.cpp
         kaynak/hata_tolerans/denetleyici_task.cpp
         kaynak/rtos/log_task.cpp
         kaynak/rtos/task.cpp
     )
     target_link_libraries(kupuydu_rtos PUBLIC kupuydu_cekirdek freertos_kernel PRIVATE kupuydu_ucus_kisitlari)
+    if(KUPUYDU_HATA_ENJEKSIYONU)
+        target_compile_definitions(kupuydu_rtos PUBLIC KUPUYDU_HATA_ENJEKSIYONU)
+    endif()
 endif()
 
 if(KUPUYDU_KART)

@@ -24,6 +24,7 @@ cubesat-hata-toleransli-isletim-sistemi/
 ├── kaynak/                  ← tüm uçuş yazılımı
 │   ├── ortak/               ← Sonuc türü, ortak tipler, yardımcılar (donanımdan bağımsız)
 │   ├── hata_tolerans/       ← TMR, ECC (Hamming), BellekTarayici (scrubbing), Oylayici
+│   ├── enjeksiyon/          ← komutla hata üreten deney kodu (uçuş derlemesinde kapalı)
 │   ├── rtos/                ← FreeRTOS'u saran ince C++ sınıfları (Task, Kuyruk, Mutex)
 │   ├── driver/              ← soyut donanım arayüzleri (IUart, II2c, IGpio) ve sensör driver'ları
 │   ├── alt_sistemler/
@@ -121,7 +122,10 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
   Ek: denetleyiciyi durduran komut (2.7'nin kart doğrulaması).
   Ek: hızlı reset sayacını sıfırlayan komut. Yoksa 2.10'daki 30 donanım reseti kartı üçüncüsünde güvenli moda sokar.
   Çıktı: üç hata türü komutla tetiklenebiliyor.
+  Durum: yazıldı; HardFault dışındaki komutlar PC'de gerçek FreeRTOS ile test edildi. Kartta doğrulanacak.
 - [ ] **2.10 Faz testi.** `testler/entegrasyon/faz2_watchdog.py`: her hata türü için 30 deneme, süreler CSV'ye.
+  Dikkat: görev kilitleme denemeleri arasında 15 saniyeden uzun beklenir. Daha sık gelirse görev yeniden başlatma hakkını
+  tüketir ve kart resetlenir (K-019). HardFault denemelerinden önce `sayac sifirla` gönderilir.
   Geçme ölçütü: tüm denemelerde kurtarma; G5 üretildi. Merge + `faz-2-tamam`.
 
 ## Faz 3 — Alt sistemler ve görev TMR

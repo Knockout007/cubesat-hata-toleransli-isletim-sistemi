@@ -9,6 +9,8 @@
  */
 #include "platform/stm32f4/uygulama.h"
 
+#include "enjeksiyon/hata_enjektoru_task.hpp"
+#include "enjeksiyon/hata_noktasi.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
 #include "hata_tolerans/reset_kaydi.hpp"
 #include "ortak/dogrula.hpp"
@@ -36,6 +38,7 @@ namespace
 using kupuydu::DogrulamaKaydi;
 using kupuydu::SatirYazici;
 using kupuydu::Sonuc;
+using kupuydu::enjeksiyon::HataNoktasi;
 using kupuydu::hata_tolerans::AcilisDurumu;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::ResetKaydi;
@@ -74,9 +77,24 @@ RtcYedekBellek s_yedekBellek;
 ResetKaydi s_resetKaydi(s_yedekBellek);
 LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
-LedTask s_led(LED_ONCELIGI, s_ledYigini, s_log);
+HataNoktasi s_hataNoktasi(s_log);
+LedTask s_led(LED_ONCELIGI, s_ledYigini, s_log, s_hataNoktasi);
 DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg, s_log, s_resetKaydi,
                               KARARLI_SURE_MS);
+
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+void hardFaultUret() noexcept
+{
+    __asm volatile(
+        "udf #0"); // Tanımsız komut: işlemci HardFault'a düşer ve orada kalır, kartı IWDG resetler.
+}
+
+constexpr UBaseType_t ENJEKTOR_ONCELIGI = 1U;
+TaskYigini<YIGIN_KELIME> s_enjektorYigini;
+kupuydu::enjeksiyon::HataEnjektoruTask s_enjektor(ENJEKTOR_ONCELIGI, s_enjektorYigini, s_uart, s_log,
+                                                  {s_hataNoktasi, s_denetleyici, s_resetKaydi,
+                                                   &hardFaultUret});
+#endif
 
 // Açılış nedenini ve sayaçları yazar. FreeRTOS'tan önce çağrıldığı için satır doğrudan seri porta gider.
 void acilisiYaz(ResetNedeni neden, const AcilisDurumu& acilis)
@@ -129,6 +147,11 @@ extern "C" void uygulamayiBaslat(void)
 
     KUPUYDU_DOGRULA(s_log.baslat() == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_durum.baslat() == Sonuc::BASARILI);
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+    s_uart.almayiBaslat();
+    KUPUYDU_DOGRULA(s_enjektor.baslat() == Sonuc::BASARILI);
+#endif
+
     // Güvenli modda yalnızca vazgeçilmez görevler çalışır. Şimdilik LED görevi, Faz 3'te faydalı yük kapalı
     // kalacak.
     if (!acilis.guvenliMod)

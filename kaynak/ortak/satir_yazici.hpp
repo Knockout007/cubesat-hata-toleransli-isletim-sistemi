@@ -21,7 +21,7 @@ namespace kupuydu
 class SatirYazici
 {
   public:
-    static constexpr uint32_t KAPASITE = 96U;
+    static constexpr uint32_t KAPASITE = 112U;
 
     SatirYazici& metin(const char* yazi) noexcept
     {

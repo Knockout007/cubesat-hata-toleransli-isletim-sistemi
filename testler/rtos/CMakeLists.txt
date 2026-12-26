@@ -12,3 +12,4 @@ endfunction()
 
 rtos_senaryosu(KilitlenenGorevKurtarilir test_denetleyici_task.cpp)
 rtos_senaryosu(KurtarmaBiterseWatchdogBeslenmez test_watchdog_besleme.cpp)
+rtos_senaryosu(KomutlaHataUretilirVeKurtarilir test_hata_enjektoru.cpp)

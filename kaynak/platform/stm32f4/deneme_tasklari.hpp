@@ -3,10 +3,11 @@
  * @brief   Kartı ve FreeRTOS'u denemek için iki görev. Faz 3'te yerlerini gerçek alt sistemler alacak.
  *
  * @gereksinim G-01
- * @bagimlilik rtos/task.hpp, rtos/log_task.hpp, STM32 HAL
+ * @bagimlilik enjeksiyon/hata_noktasi.hpp, rtos/task.hpp, rtos/log_task.hpp, STM32 HAL
  */
 #pragma once
 
+#include "enjeksiyon/hata_noktasi.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/task.hpp"
 
@@ -16,15 +17,16 @@
 namespace kupuydu::stm32f4
 {
 
-// LED'i yakıp söndürür ve her turda log yazar.
+// LED'i yakıp söndürür ve her turda log yazar. Hata enjeksiyonunun hedefidir.
 class LedTask final : public rtos::Task
 {
   public:
     static constexpr uint32_t PERIYOT_MS = 500U;
 
     template <std::size_t KELIME>
-    LedTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, rtos::LogTask& log) noexcept
-        : Task("Led", oncelik, yigin), m_log(log)
+    LedTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, rtos::LogTask& log,
+            enjeksiyon::HataNoktasi& hataNoktasi) noexcept
+        : Task("Led", oncelik, yigin), m_log(log), m_hataNoktasi(hataNoktasi)
     {
     }
 
@@ -32,6 +34,7 @@ class LedTask final : public rtos::Task
     void calis() noexcept override;
 
     rtos::LogTask& m_log;
+    enjeksiyon::HataNoktasi& m_hataNoktasi;
 };
 
 // Çalışma süresini ve son periyottaki işlemci yükünü log'a yazar.

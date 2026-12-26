@@ -32,12 +32,15 @@ void LedTask::calis() noexcept
 {
     TickType_t sonUyanma = xTaskGetTickCount();
     uint32_t tur = 0U;
+    // Kurtarmanın bittiği an: D5 hizmete dönüş süresini bu satırdan ölçer.
+    static_cast<void>(m_log.yaz(SatirYazici().metin("[led] basladi, zaman ").sayi(simdiMs()).metin(" ms")));
     for (;;)
     {
         HAL_GPIO_TogglePin(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
         ++tur;
         static_cast<void>(m_log.yaz(SatirYazici().metin("[led] tur ").sayi(tur)));
         kalpAtisi();
+        m_hataNoktasi.uygula();
         periyotBekle(sonUyanma, PERIYOT_MS);
     }
 }

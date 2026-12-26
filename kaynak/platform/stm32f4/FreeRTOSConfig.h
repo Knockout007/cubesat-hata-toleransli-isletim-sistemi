@@ -72,3 +72,4 @@ extern "C"
 #define INCLUDE_xTaskDelayUntil 1
 #define INCLUDE_uxTaskGetStackHighWaterMark 1
 #define INCLUDE_xTaskGetIdleTaskHandle 1
+#define INCLUDE_xTaskGetHandle 1 // Hata enjektörü denetleyiciyi adıyla bulur.

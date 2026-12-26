@@ -203,3 +203,14 @@
   hattını kullanır (kartta doğrulanacak). Kart geliştirme sırasında güvenli moda girerse siyah reset düğmesi sayacı sıfırlar.
 - **Güvenli moddan çıkış:** Mod, bir sonraki reset'e kadar sürer. Kararlı çalışma sayacı sıfırladığı için sonraki açılış normaldir.
 - **Sınırı:** Yedek register'lar güç kesilince silinir. Boot sayacı, son güç açılışından beri olan açılışları sayar.
+
+### K-024 · Hata enjektörü
+- **Komutlar düz metin:** `hata dongu`, `hata bloke`, `hata hardfault`, `hata denetleyici`, `sayac sifirla`. Seri terminalden elle de
+  yazılabilir (115200 baud, satır sonu Enter). Hedef, deneme görevi `Led`'dir.
+- **Hata görevin içinde oluşur:** Sonsuz döngü ve deadlock, görevin döngüsündeki `HataNoktasi`'nda başlar. Dışarıdan askıya almak
+  işlemciyi meşgul eden gerçek bir sonsuz döngüyü taklit etmezdi.
+- **Uçuş derlemesinde kapalı:** `KUPUYDU_HATA_ENJEKSIYONU=OFF` ile enjektör görevi ve komut alma programa girmez (derlenip doğrulandı).
+- **Zaman kartta ölçülür:** Hatanın başlangıcı, kurtarma ve görevin yeniden başlaması kendi zamanlarıyla log'a yazılır. Seri portun
+  gecikmesi sonucu bozmaz. Kart resetlenince saat sıfırlandığı için reset süreleri bilgisayarda ölçülür.
+- **Alma kesmeyle:** Baytlar 87 us arayla gelir, bir görev yetişemez. Kesme baytı FreeRTOS stream buffer'ına koyar.
+- **Sınırı:** Enjektör de işlemci ve bellek kullanır (yaklaşık 3,5 KB Flash, 1,1 KB RAM); D6 ölçümleri enjektör kapalıyken yapılmalıdır.

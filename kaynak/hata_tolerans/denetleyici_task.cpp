@@ -88,7 +88,10 @@ void DenetleyiciTask::olaylariYaz(const TaskDenetleyici::Olaylar& olaylar) noexc
                                         .metin(", sessizlik ")
                                         .sayi(olay.sessizlikMs)
                                         .metin(" ms, deneme ")
-                                        .sayi(olay.deneme)));
+                                        .sayi(olay.deneme)
+                                        .metin(", zaman ")
+                                        .sayi(simdiMs())
+                                        .metin(" ms")));
     }
 }
 
