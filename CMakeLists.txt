@@ -84,6 +84,9 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
 
     # FreeRTOS'a bağlı, ama donanımdan bağımsız kod.
     add_library(kupuydu_rtos STATIC
+        kaynak/alt_sistemler/guc/guc_oylayici_task.cpp
+        kaynak/alt_sistemler/guc/guc_task.cpp
+        kaynak/alt_sistemler/guc/karar_kanali.cpp
         kaynak/enjeksiyon/hata_enjektoru_task.cpp
         kaynak/enjeksiyon/hata_noktasi.cpp
         kaynak/hata_tolerans/denetleyici_task.cpp

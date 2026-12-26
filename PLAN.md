@@ -142,6 +142,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
   Durum: mantık yazıldı ve PC'de bir yörünge boyunca test edildi, kart için derleniyor; LED'ler kartta denenecek.
 - [ ] **3.4 Görev TMR.** Güç modu kararı üç `GucTask` kopyasında; `GucOylayiciTask` oylar ve uygular.
   Çıktı: kopyalardan biri bozulunca oylanan karar değişmiyor, uyuşmazlık log'lanıyor.
+  Durum: yazıldı, PC'de gerçek FreeRTOS ile bozuk ve kilitli kopya denendi, kart için derleniyor; kartta denenecek.
 - [ ] **3.5 `FaydaliYuk`.** Periyodik sensör ölçümü, komutla aç/kapa, güvenli modda otomatik kapanma.
   Çıktı: ölçümler telemetri kuyruğuna giriyor.
 - [ ] **3.6 `Haberlesme`.** COBS çerçeveleme + CRC16, komut ayrıştırıcı (mod değiştir, enjeksiyon başlat, durum iste).

@@ -55,7 +55,7 @@ class GucYonetimiTesti : public ::testing::Test
     GucModu turAt(uint32_t gecenMs = TUR_MS)
     {
         static_cast<void>(m_guc.olc(gecenMs));
-        m_guc.uygula(m_guc.kararVer());
+        m_guc.uygula(kararVer(m_guc.girdi()));
         return m_guc.mod();
     }
 
@@ -119,8 +119,8 @@ TEST_F(GucYonetimiTesti, KararVermekDurumuDegistirmez)
 {
     m_guc.guneseAl(false);
     ASSERT_EQ(m_guc.olc(25'000U), Sonuc::BASARILI);
-    EXPECT_EQ(m_guc.kararVer(), GucModu::GUVENLI);
-    EXPECT_EQ(m_guc.kararVer(), GucModu::GUVENLI);
+    EXPECT_EQ(kararVer(m_guc.girdi()), GucModu::GUVENLI);
+    EXPECT_EQ(kararVer(m_guc.girdi()), GucModu::GUVENLI);
     EXPECT_EQ(m_guc.mod(), GucModu::NORMAL);
 }
 

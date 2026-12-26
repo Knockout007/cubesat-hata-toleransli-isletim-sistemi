@@ -26,6 +26,15 @@ enum class Komut : uint8_t
     HARDFAULT,     // "hata hardfault": işlemci geçersiz komut çalıştırır.
     DENETLEYICI,   // "hata denetleyici": yazılım watchdog'u durur.
     SAYAC_SIFIRLA, // "sayac sifirla": hızlı reset sayacı sıfırlanır.
+    GUC_GIRDI,     // "hata girdi N": N. güç kopyasının bir turluk girdisi bozulur.
+    GUC_DURUM,     // "hata durum N": kopyanın durumu bozulur, yeniden başlayana kadar yanlış oy verir.
+    GUC_DONGU,     // "hata kopya N": kopya sonsuz döngüye girer.
+};
+
+struct KomutIstegi
+{
+    Komut komut = Komut::YOK;
+    uint32_t kopya = 0U; // Yalnızca GUC_ komutlarında anlamlıdır: 0, 1 veya 2 (komutta 1, 2, 3 yazılır).
 };
 
 class KomutOkuyucu
@@ -34,10 +43,10 @@ class KomutOkuyucu
     static constexpr uint32_t EN_UZUN_KOMUT = 32U;
 
     // Bir harf ekler. Satır sonu gelince satırın komutunu, diğer durumlarda YOK döndürür.
-    [[nodiscard]] Komut ekle(uint8_t bayt) noexcept;
+    [[nodiscard]] KomutIstegi ekle(uint8_t bayt) noexcept;
 
   private:
-    [[nodiscard]] Komut satiriCoz() const noexcept;
+    [[nodiscard]] KomutIstegi satiriCoz() const noexcept;
 
     SabitBuffer<char, EN_UZUN_KOMUT> m_satir;
     bool m_tasti = false;

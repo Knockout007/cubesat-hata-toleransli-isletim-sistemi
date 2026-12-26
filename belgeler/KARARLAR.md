@@ -264,3 +264,19 @@
   kurtarılamazsa mod GUVENLI sayılır.
 - **Sınırı:** Kart resetlenince batarya dolu başlar, çünkü model RAM'dedir. Gerçek uyduda doluluk yeniden ölçülürdü.
 - **Kartta doğrulanacak:** LED'lerin gerçek akımı. Yaklaşık 6 mA varsayıldı; farklı çıkarsa kapasite ve panel gücü ona göre değişir.
+
+### K-029 · Görev TMR: üç güç görevi ve oylayıcı
+- **Akış:** Oylayıcı 500 ms'de bir gücü bir kez ölçer ve aynı girdiyi üç kopyaya dağıtır. Kopyalar ayrı ayrı karar verip oyunu
+  gönderir, çoğunluğun kararı uygulanır. Kopyalar ayrı ölçseydi, araya giren küçük farklar hata yokken uyuşmazlık üretirdi.
+- **Oylar kuyrukla gelir ve tur numarası taşır.** Geç kalan oy yanlış tura sayılmaz. Kilitlenen kopya 100 ms beklenir, sonra karar
+  kalan iki oyla verilir. Çoğunluk yoksa mod GUVENLI olur.
+- **Bozuk kopyanın kurtarılması:** Kilitlenen kopyanın kalp atışı kesilir. Üst üste üç turda yanlış oy veren kopya da kalp atışını
+  keser. İkisini de denetleyici yeniden başlatır; yeniden başlatma yetkisi tek yerde kalır.
+- **Öncelikler:** Kopyalar 3, oylayıcı 4. Sonsuz döngüye giren kopya oylamayı durduramaz; diğer iki kopya onunla işlemciyi paylaşır.
+  Zaman aşımları: oylayıcı 1200 ms, kopyalar 1500 ms (K-022).
+- **Deney komutları (D4):** `hata girdi N` bir turluk girdiyi, `hata durum N` kopyanın durumunu bozar, `hata kopya N` kopyayı döngüye
+  sokar. N: 1, 2 veya 3. Bozulan kopya bataryayı boş sanıp GUVENLI oyu verir. Bu yüzden deney NORMAL modda yapılır: mod zaten
+  GUVENLI ise yanlış oy doğru oyla aynı olur ve hata görünmez.
+- **PC sonucu:** Tek kopya hatalarının hiçbiri modu değiştirmedi, iki bozuk kopya da bir kez yeniden başlatıldı.
+- **Sınırları:** Ölçüm ve oylayıcı tektir, onlardaki hata maskelenmez. İki kopya aynı yanlışı yaparsa yanlış karar çoğunluk olur;
+  log yine "maskelendi" der, çünkü oylayıcı hangi tarafın doğru olduğunu bilemez. PC senaryosunda bu durum da gösterildi.

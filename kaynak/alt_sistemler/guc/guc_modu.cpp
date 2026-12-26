@@ -36,6 +36,11 @@ GucModu enKisitli(GucModu a, GucModu b) noexcept
     return (sonuc > GucModu::GUVENLI) ? GucModu::GUVENLI : sonuc;
 }
 
+GucModu kararVer(const KararGirdisi& girdi) noexcept
+{
+    return enKisitli(modSec(girdi.mod, girdi.dolulukBinde), girdi.enSerbest);
+}
+
 const char* gucModuAdi(GucModu mod) noexcept
 {
     switch (mod)

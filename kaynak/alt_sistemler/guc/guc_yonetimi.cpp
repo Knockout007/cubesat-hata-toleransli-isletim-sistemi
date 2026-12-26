@@ -54,9 +54,9 @@ Sonuc GucYonetimi::olc(uint32_t gecenMs) noexcept
     return sonuc;
 }
 
-GucModu GucYonetimi::kararVer() noexcept
+KararGirdisi GucYonetimi::girdi() noexcept
 {
-    return enKisitli(modSec(mod(), m_batarya.dolulukBinde()), guvenliOku(m_sinir));
+    return {mod(), guvenliOku(m_sinir), m_batarya.dolulukBinde()};
 }
 
 void GucYonetimi::uygula(GucModu mod) noexcept

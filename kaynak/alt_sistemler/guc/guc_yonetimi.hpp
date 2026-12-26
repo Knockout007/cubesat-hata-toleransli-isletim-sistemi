@@ -2,8 +2,8 @@
  * @file    guc_yonetimi.hpp
  * @brief   Güç birimi: yükleri ölçer, batarya hesabını tutar, güç moduna karar verir ve uygular.
  *
- * @details Bir tur üç ayrı adımdır: olc(), kararVer(), uygula(). Ayrı olmalarının nedeni görev TMR'ıdır
- * (3.4): kararVer() üç görevde ayrı ayrı çalışır, oylanan karar tek yerde uygulanır.
+ * @details Bir tur üç ayrı adımdır: olc(), kararVer(girdi()), uygula(). Ayrı olmalarının nedeni görev
+ * TMR'ıdır: kararVer() üç görevde ayrı ayrı çalışır, oylanan karar tek yerde uygulanır (GucOylayiciTask).
  *
  * @gereksinim G-02, G-04
  * @bagimlilik alt_sistemler/guc, driver/i_guc_olcer.hpp, hata_tolerans/paylasilan_tmr.hpp
@@ -52,8 +52,8 @@ class GucYonetimi
     // Dönüş: ölçümün sonucu.
     [[nodiscard]] Sonuc olc(uint32_t gecenMs) noexcept;
 
-    // Bu anki duruma göre hangi modda olunması gerektiğini döndürür. Hiçbir şeyi değiştirmez.
-    [[nodiscard]] GucModu kararVer() noexcept;
+    // Kararın bağlı olduğu değerlerin şimdiki hali; kararVer() fonksiyonuna verilir.
+    [[nodiscard]] KararGirdisi girdi() noexcept;
 
     // Modu kaydeder ve yükleri ona göre açıp kapatır. Yalnızca tek bir görev çağırır.
     void uygula(GucModu mod) noexcept;

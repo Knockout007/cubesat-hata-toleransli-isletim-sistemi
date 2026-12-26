@@ -76,19 +76,16 @@ void SensorTask::calis() noexcept
     TickType_t sonUyanma = xTaskGetTickCount();
     for (;;)
     {
-        gucuYonet();
+        gucuYaz();
         cevreyiYaz();
         kalpAtisi();
         periyotBekle(sonUyanma, PERIYOT_MS);
     }
 }
 
-void SensorTask::gucuYonet() noexcept
+void SensorTask::gucuYaz() noexcept
 {
     constexpr int32_t UA_BOLU_ONDA_MA = 100;
-
-    static_cast<void>(m_guc.olc(PERIYOT_MS)); // Sonuç aşağıda durumdan okunur.
-    m_guc.uygula(m_guc.kararVer());
 
     const alt_sistemler::GucDurumu durum = m_guc.durum();
     SatirYazici satir;

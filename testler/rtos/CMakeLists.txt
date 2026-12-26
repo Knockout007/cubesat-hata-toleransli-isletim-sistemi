@@ -12,5 +12,6 @@ endfunction()
 
 rtos_senaryosu(KilitlenenGorevKurtarilir test_denetleyici_task.cpp)
 rtos_senaryosu(KurtarmaBiterseWatchdogBeslenmez test_watchdog_besleme.cpp)
+rtos_senaryosu(GucKarariOylanir test_guc_oylama.cpp)
 rtos_senaryosu(I2cHattiPaylasilir test_paylasilan_i2c.cpp)
 rtos_senaryosu(KomutlaHataUretilirVeKurtarilir test_hata_enjektoru.cpp)

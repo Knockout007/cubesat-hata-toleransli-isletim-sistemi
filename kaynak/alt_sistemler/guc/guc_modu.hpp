@@ -45,6 +45,17 @@ static_assert(GucEsikleri::DUSUK_GUCE_GIRIS < GucEsikleri::DUSUK_GUCTEN_CIKIS);
 // İki moddan daha kısıtlı olanını döndürür. Biri geçersizse GUVENLI döner.
 [[nodiscard]] GucModu enKisitli(GucModu a, GucModu b) noexcept;
 
+// Bir turda karar için gereken her şey. Üç görev kopyası aynı girdiyi alır.
+struct KararGirdisi
+{
+    GucModu mod = GucModu::GUVENLI;       // Şimdiki mod.
+    GucModu enSerbest = GucModu::GUVENLI; // Komutla konan sınır; karar bundan daha serbest olamaz.
+    uint32_t dolulukBinde = 0U;
+};
+
+// modSec() sonucuna komut sınırını uygular.
+[[nodiscard]] GucModu kararVer(const KararGirdisi& girdi) noexcept;
+
 [[nodiscard]] const char* gucModuAdi(GucModu mod) noexcept;
 
 } // namespace kupuydu::alt_sistemler

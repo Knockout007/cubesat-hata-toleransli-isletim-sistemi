@@ -60,7 +60,7 @@ class DurumTask final : public rtos::Task
     rtos::LogTask& m_log;
 };
 
-// Güç birimini çalıştırır, çevre sensörünü okur ve ikisini log'a yazar. Sensör yoksa veya kablosu çıkarsa
+// Güç biriminin durumunu ve çevre sensörünün ölçümünü log'a yazar. Sensör yoksa veya kablosu çıkarsa
 // görev çalışmayı sürdürür.
 class SensorTask final : public rtos::Task
 {
@@ -76,7 +76,7 @@ class SensorTask final : public rtos::Task
 
   private:
     void calis() noexcept override;
-    void gucuYonet() noexcept;
+    void gucuYaz() noexcept;
     void cevreyiYaz() noexcept;
 
     alt_sistemler::GucYonetimi& m_guc;

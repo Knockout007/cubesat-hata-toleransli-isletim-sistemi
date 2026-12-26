@@ -37,8 +37,8 @@ flowchart TB
 | Task | Öncelik | Periyot | Görevi | Kalp atışı |
 |------|:-------:|:-------:|--------|:----------:|
 | `DenetleyiciTask` | En yüksek | 100 ms | Kalp atışlarını kontrol et, IWDG'yi besle | Hayır |
-| `GucTask` ×3 (TMR) | Yüksek | 500 ms | Güç ölç, mod kararı ver (üç kopya) | Evet |
-| `GucOylayiciTask` | Yüksek | 500 ms | Üç kararı oyla, modu uygula | Evet |
+| `GucTask` ×3 (TMR) | Yüksek | 500 ms | Aynı ölçümden mod kararı ver (üç kopya) | Evet |
+| `GucOylayiciTask` | Yüksek | 500 ms | Gücü ölç, üç kararı oyla, modu uygula | Evet |
 | `HaberlesmeTask` | Orta | Olay tabanlı | Komut al, telemetri gönder | Evet |
 | `FaydaliYukTask` | Orta | 1 s | Sensör oku | Evet |
 | `BellekTaramaTask` | Düşük | D2'ye göre | ECC'li bölgeyi tara, düzelt | Evet |

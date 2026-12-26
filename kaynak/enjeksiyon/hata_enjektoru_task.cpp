@@ -25,9 +25,9 @@ void HataEnjektoruTask::calis() noexcept
     }
 }
 
-void HataEnjektoruTask::uygula(Komut komut) noexcept
+void HataEnjektoruTask::uygula(const KomutIstegi& istek) noexcept
 {
-    switch (komut)
+    switch (istek.komut)
     {
     case Komut::YOK:
         break;
@@ -48,6 +48,15 @@ void HataEnjektoruTask::uygula(Komut komut) noexcept
         // Kararlı çalışma bildirimiyle aynı iş: 30 denemelik deney güvenli moda takılmadan sürebilsin.
         m_hedefler.resetKaydi.kararliCalisiyor();
         bildirVeBekle("hizli reset sayaci sifirlandi");
+        break;
+    case Komut::GUC_GIRDI:
+        m_hedefler.gucKopyalari[istek.kopya]->bozulmaIste(Bozulma::GIRDI);
+        break;
+    case Komut::GUC_DURUM:
+        m_hedefler.gucKopyalari[istek.kopya]->bozulmaIste(Bozulma::DURUM);
+        break;
+    case Komut::GUC_DONGU:
+        m_hedefler.gucKopyalari[istek.kopya]->iste(Kilitlenme::DONGU);
         break;
     default:
         bildirVeBekle("bilinmeyen komut");

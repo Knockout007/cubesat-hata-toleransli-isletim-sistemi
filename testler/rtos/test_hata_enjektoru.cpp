@@ -110,8 +110,9 @@ LogTask s_log(s_uart, 1U, s_logYigini);
 HataNoktasi s_nokta(s_log);
 HedefTask s_hedef(3U, s_hedefYigini, s_nokta);
 DenetleyiciTask s_denetleyici(5U, s_denetleyiciYigini, s_watchdog, s_log, s_resetKaydi, KARARLI_SURE_MS);
-HataEnjektoruTask s_enjektor(1U, s_enjektorYigini, s_alici, s_log,
-                             {s_nokta, s_denetleyici, s_resetKaydi, &sahteHardFault});
+HataEnjektoruTask
+    s_enjektor(1U, s_enjektorYigini, s_alici, s_log,
+               {s_nokta, s_denetleyici, s_resetKaydi, {&s_nokta, &s_nokta, &s_nokta}, &sahteHardFault});
 
 void komutVerVeBekle(const char* komut)
 {

@@ -9,7 +9,10 @@
  */
 #include "platform/stm32f4/uygulama.h"
 
+#include "alt_sistemler/guc/guc_oylayici_task.hpp"
+#include "alt_sistemler/guc/guc_task.hpp"
 #include "alt_sistemler/guc/guc_yonetimi.hpp"
+#include "alt_sistemler/guc/karar_kanali.hpp"
 #include "driver/bmp180_driver.hpp"
 #include "driver/ina3221_driver.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
@@ -34,6 +37,7 @@
 #include <FreeRTOS.h>
 #include <task.h>
 
+#include <array>
 #include <cstdint>
 
 // main.c'de CubeMX'in oluşturduğu donanım nesneleri.
@@ -48,7 +52,10 @@ using kupuydu::DogrulamaKaydi;
 using kupuydu::SatirYazici;
 using kupuydu::Sonuc;
 using kupuydu::alt_sistemler::GucModu;
+using kupuydu::alt_sistemler::GucOylayiciTask;
+using kupuydu::alt_sistemler::GucTask;
 using kupuydu::alt_sistemler::GucYonetimi;
+using kupuydu::alt_sistemler::KararKanali;
 using kupuydu::alt_sistemler::YukAnahtarlari;
 using kupuydu::driver::Bmp180Driver;
 using kupuydu::driver::Ina3221Driver;
@@ -76,13 +83,21 @@ constexpr UBaseType_t LOG_ONCELIGI = 1U;
 constexpr UBaseType_t DURUM_ONCELIGI = 2U;
 constexpr UBaseType_t SENSOR_ONCELIGI = 2U;
 constexpr UBaseType_t LED_ONCELIGI = 3U;
+constexpr UBaseType_t GUC_ONCELIGI = 3U;
+constexpr UBaseType_t OYLAYICI_ONCELIGI = 4U; // Kilitlenen bir kopya oylamayı durduramasın.
 constexpr UBaseType_t DENETLEYICI_ONCELIGI = configMAX_PRIORITIES - 1U;
 
 // Üç periyot: tek bir gecikme yanlış alarm vermesin. LED'in önceliği yüksek olduğu için süresi daha kısadır
 // (K-022).
+constexpr uint32_t GUC_ZAMAN_ASIMI_MS = 1500U;
+constexpr uint32_t OYLAYICI_ZAMAN_ASIMI_MS = 1200U; // Altındaki görevlerden önce fark edilmeli.
 constexpr uint32_t LED_ZAMAN_ASIMI_MS = 3U * LedTask::PERIYOT_MS;
 constexpr uint32_t SENSOR_ZAMAN_ASIMI_MS = 3U * SensorTask::PERIYOT_MS;
 constexpr uint32_t DURUM_ZAMAN_ASIMI_MS = 3U * DurumTask::PERIYOT_MS;
+static_assert(OYLAYICI_ZAMAN_ASIMI_MS < GUC_ZAMAN_ASIMI_MS);
+static_assert(OYLAYICI_ZAMAN_ASIMI_MS < LED_ZAMAN_ASIMI_MS);
+static_assert(GucTask::GIRDI_BEKLEME_MS < GUC_ZAMAN_ASIMI_MS);
+static_assert(GUC_ZAMAN_ASIMI_MS < SENSOR_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < SENSOR_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < DURUM_ZAMAN_ASIMI_MS);
 
@@ -93,7 +108,10 @@ TaskYigini<YIGIN_KELIME> s_logYigini;
 TaskYigini<YIGIN_KELIME> s_durumYigini;
 TaskYigini<YIGIN_KELIME> s_ledYigini;
 TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
-TaskYigini<2U * YIGIN_KELIME> s_sensorYigini; // Driver, I2C ve HAL iç içe çağrılır.
+std::array<TaskYigini<YIGIN_KELIME>, KararKanali::KOPYA_SAYISI> s_gucYiginlari;
+// Sensör okuyan görevlerde driver, I2C ve HAL iç içe çağrılır.
+TaskYigini<2U * YIGIN_KELIME> s_sensorYigini;
+TaskYigini<2U * YIGIN_KELIME> s_oylayiciYigini;
 
 UartDriver s_uart(huart2);
 I2cDriver s_i2cHatti(hi2c1);
@@ -115,6 +133,14 @@ LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
 SensorTask s_sensor(SENSOR_ONCELIGI, s_sensorYigini, s_guc, s_cevreSensoru, s_log);
 HataNoktasi s_hataNoktasi(s_log);
+std::array<HataNoktasi, KararKanali::KOPYA_SAYISI> s_gucHataNoktalari{HataNoktasi(s_log), HataNoktasi(s_log),
+                                                                      HataNoktasi(s_log)};
+KararKanali s_kararKanali;
+std::array<GucTask, KararKanali::KOPYA_SAYISI> s_gucKopyalari{
+    GucTask("Guc1", 0U, GUC_ONCELIGI, s_gucYiginlari[0], s_kararKanali, s_gucHataNoktalari[0]),
+    GucTask("Guc2", 1U, GUC_ONCELIGI, s_gucYiginlari[1], s_kararKanali, s_gucHataNoktalari[1]),
+    GucTask("Guc3", 2U, GUC_ONCELIGI, s_gucYiginlari[2], s_kararKanali, s_gucHataNoktalari[2])};
+GucOylayiciTask s_gucOylayici(OYLAYICI_ONCELIGI, s_oylayiciYigini, s_guc, s_kararKanali, s_log);
 LedTask s_led(LED_ONCELIGI, s_ledYigini, s_yesilLed, s_log, s_hataNoktasi);
 DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg, s_log, s_resetKaydi,
                               KARARLI_SURE_MS);
@@ -128,9 +154,13 @@ void hardFaultUret() noexcept
 
 constexpr UBaseType_t ENJEKTOR_ONCELIGI = 1U;
 TaskYigini<YIGIN_KELIME> s_enjektorYigini;
-kupuydu::enjeksiyon::HataEnjektoruTask s_enjektor(ENJEKTOR_ONCELIGI, s_enjektorYigini, s_uart, s_log,
-                                                  {s_hataNoktasi, s_denetleyici, s_resetKaydi,
-                                                   &hardFaultUret});
+kupuydu::enjeksiyon::HataEnjektoruTask
+    s_enjektor(ENJEKTOR_ONCELIGI, s_enjektorYigini, s_uart, s_log,
+               {s_hataNoktasi,
+                s_denetleyici,
+                s_resetKaydi,
+                {&s_gucHataNoktalari[0], &s_gucHataNoktalari[1], &s_gucHataNoktalari[2]},
+                &hardFaultUret});
 #endif
 
 // Açılış nedenini ve sayaçları yazar. FreeRTOS'tan önce çağrıldığı için satır doğrudan seri porta gider.
@@ -157,6 +187,19 @@ void i2cHattiniHazirla()
     satir.metin(hazir ? "[acilis] i2c hatti hazir\r\n"
                       : "[acilis] i2c hatti 0'da takili, kablolari kontrol et\r\n");
     static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
+}
+
+// Güç birimi güvenli modda da çalışır.
+void gucBiriminiBaslat()
+{
+    s_kararKanali.kur();
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_gucOylayici, OYLAYICI_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_gucOylayici.baslat() == Sonuc::BASARILI);
+    for (GucTask& kopya : s_gucKopyalari)
+    {
+        KUPUYDU_DOGRULA(s_denetleyici.izle(kopya, GUC_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+        KUPUYDU_DOGRULA(kopya.baslat() == Sonuc::BASARILI);
+    }
 }
 
 void dogrulamaHatasiniYaz(const char* kosul, const char* dosya, uint32_t satir)
@@ -204,6 +247,7 @@ extern "C" void uygulamayiBaslat(void)
     KUPUYDU_DOGRULA(s_enjektor.baslat() == Sonuc::BASARILI);
 #endif
 
+    gucBiriminiBaslat();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_sensor, SENSOR_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_sensor.baslat() == Sonuc::BASARILI);
 

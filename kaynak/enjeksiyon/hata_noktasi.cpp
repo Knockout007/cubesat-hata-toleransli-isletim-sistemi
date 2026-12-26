@@ -12,6 +12,26 @@
 namespace kupuydu::enjeksiyon
 {
 
+Bozulma HataNoktasi::bozulmaAl() noexcept
+{
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+    const Bozulma istek = m_bozulma.exchange(Bozulma::YOK);
+    if (istek != Bozulma::YOK)
+    {
+        static_cast<void>(m_log.yaz(SatirYazici()
+                                        .metin("[enjektor] ")
+                                        .metin(pcTaskGetName(nullptr))
+                                        .metin((istek == Bozulma::GIRDI) ? " girdisi" : " durumu")
+                                        .metin(" bozuldu, zaman ")
+                                        .sayi(rtos::Task::simdiMs())
+                                        .metin(" ms")));
+    }
+    return istek;
+#else
+    return Bozulma::YOK;
+#endif
+}
+
 void HataNoktasi::uygula() noexcept
 {
 #if defined(KUPUYDU_HATA_ENJEKSIYONU)
