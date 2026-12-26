@@ -88,6 +88,38 @@ TEST_F(GucYonetimiTesti, GecersizModGuvenliOlarakUygulanir)
     yukleriDogrula(true, false, false);
 }
 
+TEST_F(GucYonetimiTesti, FaydaliYukKomutlaKapanirVeAcilir)
+{
+    EXPECT_TRUE(m_guc.faydaliYukAcikMi());
+    m_guc.faydaliYukuAc(false);
+    EXPECT_FALSE(m_guc.faydaliYukAcikMi());
+    EXPECT_EQ(turAt(), GucModu::NORMAL);
+    yukleriDogrula(true, true, false); // Yalnızca faydalı yük etkilenir.
+
+    m_guc.faydaliYukuAc(true);
+    EXPECT_TRUE(m_guc.faydaliYukAcikMi());
+    EXPECT_EQ(turAt(), GucModu::NORMAL);
+    yukleriDogrula(true, true, true);
+}
+
+TEST_F(GucYonetimiTesti, FaydaliYukGuvenliModdaKomutlaDaAcilamaz)
+{
+    m_guc.uygula(GucModu::GUVENLI);
+    m_guc.faydaliYukuAc(true);
+    EXPECT_FALSE(m_guc.faydaliYukAcikMi());
+    m_guc.uygula(GucModu::GUVENLI);
+    yukleriDogrula(true, false, false);
+}
+
+TEST_F(GucYonetimiTesti, KapaliFaydaliYukGuvenliModdanCikincaKapaliKalir)
+{
+    m_guc.faydaliYukuAc(false);
+    m_guc.uygula(GucModu::GUVENLI);
+    m_guc.uygula(GucModu::DUSUK_GUC);
+    EXPECT_FALSE(m_guc.faydaliYukAcikMi());
+    yukleriDogrula(true, false, false);
+}
+
 TEST_F(GucYonetimiTesti, GolgedeOlculenTuketimKadarBosalir)
 {
     m_guc.guneseAl(false);

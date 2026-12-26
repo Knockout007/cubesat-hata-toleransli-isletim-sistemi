@@ -5,7 +5,7 @@
  * @details Bir tur üç ayrı adımdır: olc(), kararVer(girdi()), uygula(). Ayrı olmalarının nedeni görev
  * TMR'ıdır: kararVer() üç görevde ayrı ayrı çalışır, oylanan karar tek yerde uygulanır (GucOylayiciTask).
  *
- * @gereksinim G-02, G-04
+ * @gereksinim G-02, G-04, G-06
  * @bagimlilik alt_sistemler/guc, driver/i_guc_olcer.hpp, hata_tolerans/paylasilan_tmr.hpp
  */
 #pragma once
@@ -33,6 +33,13 @@ struct GucDurumu
     bool guneste = false;
     Sonuc olcumSonucu = Sonuc::DONANIM_HATASI; // BASARILI değilse kanallar eski değerlerdir.
     std::array<driver::GucOlcumu, driver::IGucOlcer::KANAL_SAYISI> kanallar{};
+};
+
+// bool değil: TMR'da korunan değer bozulursa ACIK'tan farklı her şey kapalı sayılır.
+enum class YukIstegi : uint8_t
+{
+    KAPALI = 0,
+    ACIK,
 };
 
 class GucYonetimi
@@ -65,12 +72,20 @@ class GucYonetimi
     // açılış bunu kullanır. Batarya boşken daha serbest bir moda zorlamak bilerek mümkün değildir.
     void sinirla(GucModu enSerbest) noexcept;
 
+    // Yer istasyonu komutu. Yük, güç modu izin vermiyorsa istense de açılmaz. Açılışta istenmiş sayılır.
+    // LED bir sonraki uygula() çağrısında değişir.
+    void faydaliYukuAc(bool ac) noexcept;
+
+    // Faydalı yük şu an çalışmalı mı? İstek kaydı kurtarılamaz biçimde bozulduysa false döner.
+    [[nodiscard]] bool faydaliYukAcikMi() noexcept;
+
     // Senaryo oynatıcı güneş/gölge geçişini buradan bildirir. Açılışta güneşte sayılır.
     void guneseAl(bool guneste) noexcept { m_guneste = guneste; }
 
     [[nodiscard]] GucDurumu durum() noexcept;
 
   private:
+    [[nodiscard]] bool faydaliYukIstendiMi() noexcept;
     [[nodiscard]] static GucModu guvenliOku(hata_tolerans::PaylasilanTmr<GucModu>& degisken) noexcept;
 
     driver::IGucOlcer& m_olcer;
@@ -79,6 +94,7 @@ class GucYonetimi
     BataryaModeli m_batarya;
     hata_tolerans::PaylasilanTmr<GucModu> m_mod;
     hata_tolerans::PaylasilanTmr<GucModu> m_sinir;
+    hata_tolerans::PaylasilanTmr<YukIstegi> m_faydaliYukIstegi;
     std::atomic<bool> m_guneste{true};
     Sonuc m_olcumSonucu = Sonuc::DONANIM_HATASI;
     std::array<driver::GucOlcumu, driver::IGucOlcer::KANAL_SAYISI> m_kanallar{};

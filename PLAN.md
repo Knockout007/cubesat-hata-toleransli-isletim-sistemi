@@ -145,6 +145,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
   Durum: yazıldı, PC'de gerçek FreeRTOS ile bozuk ve kilitli kopya denendi, kart için derleniyor; kartta denenecek.
 - [ ] **3.5 `FaydaliYuk`.** Periyodik sensör ölçümü, komutla aç/kapa, güvenli modda otomatik kapanma.
   Çıktı: ölçümler telemetri kuyruğuna giriyor.
+  Durum: yazıldı, PC'de sahte sensörle denendi, kart için derleniyor; aç/kapa komutu yerden 3.6 ile gelecek, sensör kartta denenecek.
 - [ ] **3.6 `Haberlesme`.** COBS çerçeveleme + CRC16, komut ayrıştırıcı (mod değiştir, enjeksiyon başlat, durum iste).
   Çıktı: bozuk çerçeve reddediliyor (birim testli).
 - [ ] **3.7 Yer istasyonu çekirdeği v1 (Python).** `cekirdek/` altında: seri port okuyucu, COBS + CRC çözücü,

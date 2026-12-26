@@ -40,7 +40,7 @@ flowchart TB
 | `GucTask` ×3 (TMR) | Yüksek | 500 ms | Aynı ölçümden mod kararı ver (üç kopya) | Evet |
 | `GucOylayiciTask` | Yüksek | 500 ms | Gücü ölç, üç kararı oyla, modu uygula | Evet |
 | `HaberlesmeTask` | Orta | Olay tabanlı | Komut al, telemetri gönder | Evet |
-| `FaydaliYukTask` | Orta | 1 s | Sensör oku | Evet |
+| `FaydaliYukTask` | Orta | 1 s | Yük açıksa sensörü oku, ölçümü telemetri kuyruğuna koy | Evet |
 | `BellekTaramaTask` | Düşük | D2'ye göre | ECC'li bölgeyi tara, düzelt | Evet |
 | `HataEnjektoruTask` | Düşük | Komutla | Deney sırasında hata enjekte et (uçuş derlemesinde yok) | Hayır |
 
@@ -66,7 +66,7 @@ Kısa sürede N kez reset olursa sistem **güvenli moda** açılır (yalnızca g
 
 ## 4. Kritik değişkenler (TMR ile korunacak)
 
-Fazlarda güncellenecek. Şimdiki liste: güç modu, güç modu sınırı, batarya enerjisi, boot sayacı, görev sağlık bayrakları, telemetri
+Fazlarda güncellenecek. Şimdiki liste: güç modu, güç modu sınırı, faydalı yük isteği, batarya enerjisi, boot sayacı, görev sağlık bayrakları, telemetri
 nonce sayacı. Batarya eşikleri değişmediği için Flash'ta durur (K-028).
 
 Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin paylaştığı değişken `PaylasilanTmr` ile tutulur (K-018).

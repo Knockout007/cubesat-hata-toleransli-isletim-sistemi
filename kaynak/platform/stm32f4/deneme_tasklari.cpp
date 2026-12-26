@@ -1,6 +1,6 @@
 /**
  * @file    deneme_tasklari.cpp
- * @brief   LedTask, DurumTask ve SensorTask sınıflarının gerçeklemesi.
+ * @brief   LedTask, DurumTask ve TelemetriLogTask sınıflarının gerçeklemesi.
  *
  * @bagimlilik platform/stm32f4/deneme_tasklari.hpp
  */
@@ -71,19 +71,23 @@ void DurumTask::calis() noexcept
     }
 }
 
-void SensorTask::calis() noexcept
+void TelemetriLogTask::calis() noexcept
 {
     TickType_t sonUyanma = xTaskGetTickCount();
     for (;;)
     {
         gucuYaz();
-        cevreyiYaz();
+        telemetri::TelemetriKaydi kayit;
+        for (uint32_t i = 0U; (i < telemetri::TelemetriKuyrugu::BOY) && m_kuyruk.al(kayit, 0U); ++i)
+        {
+            cevreyiYaz(kayit);
+        }
         kalpAtisi();
         periyotBekle(sonUyanma, PERIYOT_MS);
     }
 }
 
-void SensorTask::gucuYaz() noexcept
+void TelemetriLogTask::gucuYaz() noexcept
 {
     constexpr int32_t UA_BOLU_ONDA_MA = 100;
 
@@ -108,19 +112,20 @@ void SensorTask::gucuYaz() noexcept
     static_cast<void>(m_log.yaz(satir));
 }
 
-void SensorTask::cevreyiYaz() noexcept
+void TelemetriLogTask::cevreyiYaz(const telemetri::TelemetriKaydi& kayit) noexcept
 {
     SatirYazici satir;
     satir.metin("[cevre] ");
-    driver::CevreOlcumu olcum;
-    const Sonuc sonuc = m_sensor.oku(olcum);
-    if (sonuc == Sonuc::BASARILI)
+    if (kayit.sonuc == Sonuc::BASARILI)
     {
-        satir.ondaBirlik(olcum.sicaklikOndaC).metin(" C, ").isaretliSayi(olcum.basincPa).metin(" Pa");
+        satir.ondaBirlik(kayit.olcum.sicaklikOndaC)
+            .metin(" C, ")
+            .isaretliSayi(kayit.olcum.basincPa)
+            .metin(" Pa");
     }
     else
     {
-        satir.metin("BMP180 okunamadi, sonuc ").sayi(static_cast<uint32_t>(sonuc));
+        satir.metin("BMP180 okunamadi, sonuc ").sayi(static_cast<uint32_t>(kayit.sonuc));
     }
     static_cast<void>(m_log.yaz(satir));
 }

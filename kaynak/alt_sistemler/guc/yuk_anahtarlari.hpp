@@ -26,13 +26,20 @@ class YukAnahtarlari
     YukAnahtarlari(const YukAnahtarlari&) = delete;
     YukAnahtarlari& operator=(const YukAnahtarlari&) = delete;
 
+    // GUVENLI modda ve geçersiz bir modda faydalı yük çalışamaz.
+    [[nodiscard]] static bool faydaliYukeIzinVarMi(GucModu mod) noexcept
+    {
+        return (mod == GucModu::NORMAL) || (mod == GucModu::DUSUK_GUC);
+    }
+
+    // faydaliYukIstendi: komutla kapatıldıysa false; mod izin verse de yük kapalı kalır.
     // Mod değişmese de her turda çağrılır: pin register'ında bir bit bozulduysa böylece düzelir.
-    void uygula(GucModu mod) noexcept
+    void uygula(GucModu mod, bool faydaliYukIstendi) noexcept
     {
         // Radyo hiç kapanmaz; kapansaydı uyduya bir daha komut gönderilemezdi.
         anahtarla(m_radyo, true);
         anahtarla(m_isitici, mod == GucModu::NORMAL);
-        anahtarla(m_faydaliYuk, (mod == GucModu::NORMAL) || (mod == GucModu::DUSUK_GUC));
+        anahtarla(m_faydaliYuk, faydaliYukIstendi && faydaliYukeIzinVarMi(mod));
     }
 
   private:

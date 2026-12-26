@@ -3,17 +3,17 @@
  * @brief   Kartı ve FreeRTOS'u denemek için üç görev. Faz 3'te yerlerini gerçek alt sistemler alacak.
  *
  * @gereksinim G-01
- * @bagimlilik driver/i_gpio.hpp, alt_sistemler/guc/guc_yonetimi.hpp, driver/i_sensor.hpp,
+ * @bagimlilik driver/i_gpio.hpp, alt_sistemler/guc/guc_yonetimi.hpp, telemetri/telemetri_kuyrugu.hpp,
  * enjeksiyon/hata_noktasi.hpp, rtos/task.hpp, rtos/log_task.hpp
  */
 #pragma once
 
 #include "alt_sistemler/guc/guc_yonetimi.hpp"
 #include "driver/i_gpio.hpp"
-#include "driver/i_sensor.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/task.hpp"
+#include "telemetri/telemetri_kuyrugu.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -60,27 +60,27 @@ class DurumTask final : public rtos::Task
     rtos::LogTask& m_log;
 };
 
-// Güç biriminin durumunu ve çevre sensörünün ölçümünü log'a yazar. Sensör yoksa veya kablosu çıkarsa
-// görev çalışmayı sürdürür.
-class SensorTask final : public rtos::Task
+// Güç biriminin durumunu ve telemetri kuyruğundaki ölçümleri log'a yazar. Kuyruğu boşaltan iş 3.6'da
+// haberleşme görevine geçecek.
+class TelemetriLogTask final : public rtos::Task
 {
   public:
     static constexpr uint32_t PERIYOT_MS = 1000U;
 
     template <std::size_t KELIME>
-    SensorTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, alt_sistemler::GucYonetimi& guc,
-               driver::ISensor& sensor, rtos::LogTask& log) noexcept
-        : Task("Sensor", oncelik, yigin), m_guc(guc), m_sensor(sensor), m_log(log)
+    TelemetriLogTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, alt_sistemler::GucYonetimi& guc,
+                     telemetri::TelemetriKuyrugu& kuyruk, rtos::LogTask& log) noexcept
+        : Task("TelemetriLog", oncelik, yigin), m_guc(guc), m_kuyruk(kuyruk), m_log(log)
     {
     }
 
   private:
     void calis() noexcept override;
     void gucuYaz() noexcept;
-    void cevreyiYaz() noexcept;
+    void cevreyiYaz(const telemetri::TelemetriKaydi& kayit) noexcept;
 
     alt_sistemler::GucYonetimi& m_guc;
-    driver::ISensor& m_sensor;
+    telemetri::TelemetriKuyrugu& m_kuyruk;
     rtos::LogTask& m_log;
 };
 

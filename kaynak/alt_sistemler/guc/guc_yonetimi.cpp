@@ -25,7 +25,7 @@ int32_t gucUw(const driver::GucOlcumu& olcum) noexcept
 
 GucYonetimi::GucYonetimi(driver::IGucOlcer& olcer, YukAnahtarlari& yukler, IKilit& kilit) noexcept
     : m_olcer(olcer), m_yukler(yukler), m_kilit(kilit), m_batarya(kilit), m_mod(GucModu::NORMAL, kilit),
-      m_sinir(GucModu::NORMAL, kilit)
+      m_sinir(GucModu::NORMAL, kilit), m_faydaliYukIstegi(YukIstegi::ACIK, kilit)
 {
 }
 
@@ -63,7 +63,7 @@ void GucYonetimi::uygula(GucModu mod) noexcept
 {
     const GucModu gecerli = enKisitli(mod, GucModu::NORMAL); // Geçersiz değer GUVENLI olur.
     m_mod.yaz(gecerli);
-    m_yukler.uygula(gecerli);
+    m_yukler.uygula(gecerli, faydaliYukIstendiMi());
 }
 
 GucModu GucYonetimi::mod() noexcept
@@ -74,6 +74,23 @@ GucModu GucYonetimi::mod() noexcept
 void GucYonetimi::sinirla(GucModu enSerbest) noexcept
 {
     m_sinir.yaz(enSerbest);
+}
+
+void GucYonetimi::faydaliYukuAc(bool ac) noexcept
+{
+    m_faydaliYukIstegi.yaz(ac ? YukIstegi::ACIK : YukIstegi::KAPALI);
+}
+
+bool GucYonetimi::faydaliYukAcikMi() noexcept
+{
+    return faydaliYukIstendiMi() && YukAnahtarlari::faydaliYukeIzinVarMi(mod());
+}
+
+bool GucYonetimi::faydaliYukIstendiMi() noexcept
+{
+    YukIstegi istek = YukIstegi::KAPALI;
+    static_cast<void>(m_faydaliYukIstegi.oku(istek)); // DUZELTILEMEDI'de KAPALI kalır (KOD_STANDART §6).
+    return istek == YukIstegi::ACIK;
 }
 
 GucDurumu GucYonetimi::durum() noexcept

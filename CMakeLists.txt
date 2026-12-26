@@ -84,6 +84,7 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
 
     # FreeRTOS'a bağlı, ama donanımdan bağımsız kod.
     add_library(kupuydu_rtos STATIC
+        kaynak/alt_sistemler/faydali_yuk/faydali_yuk_task.cpp
         kaynak/alt_sistemler/guc/guc_oylayici_task.cpp
         kaynak/alt_sistemler/guc/guc_task.cpp
         kaynak/alt_sistemler/guc/karar_kanali.cpp
@@ -93,6 +94,7 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
         kaynak/rtos/log_task.cpp
         kaynak/rtos/paylasilan_i2c.cpp
         kaynak/rtos/task.cpp
+        kaynak/telemetri/telemetri_kuyrugu.cpp
     )
     target_link_libraries(kupuydu_rtos PUBLIC kupuydu_cekirdek freertos_kernel PRIVATE kupuydu_ucus_kisitlari)
     if(KUPUYDU_HATA_ENJEKSIYONU)

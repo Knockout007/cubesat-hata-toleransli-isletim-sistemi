@@ -9,6 +9,7 @@
  */
 #include "platform/stm32f4/uygulama.h"
 
+#include "alt_sistemler/faydali_yuk/faydali_yuk_task.hpp"
 #include "alt_sistemler/guc/guc_oylayici_task.hpp"
 #include "alt_sistemler/guc/guc_task.hpp"
 #include "alt_sistemler/guc/guc_yonetimi.hpp"
@@ -31,6 +32,7 @@
 #include "rtos/kritik_bolge.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/paylasilan_i2c.hpp"
+#include "telemetri/telemetri_kuyrugu.hpp"
 
 #include "main.h"
 
@@ -51,6 +53,7 @@ namespace
 using kupuydu::DogrulamaKaydi;
 using kupuydu::SatirYazici;
 using kupuydu::Sonuc;
+using kupuydu::alt_sistemler::FaydaliYukTask;
 using kupuydu::alt_sistemler::GucModu;
 using kupuydu::alt_sistemler::GucOylayiciTask;
 using kupuydu::alt_sistemler::GucTask;
@@ -75,13 +78,15 @@ using kupuydu::stm32f4::I2cDriver;
 using kupuydu::stm32f4::IwdgDriver;
 using kupuydu::stm32f4::LedTask;
 using kupuydu::stm32f4::RtcYedekBellek;
-using kupuydu::stm32f4::SensorTask;
+using kupuydu::stm32f4::TelemetriLogTask;
 using kupuydu::stm32f4::UartDriver;
+using kupuydu::telemetri::TelemetriKuyrugu;
 
 // Sayı büyüdükçe öncelik artar; 0 boşta görevinindir.
 constexpr UBaseType_t LOG_ONCELIGI = 1U;
 constexpr UBaseType_t DURUM_ONCELIGI = 2U;
-constexpr UBaseType_t SENSOR_ONCELIGI = 2U;
+constexpr UBaseType_t TELEMETRI_LOG_ONCELIGI = 2U;
+constexpr UBaseType_t FAYDALI_YUK_ONCELIGI = 2U;
 constexpr UBaseType_t LED_ONCELIGI = 3U;
 constexpr UBaseType_t GUC_ONCELIGI = 3U;
 constexpr UBaseType_t OYLAYICI_ONCELIGI = 4U; // Kilitlenen bir kopya oylamayı durduramasın.
@@ -92,13 +97,16 @@ constexpr UBaseType_t DENETLEYICI_ONCELIGI = configMAX_PRIORITIES - 1U;
 constexpr uint32_t GUC_ZAMAN_ASIMI_MS = 1500U;
 constexpr uint32_t OYLAYICI_ZAMAN_ASIMI_MS = 1200U; // Altındaki görevlerden önce fark edilmeli.
 constexpr uint32_t LED_ZAMAN_ASIMI_MS = 3U * LedTask::PERIYOT_MS;
-constexpr uint32_t SENSOR_ZAMAN_ASIMI_MS = 3U * SensorTask::PERIYOT_MS;
+constexpr uint32_t FAYDALI_YUK_ZAMAN_ASIMI_MS = 3U * FaydaliYukTask::PERIYOT_MS;
+constexpr uint32_t TELEMETRI_LOG_ZAMAN_ASIMI_MS = 3U * TelemetriLogTask::PERIYOT_MS;
 constexpr uint32_t DURUM_ZAMAN_ASIMI_MS = 3U * DurumTask::PERIYOT_MS;
 static_assert(OYLAYICI_ZAMAN_ASIMI_MS < GUC_ZAMAN_ASIMI_MS);
 static_assert(OYLAYICI_ZAMAN_ASIMI_MS < LED_ZAMAN_ASIMI_MS);
 static_assert(GucTask::GIRDI_BEKLEME_MS < GUC_ZAMAN_ASIMI_MS);
-static_assert(GUC_ZAMAN_ASIMI_MS < SENSOR_ZAMAN_ASIMI_MS);
-static_assert(LED_ZAMAN_ASIMI_MS < SENSOR_ZAMAN_ASIMI_MS);
+static_assert(GUC_ZAMAN_ASIMI_MS < FAYDALI_YUK_ZAMAN_ASIMI_MS);
+static_assert(GUC_ZAMAN_ASIMI_MS < TELEMETRI_LOG_ZAMAN_ASIMI_MS);
+static_assert(LED_ZAMAN_ASIMI_MS < FAYDALI_YUK_ZAMAN_ASIMI_MS);
+static_assert(LED_ZAMAN_ASIMI_MS < TELEMETRI_LOG_ZAMAN_ASIMI_MS);
 static_assert(LED_ZAMAN_ASIMI_MS < DURUM_ZAMAN_ASIMI_MS);
 
 constexpr uint32_t KARARLI_SURE_MS = 60'000U; // K-023
@@ -106,11 +114,12 @@ constexpr uint32_t KARARLI_SURE_MS = 60'000U; // K-023
 constexpr uint32_t YIGIN_KELIME = 256U;
 TaskYigini<YIGIN_KELIME> s_logYigini;
 TaskYigini<YIGIN_KELIME> s_durumYigini;
+TaskYigini<YIGIN_KELIME> s_telemetriLogYigini;
 TaskYigini<YIGIN_KELIME> s_ledYigini;
 TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
 std::array<TaskYigini<YIGIN_KELIME>, KararKanali::KOPYA_SAYISI> s_gucYiginlari;
 // Sensör okuyan görevlerde driver, I2C ve HAL iç içe çağrılır.
-TaskYigini<2U * YIGIN_KELIME> s_sensorYigini;
+TaskYigini<2U * YIGIN_KELIME> s_faydaliYukYigini;
 TaskYigini<2U * YIGIN_KELIME> s_oylayiciYigini;
 
 UartDriver s_uart(huart2);
@@ -121,8 +130,8 @@ Ina3221Driver s_gucOlcer(s_i2c);
 Bmp180Driver s_cevreSensoru(s_i2c, s_gecikme);
 GpioDriver s_radyoYuku(YUK_RADYO_GPIO_Port, YUK_RADYO_Pin);
 GpioDriver s_isiticiYuku(YUK_ISITICI_GPIO_Port, YUK_ISITICI_Pin);
-GpioDriver s_faydaliYuk(YUK_FAYDALI_GPIO_Port, YUK_FAYDALI_Pin);
-YukAnahtarlari s_yukler(s_radyoYuku, s_isiticiYuku, s_faydaliYuk);
+GpioDriver s_faydaliYukPini(YUK_FAYDALI_GPIO_Port, YUK_FAYDALI_Pin);
+YukAnahtarlari s_yukler(s_radyoYuku, s_isiticiYuku, s_faydaliYukPini);
 KritikBolge s_kritikBolge;
 GucYonetimi s_guc(s_gucOlcer, s_yukler, s_kritikBolge);
 GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
@@ -131,7 +140,11 @@ RtcYedekBellek s_yedekBellek;
 ResetKaydi s_resetKaydi(s_yedekBellek);
 LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
-SensorTask s_sensor(SENSOR_ONCELIGI, s_sensorYigini, s_guc, s_cevreSensoru, s_log);
+TelemetriKuyrugu s_telemetriKuyrugu;
+FaydaliYukTask s_faydaliYuk(FAYDALI_YUK_ONCELIGI, s_faydaliYukYigini, s_guc, s_cevreSensoru,
+                            s_telemetriKuyrugu);
+TelemetriLogTask s_telemetriLog(TELEMETRI_LOG_ONCELIGI, s_telemetriLogYigini, s_guc, s_telemetriKuyrugu,
+                                s_log);
 HataNoktasi s_hataNoktasi(s_log);
 std::array<HataNoktasi, KararKanali::KOPYA_SAYISI> s_gucHataNoktalari{HataNoktasi(s_log), HataNoktasi(s_log),
                                                                       HataNoktasi(s_log)};
@@ -248,10 +261,14 @@ extern "C" void uygulamayiBaslat(void)
 #endif
 
     gucBiriminiBaslat();
-    KUPUYDU_DOGRULA(s_denetleyici.izle(s_sensor, SENSOR_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_sensor.baslat() == Sonuc::BASARILI);
+    s_telemetriKuyrugu.kur();
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_faydaliYuk, FAYDALI_YUK_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_faydaliYuk.baslat() == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_telemetriLog, TELEMETRI_LOG_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_telemetriLog.baslat() == Sonuc::BASARILI);
 
-    // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi açık, LED görevi kapalıdır.
+    // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi açık, LED görevi kapalıdır. Faydalı yük
+    // görevi başlar ama GUVENLI modda ölçüm yapmaz.
     if (!acilis.guvenliMod)
     {
         KUPUYDU_DOGRULA(s_denetleyici.izle(s_led, LED_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);

@@ -280,3 +280,14 @@
 - **PC sonucu:** Tek kopya hatalarının hiçbiri modu değiştirmedi, iki bozuk kopya da bir kez yeniden başlatıldı.
 - **Sınırları:** Ölçüm ve oylayıcı tektir, onlardaki hata maskelenmez. İki kopya aynı yanlışı yaparsa yanlış karar çoğunluk olur;
   log yine "maskelendi" der, çünkü oylayıcı hangi tarafın doğru olduğunu bilemez. PC senaryosunda bu durum da gösterildi.
+
+### K-030 · Faydalı yük ve telemetri kuyruğu
+- **Yük iki koşulla açılır:** Yer komutu istemeli ve güç modu izin vermeli. GUVENLI modda komutla da açılamaz. İki koşula tek yerde,
+  `GucYonetimi` içinde bakılır; LED ile ölçüm görevi bu yüzden ayrı düşmez.
+- **Komut hatırlanır:** Güvenli mod bitince yük, komutla kapatılmadıysa kendiliğinden yeniden açılır. İstek TMR ile korunur, kaydı
+  kurtarılamazsa yük kapalı sayılır.
+- **Yük kapalıyken** sensöre dokunulmaz ve kayıt üretilmez. Görev kalp atışı vermeyi sürdürür; susması arıza sayılmasın.
+- **Kuyruk dolarsa en eski kayıt atılır** (16 kayıt, yaklaşık 16 saniye) ve atılan sayılır. Bağlantı dönünce en güncel durum gider.
+- **Sensör hatası da kayıttır:** Yer istasyonu "veri yok" ile "sensör arızalı" durumlarını ayırabilsin.
+- **Sınırı:** BMP180 doğrudan 3,3 V'a bağlıdır. "Kapalı" yük, sensörün okunmaması ve yük LED'inin sönmesidir; sensörün kendi beslemesi
+  kesilmez.
