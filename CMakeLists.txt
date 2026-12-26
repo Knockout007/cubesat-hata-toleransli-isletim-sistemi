@@ -26,6 +26,9 @@ target_compile_options(kupuydu_ucus_kisitlari INTERFACE -fno-exceptions -fno-rtt
 
 # Donanımdan bağımsız çekirdek. Yeni .cpp dosyası ekleyince bu listeye yaz.
 add_library(kupuydu_cekirdek STATIC
+    kaynak/alt_sistemler/guc/batarya_modeli.cpp
+    kaynak/alt_sistemler/guc/guc_modu.cpp
+    kaynak/alt_sistemler/guc/guc_yonetimi.cpp
     kaynak/driver/bmp180_driver.cpp
     kaynak/driver/ina3221_driver.cpp
     kaynak/enjeksiyon/enjeksiyon_komutu.cpp

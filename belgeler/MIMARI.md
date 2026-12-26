@@ -66,7 +66,8 @@ Kısa sürede N kez reset olursa sistem **güvenli moda** açılır (yalnızca g
 
 ## 4. Kritik değişkenler (TMR ile korunacak)
 
-Fazlarda güncellenecek. İlk liste: güç modu, batarya eşikleri, boot sayacı, görev sağlık bayrakları, telemetri nonce sayacı.
+Fazlarda güncellenecek. Şimdiki liste: güç modu, güç modu sınırı, batarya enerjisi, boot sayacı, görev sağlık bayrakları, telemetri
+nonce sayacı. Batarya eşikleri değişmediği için Flash'ta durur (K-028).
 
 Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin paylaştığı değişken `PaylasilanTmr` ile tutulur (K-018).
 

@@ -9,6 +9,7 @@
  */
 #include "platform/stm32f4/uygulama.h"
 
+#include "alt_sistemler/guc/guc_yonetimi.hpp"
 #include "driver/bmp180_driver.hpp"
 #include "driver/ina3221_driver.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
@@ -24,6 +25,7 @@
 #include "platform/stm32f4/reset_driver.hpp"
 #include "platform/stm32f4/uart_driver.hpp"
 #include "rtos/gecikme.hpp"
+#include "rtos/kritik_bolge.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/paylasilan_i2c.hpp"
 
@@ -45,6 +47,9 @@ namespace
 using kupuydu::DogrulamaKaydi;
 using kupuydu::SatirYazici;
 using kupuydu::Sonuc;
+using kupuydu::alt_sistemler::GucModu;
+using kupuydu::alt_sistemler::GucYonetimi;
+using kupuydu::alt_sistemler::YukAnahtarlari;
 using kupuydu::driver::Bmp180Driver;
 using kupuydu::driver::Ina3221Driver;
 using kupuydu::enjeksiyon::HataNoktasi;
@@ -53,6 +58,7 @@ using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::hata_tolerans::ResetNedeni;
 using kupuydu::rtos::Gecikme;
+using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::PaylasilanI2c;
 using kupuydu::rtos::TaskYigini;
@@ -95,13 +101,19 @@ PaylasilanI2c s_i2c(s_i2cHatti); // Görevler hatta yalnızca bunun üzerinden e
 Gecikme s_gecikme;
 Ina3221Driver s_gucOlcer(s_i2c);
 Bmp180Driver s_cevreSensoru(s_i2c, s_gecikme);
+GpioDriver s_radyoYuku(YUK_RADYO_GPIO_Port, YUK_RADYO_Pin);
+GpioDriver s_isiticiYuku(YUK_ISITICI_GPIO_Port, YUK_ISITICI_Pin);
+GpioDriver s_faydaliYuk(YUK_FAYDALI_GPIO_Port, YUK_FAYDALI_Pin);
+YukAnahtarlari s_yukler(s_radyoYuku, s_isiticiYuku, s_faydaliYuk);
+KritikBolge s_kritikBolge;
+GucYonetimi s_guc(s_gucOlcer, s_yukler, s_kritikBolge);
 GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
 IwdgDriver s_iwdg;
 RtcYedekBellek s_yedekBellek;
 ResetKaydi s_resetKaydi(s_yedekBellek);
 LogTask s_log(s_uart, LOG_ONCELIGI, s_logYigini);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
-SensorTask s_sensor(SENSOR_ONCELIGI, s_sensorYigini, s_gucOlcer, s_cevreSensoru, s_log);
+SensorTask s_sensor(SENSOR_ONCELIGI, s_sensorYigini, s_guc, s_cevreSensoru, s_log);
 HataNoktasi s_hataNoktasi(s_log);
 LedTask s_led(LED_ONCELIGI, s_ledYigini, s_yesilLed, s_log, s_hataNoktasi);
 DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg, s_log, s_resetKaydi,
@@ -177,6 +189,10 @@ extern "C" void uygulamayiBaslat(void)
     const AcilisDurumu acilis = s_resetKaydi.acilisiKaydet(neden);
     acilisiYaz(neden, acilis);
     i2cHattiniHazirla();
+    if (acilis.guvenliMod)
+    {
+        s_guc.sinirla(GucModu::GUVENLI);
+    }
 
     s_log.kuyruguKur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_durum, DURUM_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
@@ -188,14 +204,14 @@ extern "C" void uygulamayiBaslat(void)
     KUPUYDU_DOGRULA(s_enjektor.baslat() == Sonuc::BASARILI);
 #endif
 
-    // Güvenli modda yalnızca vazgeçilmez görevler çalışır. Şimdilik LED ve sensör görevi, ileride faydalı yük
-    // kapalı kalacak.
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_sensor, SENSOR_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_sensor.baslat() == Sonuc::BASARILI);
+
+    // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi açık, LED görevi kapalıdır.
     if (!acilis.guvenliMod)
     {
         KUPUYDU_DOGRULA(s_denetleyici.izle(s_led, LED_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
         KUPUYDU_DOGRULA(s_led.baslat() == Sonuc::BASARILI);
-        KUPUYDU_DOGRULA(s_denetleyici.izle(s_sensor, SENSOR_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-        KUPUYDU_DOGRULA(s_sensor.baslat() == Sonuc::BASARILI);
     }
     KUPUYDU_DOGRULA(s_denetleyici.baslat() == Sonuc::BASARILI);
 

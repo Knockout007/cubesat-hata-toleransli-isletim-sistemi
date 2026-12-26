@@ -3,13 +3,13 @@
  * @brief   Kartı ve FreeRTOS'u denemek için üç görev. Faz 3'te yerlerini gerçek alt sistemler alacak.
  *
  * @gereksinim G-01
- * @bagimlilik driver/i_gpio.hpp, driver/i_guc_olcer.hpp, driver/i_sensor.hpp, enjeksiyon/hata_noktasi.hpp,
- * rtos/task.hpp, rtos/log_task.hpp
+ * @bagimlilik driver/i_gpio.hpp, alt_sistemler/guc/guc_yonetimi.hpp, driver/i_sensor.hpp,
+ * enjeksiyon/hata_noktasi.hpp, rtos/task.hpp, rtos/log_task.hpp
  */
 #pragma once
 
+#include "alt_sistemler/guc/guc_yonetimi.hpp"
 #include "driver/i_gpio.hpp"
-#include "driver/i_guc_olcer.hpp"
 #include "driver/i_sensor.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
 #include "rtos/log_task.hpp"
@@ -60,25 +60,26 @@ class DurumTask final : public rtos::Task
     rtos::LogTask& m_log;
 };
 
-// İki sensörü okuyup log'a yazar. Sensör yoksa veya kablosu çıkarsa görev çalışmayı sürdürür.
+// Güç birimini çalıştırır, çevre sensörünü okur ve ikisini log'a yazar. Sensör yoksa veya kablosu çıkarsa
+// görev çalışmayı sürdürür.
 class SensorTask final : public rtos::Task
 {
   public:
     static constexpr uint32_t PERIYOT_MS = 1000U;
 
     template <std::size_t KELIME>
-    SensorTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, driver::IGucOlcer& gucOlcer,
+    SensorTask(UBaseType_t oncelik, rtos::TaskYigini<KELIME>& yigin, alt_sistemler::GucYonetimi& guc,
                driver::ISensor& sensor, rtos::LogTask& log) noexcept
-        : Task("Sensor", oncelik, yigin), m_gucOlcer(gucOlcer), m_sensor(sensor), m_log(log)
+        : Task("Sensor", oncelik, yigin), m_guc(guc), m_sensor(sensor), m_log(log)
     {
     }
 
   private:
     void calis() noexcept override;
-    void gucuYaz() noexcept;
+    void gucuYonet() noexcept;
     void cevreyiYaz() noexcept;
 
-    driver::IGucOlcer& m_gucOlcer;
+    alt_sistemler::GucYonetimi& m_guc;
     driver::ISensor& m_sensor;
     rtos::LogTask& m_log;
 };

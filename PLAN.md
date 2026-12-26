@@ -139,6 +139,7 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
   Durum: driver'lar yazıldı, sahte I2C ile test edildi. Kablolama ve gerçek okuma kart gelince yapılacak (tarif: KURULUM.md).
 - [ ] **3.3 `GucYonetimi`.** NORMAL / DUSUK_GUC / GUVENLI modları, histerezisli eşikler, LED yükleriyle yük atma.
   Çıktı: mod geçiş mantığı PC'de birim testli, kartta LED'ler moda göre açılıp kapanıyor.
+  Durum: mantık yazıldı ve PC'de bir yörünge boyunca test edildi, kart için derleniyor; LED'ler kartta denenecek.
 - [ ] **3.4 Görev TMR.** Güç modu kararı üç `GucTask` kopyasında; `GucOylayiciTask` oylar ve uygular.
   Çıktı: kopyalardan biri bozulunca oylanan karar değişmiyor, uyuşmazlık log'lanıyor.
 - [ ] **3.5 `FaydaliYuk`.** Periyodik sensör ölçümü, komutla aç/kapa, güvenli modda otomatik kapanma.

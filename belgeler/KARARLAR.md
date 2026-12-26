@@ -248,3 +248,19 @@
   sensör için kartı resetlemek gerekmez.
 - **Hatalı veri:** Kimliği yanlış, kalibrasyonu geçersiz veya ölçüm aralığı dışında kalan BMP180 sonucu hata sayılır, kullanılmaz.
 - **Kartta doğrulanacak:** INA3221 modülünün şönt değeri (R100 = 0,1 ohm varsayıldı), adresi (0x40 varsayıldı) ve IN+ uçları.
+
+### K-028 · Güç modları ve batarya modeli
+- **Yük atma sırası:** NORMAL'de üç yük açıktır. DUSUK_GUC'te ısıtıcı kapanır. GUVENLI'de faydalı yük de kapanır, yalnızca radyo kalır.
+  Radyo hiç kapanmaz; kapansaydı uyduya bir daha komut gönderilemezdi.
+- **Eşikler (batarya doluluğu):** %40'ın altında DUSUK_GUC, %20'nin altında GUVENLI. Çıkış eşikleri 10 puan yukarıdadır (%50 ve %30);
+  bu fark (histerezis) modun eşik çevresinde titremesini önler. Değerler ilk tahmindir.
+- **Batarya simüledir (D8):** Tüketim INA3221'den gerçek ölçümdür. Kapasite 1,8 J ve panel gücü 100 mW, 90 saniyelik yörüngede üç mod da
+  görülsün diye seçildi. PC'de üç yörünge oynatıldı: her yörüngede dört geçiş var, titreme yok.
+- **Karar saf fonksiyon:** Kopyaların kendi hafızası yoktur, hepsi ortak ve TMR ile korunan moddan başlar. Bozulan bir kopya sonraki turda
+  kendiliğinden düzelir.
+- **Komut yalnızca kısıtlar:** Yer istasyonu ve güvenli açılış, modun en az ne kadar kısıtlı olacağını belirler. Batarya boşken yük açtırmak
+  mümkün değildir.
+- **Belirsizlikte güvenli yön:** Akım ölçülemezse bütün yükler açık sayılır. Batarya kaydı kurtarılamazsa batarya boş, mod kaydı
+  kurtarılamazsa mod GUVENLI sayılır.
+- **Sınırı:** Kart resetlenince batarya dolu başlar, çünkü model RAM'dedir. Gerçek uyduda doluluk yeniden ölçülürdü.
+- **Kartta doğrulanacak:** LED'lerin gerçek akımı. Yaklaşık 6 mA varsayıldı; farklı çıkarsa kapasite ve panel gücü ona göre değişir.

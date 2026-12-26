@@ -76,35 +76,37 @@ void SensorTask::calis() noexcept
     TickType_t sonUyanma = xTaskGetTickCount();
     for (;;)
     {
-        gucuYaz();
+        gucuYonet();
         cevreyiYaz();
         kalpAtisi();
         periyotBekle(sonUyanma, PERIYOT_MS);
     }
 }
 
-void SensorTask::gucuYaz() noexcept
+void SensorTask::gucuYonet() noexcept
 {
     constexpr int32_t UA_BOLU_ONDA_MA = 100;
 
+    static_cast<void>(m_guc.olc(PERIYOT_MS)); // Sonuç aşağıda durumdan okunur.
+    m_guc.uygula(m_guc.kararVer());
+
+    const alt_sistemler::GucDurumu durum = m_guc.durum();
     SatirYazici satir;
-    satir.metin("[guc]");
-    for (uint32_t kanal = 0U; kanal < driver::IGucOlcer::KANAL_SAYISI; ++kanal)
+    satir.metin("[guc] ")
+        .metin(alt_sistemler::gucModuAdi(durum.mod))
+        .metin(", batarya binde ")
+        .sayi(durum.dolulukBinde);
+    if (durum.olcumSonucu == Sonuc::BASARILI)
     {
-        driver::GucOlcumu olcum;
-        const Sonuc sonuc = m_gucOlcer.oku(kanal, olcum);
-        if (sonuc != Sonuc::BASARILI)
+        satir.metin(", ").isaretliSayi(durum.kanallar[0].gerilimMv).metin(" mV, mA");
+        for (const driver::GucOlcumu& kanal : durum.kanallar)
         {
-            satir.metin(" INA3221 okunamadi, sonuc ").sayi(static_cast<uint32_t>(sonuc));
-            break;
+            satir.metin(" ").ondaBirlik(kanal.akimUa / UA_BOLU_ONDA_MA);
         }
-        satir.metin(" kanal ")
-            .sayi(kanal + 1U)
-            .metin(": ")
-            .isaretliSayi(olcum.gerilimMv)
-            .metin(" mV ")
-            .ondaBirlik(olcum.akimUa / UA_BOLU_ONDA_MA)
-            .metin(" mA");
+    }
+    else
+    {
+        satir.metin(", INA3221 okunamadi, sonuc ").sayi(static_cast<uint32_t>(durum.olcumSonucu));
     }
     static_cast<void>(m_log.yaz(satir));
 }

@@ -59,6 +59,12 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define LED_YESIL_Pin GPIO_PIN_5
 #define LED_YESIL_GPIO_Port GPIOA
+#define YUK_RADYO_Pin GPIO_PIN_6
+#define YUK_RADYO_GPIO_Port GPIOA
+#define YUK_ISITICI_Pin GPIO_PIN_7
+#define YUK_ISITICI_GPIO_Port GPIOA
+#define YUK_FAYDALI_Pin GPIO_PIN_6
+#define YUK_FAYDALI_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

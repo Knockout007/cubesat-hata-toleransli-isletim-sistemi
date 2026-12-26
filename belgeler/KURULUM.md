@@ -100,8 +100,13 @@ Kablolar, kart USB'den **çıkarılmışken** takılır. Kartın yan başlıklar
 | Kart D15 (PB8) | INA3221 SCL, BMP180 SCL |
 | Kart D14 (PB9) | INA3221 SDA, BMP180 SDA |
 
-LED yükleri (her kanal için): kart 3V3, INA3221 IN+, IN-, 220 ohm direnç, LED'in uzun bacağı, kısa bacağı, pin. Pinler 3.3'te belirlenecek;
-o zamana kadar kısa bacak GND'ye bağlanır ve LED sürekli yanar.
+LED yükleri (her kanal için sırayla): kart 3V3, INA3221 IN+, IN-, 220 ohm direnç, LED'in uzun bacağı, kısa bacağı, pin.
+
+| INA3221 kanalı | Yük | LED | Pin |
+|:--------------:|-----|-----|-----|
+| 1 | Radyo | Kırmızı | D12 (PA6) |
+| 2 | Isıtıcı | Sarı | D11 (PA7) |
+| 3 | Faydalı yük | Yeşil | D10 (PB6) |
 
 Takmadan önce:
 

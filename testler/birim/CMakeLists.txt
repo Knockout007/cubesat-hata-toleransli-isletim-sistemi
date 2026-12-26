@@ -21,6 +21,8 @@ add_executable(birim_testler
     test_dogrula.cpp
     test_dogrula_ucus.cpp
     test_enjeksiyon_komutu.cpp
+    test_guc_modu.cpp
+    test_guc_yonetimi.cpp
     test_hamming_secded.cpp
     test_ina3221_driver.cpp
     test_kilit.cpp

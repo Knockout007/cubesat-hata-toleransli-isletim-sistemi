@@ -1,0 +1,87 @@
+/**
+ * @file    guc_yonetimi.hpp
+ * @brief   Güç birimi: yükleri ölçer, batarya hesabını tutar, güç moduna karar verir ve uygular.
+ *
+ * @details Bir tur üç ayrı adımdır: olc(), kararVer(), uygula(). Ayrı olmalarının nedeni görev TMR'ıdır
+ * (3.4): kararVer() üç görevde ayrı ayrı çalışır, oylanan karar tek yerde uygulanır.
+ *
+ * @gereksinim G-02, G-04
+ * @bagimlilik alt_sistemler/guc, driver/i_guc_olcer.hpp, hata_tolerans/paylasilan_tmr.hpp
+ */
+#pragma once
+
+#include "alt_sistemler/guc/batarya_modeli.hpp"
+#include "alt_sistemler/guc/guc_modu.hpp"
+#include "alt_sistemler/guc/yuk_anahtarlari.hpp"
+#include "driver/i_guc_olcer.hpp"
+#include "hata_tolerans/paylasilan_tmr.hpp"
+#include "ortak/kilit.hpp"
+#include "ortak/sonuc.hpp"
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+
+namespace kupuydu::alt_sistemler
+{
+
+// Log ve telemetri için güç biriminin anlık durumu.
+struct GucDurumu
+{
+    GucModu mod = GucModu::GUVENLI;
+    uint32_t dolulukBinde = 0U;
+    bool guneste = false;
+    Sonuc olcumSonucu = Sonuc::DONANIM_HATASI; // BASARILI değilse kanallar eski değerlerdir.
+    std::array<driver::GucOlcumu, driver::IGucOlcer::KANAL_SAYISI> kanallar{};
+};
+
+class GucYonetimi
+{
+  public:
+    // Ölçüm alınamazsa yük başına varsayılan tüketim: 3,3 V, yaklaşık 6 mA'lik bir LED kolu.
+    static constexpr int32_t VARSAYILAN_YUK_UW = 20'000;
+
+    // kilit: durumu paylaşan görevler arasında kullanılır (kartta rtos::KritikBolge).
+    GucYonetimi(driver::IGucOlcer& olcer, YukAnahtarlari& yukler, IKilit& kilit) noexcept;
+
+    GucYonetimi(const GucYonetimi&) = delete;
+    GucYonetimi& operator=(const GucYonetimi&) = delete;
+
+    // Kanalları ölçer ve batarya hesabını gecenMs kadar ilerletir. Yalnızca tek bir görev çağırır.
+    // Ölçüm başarısızsa bütün yükler açıkmış gibi hesaplanır: batarya olduğundan dolu görünmesin.
+    // Dönüş: ölçümün sonucu.
+    [[nodiscard]] Sonuc olc(uint32_t gecenMs) noexcept;
+
+    // Bu anki duruma göre hangi modda olunması gerektiğini döndürür. Hiçbir şeyi değiştirmez.
+    [[nodiscard]] GucModu kararVer() noexcept;
+
+    // Modu kaydeder ve yükleri ona göre açıp kapatır. Yalnızca tek bir görev çağırır.
+    void uygula(GucModu mod) noexcept;
+
+    // Şimdiki mod. Kayıt kurtarılamaz biçimde bozulduysa GUVENLI döner.
+    [[nodiscard]] GucModu mod() noexcept;
+
+    // Modun en az bu kadar kısıtlı olmasını sağlar; NORMAL sınırı kaldırır. Yer istasyonu komutu ve güvenli
+    // açılış bunu kullanır. Batarya boşken daha serbest bir moda zorlamak bilerek mümkün değildir.
+    void sinirla(GucModu enSerbest) noexcept;
+
+    // Senaryo oynatıcı güneş/gölge geçişini buradan bildirir. Açılışta güneşte sayılır.
+    void guneseAl(bool guneste) noexcept { m_guneste = guneste; }
+
+    [[nodiscard]] GucDurumu durum() noexcept;
+
+  private:
+    [[nodiscard]] static GucModu guvenliOku(hata_tolerans::PaylasilanTmr<GucModu>& degisken) noexcept;
+
+    driver::IGucOlcer& m_olcer;
+    YukAnahtarlari& m_yukler;
+    IKilit& m_kilit;
+    BataryaModeli m_batarya;
+    hata_tolerans::PaylasilanTmr<GucModu> m_mod;
+    hata_tolerans::PaylasilanTmr<GucModu> m_sinir;
+    std::atomic<bool> m_guneste{true};
+    Sonuc m_olcumSonucu = Sonuc::DONANIM_HATASI;
+    std::array<driver::GucOlcumu, driver::IGucOlcer::KANAL_SAYISI> m_kanallar{};
+};
+
+} // namespace kupuydu::alt_sistemler

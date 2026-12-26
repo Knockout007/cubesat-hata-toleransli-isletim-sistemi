@@ -1,0 +1,168 @@
+/**
+ * @file    test_guc_yonetimi.cpp
+ * @brief   alt_sistemler/guc/guc_yonetimi.hpp için birim testleri. Son test bir yörüngeyi baştan sona
+ * oynatır.
+ */
+#include "alt_sistemler/guc/guc_yonetimi.hpp"
+
+#include "platform/masaustu/sahte_gpio.hpp"
+
+#include <gtest/gtest.h>
+
+#include <vector>
+
+using kupuydu::KilitYok;
+using kupuydu::Sonuc;
+using kupuydu::alt_sistemler::BataryaModeli;
+using kupuydu::alt_sistemler::GucModu;
+using kupuydu::alt_sistemler::GucYonetimi;
+using kupuydu::alt_sistemler::YukAnahtarlari;
+using kupuydu::driver::GucOlcumu;
+using kupuydu::driver::IGucOlcer;
+using kupuydu::masaustu::SahteGpio;
+
+namespace
+{
+
+constexpr uint32_t TUR_MS = 500U;
+
+// Düzeneği taklit eder: pin 0 iken yük açıktır ve akım çeker.
+class SahteYukler final : public IGucOlcer
+{
+  public:
+    Sonuc oku(uint32_t kanal, GucOlcumu& cikti) noexcept override
+    {
+        if (sonuc == Sonuc::BASARILI)
+        {
+            cikti = {3300, acikMi(kanal) ? 6000 : 0};
+        }
+        return sonuc;
+    }
+
+    bool acikMi(uint32_t kanal) const { return !pinler[kanal].oku(); }
+
+    std::array<SahteGpio, KANAL_SAYISI> pinler; // radyo, ısıtıcı, faydalı yük
+    Sonuc sonuc = Sonuc::BASARILI;
+};
+
+} // namespace
+
+class GucYonetimiTesti : public ::testing::Test
+{
+  protected:
+    void SetUp() override { m_guc.uygula(GucModu::NORMAL); }
+
+    GucModu turAt(uint32_t gecenMs = TUR_MS)
+    {
+        static_cast<void>(m_guc.olc(gecenMs));
+        m_guc.uygula(m_guc.kararVer());
+        return m_guc.mod();
+    }
+
+    void yukleriDogrula(bool radyo, bool isitici, bool faydaliYuk)
+    {
+        EXPECT_EQ(m_yukler.acikMi(0U), radyo);
+        EXPECT_EQ(m_yukler.acikMi(1U), isitici);
+        EXPECT_EQ(m_yukler.acikMi(2U), faydaliYuk);
+    }
+
+    SahteYukler m_yukler;
+    YukAnahtarlari m_anahtarlar{m_yukler.pinler[0], m_yukler.pinler[1], m_yukler.pinler[2]};
+    KilitYok m_kilit;
+    GucYonetimi m_guc{m_yukler, m_anahtarlar, m_kilit};
+};
+
+TEST_F(GucYonetimiTesti, HerModKendiYukleriniAcar)
+{
+    yukleriDogrula(true, true, true);
+    m_guc.uygula(GucModu::DUSUK_GUC);
+    yukleriDogrula(true, false, true);
+    m_guc.uygula(GucModu::GUVENLI);
+    yukleriDogrula(true, false, false);
+}
+
+TEST_F(GucYonetimiTesti, GecersizModGuvenliOlarakUygulanir)
+{
+    m_guc.uygula(static_cast<GucModu>(0x40U));
+    EXPECT_EQ(m_guc.mod(), GucModu::GUVENLI);
+    yukleriDogrula(true, false, false);
+}
+
+TEST_F(GucYonetimiTesti, GolgedeOlculenTuketimKadarBosalir)
+{
+    m_guc.guneseAl(false);
+    ASSERT_EQ(m_guc.olc(10'000U), Sonuc::BASARILI);
+    // 3 x 3300 mV x 6 mA = 59,4 mW; 10 saniyede 594 mJ, 1800 mJ'nin binde 330'u.
+    EXPECT_EQ(m_guc.durum().dolulukBinde, 670U);
+}
+
+TEST_F(GucYonetimiTesti, DolulukSinirlarininDisinaCikmaz)
+{
+    ASSERT_EQ(m_guc.olc(1'000'000U), Sonuc::BASARILI);
+    EXPECT_EQ(m_guc.durum().dolulukBinde, 1000U);
+    m_guc.guneseAl(false);
+    ASSERT_EQ(m_guc.olc(1'000'000U), Sonuc::BASARILI);
+    EXPECT_EQ(m_guc.durum().dolulukBinde, 0U);
+}
+
+TEST_F(GucYonetimiTesti, OlcumYokkenButunYuklerAcikSayilir)
+{
+    m_guc.guneseAl(false);
+    m_guc.uygula(GucModu::GUVENLI);
+    m_yukler.sonuc = Sonuc::DONANIM_HATASI;
+    EXPECT_EQ(m_guc.olc(3'000U), Sonuc::DONANIM_HATASI);
+    EXPECT_EQ(m_guc.durum().olcumSonucu, Sonuc::DONANIM_HATASI);
+    EXPECT_EQ(m_guc.durum().dolulukBinde, 900U); // 3 x 20 mW x 3 s = 180 mJ
+}
+
+TEST_F(GucYonetimiTesti, KararVermekDurumuDegistirmez)
+{
+    m_guc.guneseAl(false);
+    ASSERT_EQ(m_guc.olc(25'000U), Sonuc::BASARILI);
+    EXPECT_EQ(m_guc.kararVer(), GucModu::GUVENLI);
+    EXPECT_EQ(m_guc.kararVer(), GucModu::GUVENLI);
+    EXPECT_EQ(m_guc.mod(), GucModu::NORMAL);
+}
+
+TEST_F(GucYonetimiTesti, SinirDahaKisitliModaZorlar)
+{
+    m_guc.sinirla(GucModu::GUVENLI);
+    EXPECT_EQ(turAt(), GucModu::GUVENLI);
+    EXPECT_EQ(turAt(), GucModu::GUVENLI);
+
+    m_guc.sinirla(GucModu::NORMAL);
+    EXPECT_EQ(turAt(), GucModu::DUSUK_GUC);
+    EXPECT_EQ(turAt(), GucModu::NORMAL);
+}
+
+TEST_F(GucYonetimiTesti, SinirBosBataryadaYukAcamaz)
+{
+    m_guc.guneseAl(false);
+    static_cast<void>(turAt(1'000'000U));
+    m_guc.sinirla(GucModu::NORMAL);
+    EXPECT_EQ(turAt(), GucModu::GUVENLI);
+}
+
+// D8'in PC karşılığı: 60 saniye güneş, 30 saniye gölge, üç tur.
+TEST_F(GucYonetimiTesti, YorungedeModlarTitremedenSirayla)
+{
+    const std::vector<GucModu> birTur{GucModu::DUSUK_GUC, GucModu::GUVENLI, GucModu::DUSUK_GUC,
+                                      GucModu::NORMAL};
+    for (uint32_t yorunge = 0U; yorunge < 3U; ++yorunge)
+    {
+        std::vector<GucModu> gecisler;
+        GucModu onceki = m_guc.mod();
+        for (uint32_t ms = 0U; ms < 90'000U; ms += TUR_MS)
+        {
+            m_guc.guneseAl(ms >= 30'000U);
+            const GucModu simdi = turAt();
+            if (simdi != onceki)
+            {
+                gecisler.push_back(simdi);
+            }
+            onceki = simdi;
+        }
+        EXPECT_EQ(gecisler, birTur) << "yorunge " << yorunge;
+        EXPECT_EQ(m_guc.durum().dolulukBinde, 1000U) << "yorunge " << yorunge;
+    }
+}
