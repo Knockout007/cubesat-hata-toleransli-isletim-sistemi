@@ -45,7 +45,7 @@ cubesat-hata-toleransli-isletim-sistemi/
 ├── araclar/
 │   ├── yer_istasyonu/       ← Python yer istasyonu
 │   │   ├── cekirdek/        ← seri port, paket ayrıştırma, şifre çözme (arayüzden bağımsız)
-│   │   └── gorunum/         ← Streamlit arayüzü (Faz 7, zaman kalırsa)
+│   │   └── gorunum/         ← PySide6 arayüzü (Faz 7, zaman kalırsa)
 │   ├── hata_enjeksiyonu/    ← Python: enjeksiyon kampanyalarını yönet
 │   ├── senaryo/             ← yörünge ve saldırı senaryoları
 │   └── analiz/              ← ham veriden grafik üreten betikler
@@ -211,14 +211,14 @@ Branch: `faz-6-rapor` · Tarih: 6–8 Oca
 - [ ] **6.4 Sunum ve canlı demo.** Kartta hata enjekte et, yer istasyonunda kurtarmayı canlı göster.
 - [ ] **6.5 Teslim.** Son merge, `v1.0` etiketi, readme.txt güncel.
 
-## Faz 7 — Yer istasyonu arayüzü (Streamlit) — zaman kalırsa
+## Faz 7 — Yer istasyonu arayüzü (PySide6) — zaman kalırsa
 
 Branch: `faz-7-arayuz` · Tarih: Faz 5 bittiyse 6 Oca · Amaç: sunumda canlı demo
 
 Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gibi kullanılır, üstüne yalnızca pencere giydirilir.
 
-- [ ] **7.1 Arka plan okuyucu.** Seri portu tek bir arka plan iş parçacığı (thread) okur, paketleri kuyruğa koyar.
-  Streamlit tarafı yalnızca kuyruktan okur. Çıktı: sayfa yenilense de bağlantı kopmuyor. (bkz. KARARLAR K-014)
+- [x] **7.1 Arka plan okuyucu.** Seri portu tek bir arka plan iş parçacığı (thread) okur, paketleri Qt'nin olay kuyruğuna koyar.
+  Pencere yalnızca kuyruktan alır. Çıktı: pencere meşgulken de bağlantı kopmuyor, paket kaybolmuyor. (bkz. KARARLAR K-014)
 - [ ] **7.2 Canlı telemetri paneli.** Akım, gerilim, simüle batarya, sıcaklık grafikleri; güç modu göstergesi.
   Çıktı: grafikler saniyede bir güncelleniyor.
 - [ ] **7.3 Hata tolerans paneli.** ECC düzeltme sayacı, TMR uyuşmazlık sayacı, watchdog kurtarma ve reset sayısı.
@@ -287,7 +287,7 @@ Branch: `faz-11-lora` · Süre: 1,5 gün · Ne zaman: Faz 5'ten sonra · **Ek ma
 - [ ] **11.3 Haberleşme katmanını bağla.** `Haberlesme` sınıfı `IUart` yerine `ILoraRadyo` ile de çalışır; paket formatı ve şifreleme değişmez.
   Çıktı: aynı telemetri kablosuz geliyor ve yer istasyonunda çözülüyor.
 - [ ] **11.4 Yer istasyonu tarafı.** İkinci LoRa modülü CP2102 ile PC'ye bağlanır; `cekirdek/` yalnızca port adını değiştirir.
-  Çıktı: Streamlit arayüzü (Faz 7 yapıldıysa) kablosuz veriyi gösteriyor.
+  Çıktı: PySide6 arayüzü (Faz 7 yapıldıysa) kablosuz veriyi gösteriyor.
 - [ ] **11.5 Faz testi.** 1.000 paketlik kablosuz deneme: paket kayıp oranı ve gecikme.
   Merge + `faz-11-tamam`.
 
