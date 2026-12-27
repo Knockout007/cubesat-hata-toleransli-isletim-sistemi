@@ -184,7 +184,7 @@ class KonsolTesti(unittest.TestCase):
         )
 
     def test_her_komut_karta_ulasir(self):
-        satirlar = [*konsol.KOMUTLAR, "hata girdi 1"]
+        satirlar = [*konsol.KOMUTLAR, "hata girdi 1", "seu ecc 60 42", "mbu tmr 0"]
         self.calistir(*satirlar, parcalar=[cerceve(1)])
         beklenen = [(komut.tur, komut.yuk) for komut in map(konsol.komutu_coz, satirlar)]
         self.assertEqual([(paket.tur, paket.yuk) for paket in self.hat.gelen], beklenen)

@@ -35,7 +35,7 @@ class SahteUart final : public driver::IUart
     [[nodiscard]] std::string metin() const { return {m_metin.data(), m_boyut}; }
 
   private:
-    std::array<char, 4096U> m_metin{};
+    std::array<char, 16384U> m_metin{};
     uint32_t m_boyut = 0U;
 };
 

@@ -183,7 +183,7 @@ Branch: `faz-5-olcumler` · Tarih: 4–6 Oca · Deneyler: D6, D9
 
 - [ ] **5.1 Enjektörü tamamla.** SEU/MBU bit çevirme; hedef bölge, oran ve seed komutla verilir; her enjeksiyon log'lanır.
   Çıktı: aynı seed ile iki koşu aynı enjeksiyon dizisini üretiyor.
-  Durum: enjektörün hedefi olacak ECC'li bölge ve tarama görevi yazıldı, PC'de denendi (K-039). Bit çeviren enjektör sırada.
+  Durum: enjektörün hedefi olacak ECC'li bölge, tarama görevi ve bit çeviren enjektör yazıldı (K-039, K-040). Çıktı PC'de gerçek FreeRTOS ile sağlandı, kart bekliyor.
 - [ ] **5.2 Koruma anahtarları.** TMR, ECC/scrubbing ve yazılım watchdog'u derleme bayrağıyla kapatılabilir.
   Çıktı: "korumasız" ve "korumalı" iki derleme.
 - [ ] **5.3 Yörünge senaryosu oynatıcı.** 90 dk'lık yörüngeyi 90 s'ye sıkıştırır: güneş/gölge, SAA, görüş penceresi.

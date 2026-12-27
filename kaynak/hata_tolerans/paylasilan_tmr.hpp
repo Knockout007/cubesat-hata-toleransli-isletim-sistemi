@@ -18,6 +18,11 @@
 #include "ortak/kilit.hpp"
 #include "ortak/sonuc.hpp"
 
+namespace kupuydu::enjeksiyon
+{
+class KritikDegiskenler; // Yalnızca deney derlemesinde kullanılır.
+}
+
 namespace kupuydu::hata_tolerans
 {
 
@@ -49,6 +54,8 @@ template <typename T> class PaylasilanTmr
     }
 
   private:
+    friend class enjeksiyon::KritikDegiskenler;
+
     TmrDegisken<T> m_degisken;
     IKilit& m_kilit;
 };

@@ -13,6 +13,7 @@
 #include "ortak/sabit_buffer.hpp"
 
 #include <cstdint>
+#include <string_view>
 
 namespace kupuydu::enjeksiyon
 {
@@ -29,12 +30,37 @@ enum class Komut : uint8_t
     GUC_GIRDI,     // "hata girdi N": N. güç kopyasının bir turluk girdisi bozulur.
     GUC_DURUM,     // "hata durum N": kopyanın durumu bozulur, yeniden başlayana kadar yanlış oy verir.
     GUC_DONGU,     // "hata kopya N": kopya sonsuz döngüye girer.
+    BIT_HATASI,    // "seu|mbu ecc|tmr ORAN [SEED]": belleğe rastgele bit hataları düşer.
+};
+
+enum class HataTuru : uint8_t
+{
+    SEU = 0, // Tek bit.
+    MBU,     // Aynı kelimede komşu iki bit.
+};
+constexpr uint32_t HATA_TURU_SAYISI = 2U;
+
+enum class HataBolgesi : uint8_t
+{
+    ECC = 0,
+    TMR,
+};
+constexpr uint32_t HATA_BOLGESI_SAYISI = 2U;
+
+struct BitHatasiIstegi
+{
+    HataTuru tur = HataTuru::SEU;
+    HataBolgesi bolge = HataBolgesi::ECC;
+    uint32_t oran = 0U; // Dakikadaki ortalama hata, 0 durdurur.
+    uint32_t seed = 0U;
+    bool seedVar = false; // Seed yazılmadıysa süren dizinin yalnızca oranı değişir.
 };
 
 struct KomutIstegi
 {
     Komut komut = Komut::YOK;
     uint32_t kopya = 0U; // Yalnızca GUC_ komutlarında anlamlıdır: 0, 1 veya 2 (komutta 1, 2, 3 yazılır).
+    BitHatasiIstegi bitHatasi; // Yalnızca BIT_HATASI komutunda anlamlıdır.
 };
 
 class KomutOkuyucu
@@ -47,6 +73,7 @@ class KomutOkuyucu
 
   private:
     [[nodiscard]] KomutIstegi satiriCoz() const noexcept;
+    [[nodiscard]] static KomutIstegi bitHatasiCoz(std::string_view satir) noexcept;
 
     SabitBuffer<char, EN_UZUN_KOMUT> m_satir;
     bool m_tasti = false;

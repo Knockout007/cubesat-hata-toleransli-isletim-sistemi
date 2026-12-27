@@ -223,12 +223,15 @@ void hardFaultUret() noexcept
 
 constexpr UBaseType_t ENJEKTOR_ONCELIGI = 1U;
 TaskYigini<YIGIN_KELIME> s_enjektorYigini;
+kupuydu::enjeksiyon::EccHedefi s_eccHedefi(s_eccBolgesi.data(), ECC_KELIME_SAYISI, s_kritikBolge);
+kupuydu::enjeksiyon::KritikDegiskenler s_kritikDegiskenler(s_guc, s_kritikBolge);
 kupuydu::enjeksiyon::HataEnjektoruTask
     s_enjektor(ENJEKTOR_ONCELIGI, s_enjektorYigini, s_enjektorKanali, s_log,
                {s_hataNoktasi,
                 s_denetleyici,
                 s_resetKaydi,
                 {&s_gucHataNoktalari[0], &s_gucHataNoktalari[1], &s_gucHataNoktalari[2]},
+                {&s_eccHedefi, &s_kritikDegiskenler},
                 &hardFaultUret});
 #endif
 

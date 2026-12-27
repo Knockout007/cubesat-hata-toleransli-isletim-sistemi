@@ -3,7 +3,7 @@
  * @brief   Simüle edilmiş batarya: ölçülen tüketimi düşer, güneşte panel gücünü ekler.
  *
  * @details Düzenekte gerçek batarya ve güneş paneli yoktur (DEGERLENDIRME D8). Tüketim gerçek ölçümdür,
- * enerji bütçesi modeldir. Enerji, bozulursa mod kararını yanıltacağı için TMR ile saklanır.
+ *          enerji bütçesi modeldir. Enerji, bozulursa mod kararını yanıltacağı için TMR ile saklanır.
  *
  * @gereksinim G-02, G-04, G-09
  * @bagimlilik hata_tolerans/paylasilan_tmr.hpp
@@ -36,6 +36,8 @@ class BataryaModeli
     [[nodiscard]] uint32_t dolulukBinde() noexcept;
 
   private:
+    friend class enjeksiyon::KritikDegiskenler;
+
     [[nodiscard]] int32_t enerjiUj() noexcept;
 
     hata_tolerans::PaylasilanTmr<int32_t> m_enerjiUj;

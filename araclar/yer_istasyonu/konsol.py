@@ -26,6 +26,7 @@ YARDIM = """Komutlar:
   yuk ac|kapa                faydalı yükü aç veya kapat
   gunes | golge              yörünge senaryosu: uydu güneşte veya gölgede
   hata ... | sayac sifirla   hata enjektörü, ör. "hata girdi 1"
+  seu|mbu ecc|tmr ORAN [SEED]  belleğe dakikada ORAN bit hatası (0 durdurur)
   yardim | cik"""
 
 KOMUTLAR: dict[str, p.Komut] = {
@@ -46,7 +47,7 @@ def komutu_coz(satir: str) -> p.Komut:
     satir = " ".join(satir.split())
     if satir in KOMUTLAR:
         return KOMUTLAR[satir]
-    if satir.startswith("hata "):
+    if satir.startswith(("hata ", "seu ", "mbu ")):
         return p.hata_enjekte_et(satir)
     raise ValueError(f"bilinmeyen komut: {satir} (yardim yaz)")
 

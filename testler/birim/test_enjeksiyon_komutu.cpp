@@ -8,6 +8,8 @@
 
 #include <string>
 
+using kupuydu::enjeksiyon::HataBolgesi;
+using kupuydu::enjeksiyon::HataTuru;
 using kupuydu::enjeksiyon::Komut;
 using kupuydu::enjeksiyon::KomutIstegi;
 using kupuydu::enjeksiyon::KomutOkuyucu;
@@ -91,4 +93,38 @@ TEST(KomutOkuyucu, FazlaUzunSatirReddedilirVeSonrakiKomutCalisir)
     KomutOkuyucu okuyucu;
     EXPECT_EQ(ver(okuyucu, std::string(KomutOkuyucu::EN_UZUN_KOMUT + 1U, 'a') + "\n"), Komut::BILINMEYEN);
     EXPECT_EQ(ver(okuyucu, "hata dongu\n"), Komut::DONGU);
+}
+
+TEST(KomutOkuyucu, BitHatasiKomutuTurBolgeOranVeSeedTasir)
+{
+    KomutOkuyucu okuyucu;
+    const KomutIstegi seu = istekVer(okuyucu, "seu ecc 60 42\n");
+    ASSERT_EQ(seu.komut, Komut::BIT_HATASI);
+    EXPECT_EQ(seu.bitHatasi.tur, HataTuru::SEU);
+    EXPECT_EQ(seu.bitHatasi.bolge, HataBolgesi::ECC);
+    EXPECT_EQ(seu.bitHatasi.oran, 60U);
+    EXPECT_TRUE(seu.bitHatasi.seedVar);
+    EXPECT_EQ(seu.bitHatasi.seed, 42U);
+
+    const KomutIstegi mbu = istekVer(okuyucu, "mbu tmr 0\n");
+    ASSERT_EQ(mbu.komut, Komut::BIT_HATASI);
+    EXPECT_EQ(mbu.bitHatasi.tur, HataTuru::MBU);
+    EXPECT_EQ(mbu.bitHatasi.bolge, HataBolgesi::TMR);
+    EXPECT_EQ(mbu.bitHatasi.oran, 0U);
+    EXPECT_FALSE(mbu.bitHatasi.seedVar);
+
+    const KomutIstegi enUzun = istekVer(okuyucu, "seu tmr 4294967295 4294967295\n");
+    ASSERT_EQ(enUzun.komut, Komut::BIT_HATASI);
+    EXPECT_EQ(enUzun.bitHatasi.seed, UINT32_MAX);
+}
+
+TEST(KomutOkuyucu, EksikVeyaBozukBitHatasiKomutuReddedilir)
+{
+    KomutOkuyucu okuyucu;
+    for (const char* satir :
+         {"seu", "seu ecc", "seu ecc ", "seu flash 60", "sel ecc 60", "seu ecc -1", "seu ecc 60x",
+          "seu ecc 60 x", "seu ecc 60 1 2", "seu ecc 4294967296", "seu  ecc 60"})
+    {
+        EXPECT_EQ(ver(okuyucu, std::string(satir) + "\n"), Komut::BILINMEYEN) << satir;
+    }
 }

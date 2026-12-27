@@ -8,20 +8,30 @@
 
 #include "driver/i_bayt_alici.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
+#include "enjeksiyon/hata_hedefi.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
+#include "rtos/kritik_bolge.hpp"
 
 #include <stream_buffer.h>
 
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstring>
+#include <sstream>
+#include <vector>
 
 using kupuydu::Sonuc;
+using kupuydu::enjeksiyon::EccHedefi;
 using kupuydu::enjeksiyon::HataEnjektoruTask;
 using kupuydu::enjeksiyon::HataNoktasi;
 using kupuydu::hata_tolerans::DenetleyiciTask;
+using kupuydu::hata_tolerans::HammingSecded;
+using kupuydu::hata_tolerans::KodKelimesi;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::hata_tolerans::ResetNedeni;
+using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::Task;
 using kupuydu::rtos::TaskYigini;
@@ -110,9 +120,18 @@ LogTask s_log(s_uart, 1U, s_logYigini);
 HataNoktasi s_nokta(s_log);
 HedefTask s_hedef(3U, s_hedefYigini, s_nokta);
 DenetleyiciTask s_denetleyici(5U, s_denetleyiciYigini, s_watchdog, s_log, s_resetKaydi, KARARLI_SURE_MS);
-HataEnjektoruTask
-    s_enjektor(1U, s_enjektorYigini, s_alici, s_log,
-               {s_nokta, s_denetleyici, s_resetKaydi, {&s_nokta, &s_nokta, &s_nokta}, &sahteHardFault});
+KritikBolge s_kritikBolge;
+std::array<KodKelimesi, 1024U> s_bolge;
+std::array<KodKelimesi, 8U> s_ikinciBolge; // Karttaki kritik değişkenlerin yerini tutar.
+EccHedefi s_eccHedefi(s_bolge.data(), 1024U, s_kritikBolge);
+EccHedefi s_ikinciHedef(s_ikinciBolge.data(), 8U, s_kritikBolge);
+HataEnjektoruTask s_enjektor(1U, s_enjektorYigini, s_alici, s_log,
+                             {s_nokta,
+                              s_denetleyici,
+                              s_resetKaydi,
+                              {&s_nokta, &s_nokta, &s_nokta},
+                              {&s_eccHedefi, &s_ikinciHedef},
+                              &sahteHardFault});
 
 void komutVerVeBekle(const char* komut)
 {
@@ -129,6 +148,7 @@ class HakemTask final : public Task
     void calis() noexcept override
     {
         kilitlenmeleriDene();
+        bitHatalariniDene();
         digerKomutlariDene();
         const std::string log = s_uart.metin();
         std::printf("--- log ---\n%s-----------\n", log.c_str());
@@ -150,6 +170,64 @@ class HakemTask final : public Task
         const uint32_t tur = s_hedef.tur;
         vTaskDelay(pdMS_TO_TICKS(KURTARMA_MS));
         bekle(s_hedef.tur > tur, "Gorev kurtarmadan sonra calismayi surduruyor");
+    }
+
+    // Log'daki "[seu] ecc no 1, kelime 2, bit 3" satırlarının zamandan önceki kısmı.
+    static std::vector<std::string> hatalar(const std::string& log, const std::string& bas)
+    {
+        std::vector<std::string> sonuc;
+        std::istringstream satirlar(log);
+        for (std::string satir; std::getline(satirlar, satir);)
+        {
+            if (satir.rfind(bas, 0U) == 0U)
+            {
+                sonuc.push_back(satir.substr(0U, satir.find(", zaman")));
+            }
+        }
+        return sonuc;
+    }
+
+    // Kampanyayı baştan oynatır ve log'a düşen hataları döndürür.
+    static std::vector<std::string> kampanya(const char* komut, const char* durdur, const std::string& bas)
+    {
+        constexpr uint32_t SURE_MS = 2000U;
+        s_bolge.fill(HammingSecded::kodla(0U));
+        s_ikinciBolge.fill(HammingSecded::kodla(0U));
+        const std::size_t once = s_uart.metin().size();
+        s_alici.komutGonder(komut);
+        vTaskDelay(pdMS_TO_TICKS(SURE_MS));
+        komutVerVeBekle(durdur);
+        return hatalar(s_uart.metin().substr(once), bas);
+    }
+
+    static uint32_t bozukKelime(Sonuc beklenen)
+    {
+        uint32_t veri = 0U;
+        return static_cast<uint32_t>(std::count_if(s_bolge.begin(), s_bolge.end(),
+                                                   [&](const KodKelimesi& kelime)
+                                                   { return HammingSecded::coz(kelime, veri) == beklenen; }));
+    }
+
+    static void bitHatalariniDene()
+    {
+        const auto ilk = kampanya("seu ecc 1200 42\n", "seu ecc 0\n", "[seu] ecc");
+        bekle(ilk.size() > 15U, "Saniyede yirmi oraniyla hatalar uretildi");
+        bekle(bozukKelime(Sonuc::DUZELTILDI) == ilk.size(), "Log'daki her hata bellekte bir kelimeyi bozdu");
+        vTaskDelay(pdMS_TO_TICKS(KURTARMA_MS));
+        bekle(bozukKelime(Sonuc::DUZELTILDI) == ilk.size(), "Sifir orani hatalari durdurdu");
+
+        const auto ikinci = kampanya("seu ecc 1200 42\n", "seu ecc 0\n", "[seu] ecc");
+        const std::size_t ortak = std::min(ilk.size(), ikinci.size());
+        bekle((ortak > 15U) &&
+                  std::equal(ilk.begin(), ilk.begin() + static_cast<std::ptrdiff_t>(ortak), ikinci.begin()),
+              "Ayni seed ile ikinci kosu ayni hatalari uretti");
+
+        const auto mbu = kampanya("mbu ecc 1200 42\n", "mbu ecc 0\n", "[mbu] ecc");
+        bekle((mbu.size() > 15U) && (bozukKelime(Sonuc::DUZELTILEMEDI) == mbu.size()),
+              "MBU ayni kelimede iki bit bozdu");
+
+        komutVerVeBekle("seu ecc 1201 1\n");
+        bekle(gecisSayisi(s_uart.metin(), "oran cok yuksek") == 1U, "Cok yuksek oran reddedildi");
     }
 
     static void digerKomutlariDene()

@@ -23,7 +23,9 @@ add_executable(birim_testler
     test_dogrula.cpp
     test_dogrula_ucus.cpp
     test_ecc_bellek.cpp
+    test_bit_hatasi_ureteci.cpp
     test_enjeksiyon_komutu.cpp
+    test_hata_hedefi.cpp
     test_guc_modu.cpp
     test_guc_yonetimi.cpp
     test_guvenli_kanal.cpp

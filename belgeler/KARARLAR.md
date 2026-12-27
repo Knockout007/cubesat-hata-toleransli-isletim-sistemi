@@ -439,3 +439,22 @@
 - **Bedeli:** 9.520 bayt RAM (8.192 baytı bölgenin kendisi) ve 2.812 bayt Flash (`-O0`).
 - **Sınırı:** 32 bitlik kelime 7 kontrol bitiyle 39 bittir ama hizalama yüzünden 64 bit yer kaplar.
 - **Kartta doğrulanacak:** Taramanın işlemci yükü ve kritik bölgenin süresi (D6).
+
+### K-040 · Bellek hatası enjeksiyonu (SEU ve MBU)
+- **Komut:** `seu|mbu ecc|tmr ORAN [SEED]`. Oran dakikadaki ortalama hatadır, en çok 1200. Örnek: `seu ecc 60 42`. Seed yazılırsa dizi baştan
+  başlar, yazılmazsa süren dizinin yalnızca hızı değişir. `seu ecc 0` durdurur.
+- **Türler:** SEU tek bit, MBU aynı kelimede komşu iki bit çevirir. Her tür ve bölge için ayrı bir dizi vardır, dördü aynı anda sürebilir.
+- **Bölgeler:** `ecc`, 1024 kelimenin veri ve kontrol bitleridir (39.936 bit). `tmr`, güç biriminin dört değişkeninin üçer kopyasıdır: mod, mod
+  sınırı, yük isteği ve batarya enerjisi (168 bit). Bölgelerin oranı ayrı verilir; ortak oranda `tmr` bölgesine hata neredeyse hiç düşmezdi.
+- **Aynı seed, aynı hatalar:** Zaman ve yer iki ayrı rastgele diziden gelir. SAA'da oran artınca hataların sırası ve yeri değişmez. Yalnızca tamsayı
+  kullanılır, çünkü logaritma kartta ve PC'de farklı yuvarlanabilirdi. Dizinin başı Python'da ayrıca hesaplandı, aynı çıktı.
+- **Log:** Her hata sıra numarası, yeri ve zamanıyla yazılır. Numara atlıyorsa log satırı kaybolmuştur.
+- **Koruma sınıflarına kapı eklenmedi:** Bit doğrudan belleğe yazılır. Değişkenlerin yeri `friend` bildirimiyle öğrenilir; uçuş derlemesine tek bayt
+  eklemez (derlenip doğrulandı).
+- **Doğrulama:** Gerçek FreeRTOS üzerinde aynı seed ile iki koşu aynı hataları üretti ve log'daki her hata bellekte bulundu. 168 bitin her birine
+  düşen SEU ve MBU, tek kopyada kaldığı için maskelendi.
+- **Bedeli (`-O0`):** 5.520 bayt Flash ve 304 bayt RAM, yalnızca deney derlemesinde.
+- **Sınırları:**
+  - Hatanın zamanı 20 ms'lik adımlara yuvarlanır ve kartın yüküne göre biraz kayabilir. Sırası ve yeri kaymaz.
+  - Kart resetlenirse dizi durur, bilgisayarın yeniden başlatması gerekir.
+  - Görev yığınlarına, FreeRTOS'un kendi verisine ve paket sayacına hata verilmez. Sayaç geri gitseydi gerçek anahtarla aynı nonce yinelenebilirdi.

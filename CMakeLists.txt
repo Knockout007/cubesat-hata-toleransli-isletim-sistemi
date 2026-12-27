@@ -55,7 +55,9 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/alt_sistemler/haberlesme/yer_komutu.cpp
     kaynak/driver/bmp180_driver.cpp
     kaynak/driver/ina3221_driver.cpp
+    kaynak/enjeksiyon/bit_hatasi_ureteci.cpp
     kaynak/enjeksiyon/enjeksiyon_komutu.cpp
+    kaynak/enjeksiyon/hata_hedefi.cpp
     kaynak/guvenlik/donem_defteri.cpp
     kaynak/guvenlik/guvenli_kanal.cpp
     kaynak/guvenlik/komut_suzgeci.cpp
