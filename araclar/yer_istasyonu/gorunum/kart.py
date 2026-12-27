@@ -1,8 +1,19 @@
 """Arayüzdeki bütün kartların ortak görünümü: açık zemin üstünde köşeli beyaz kart, siyah Arial yazı."""
 
+import time
 from pathlib import Path
 
-from PySide6.QtWidgets import QComboBox, QFrame, QLabel, QStyledItemDelegate
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QStyledItemDelegate,
+    QVBoxLayout,
+    QWidget,
+)
 
 YAZI_TIPI = "Arial"
 SIYAH = "#000000"
@@ -12,6 +23,7 @@ KENAR = "#e7e7e7"
 VURGU_ZEMINI = "#d6e8fb"  # Yeni artan sayaç.
 SECIM_ZEMINI = "#e6e6e6"  # Açılan listede üzerine gelinen satır ve kutuda seçilen yazı.
 KART_ARASI = 14
+EN_COK_KAYIT = 100
 
 # Kutunun kenarlığı değişince Qt kendi okunu çizmez.
 ASAGI_OK = Path(__file__).with_name("asagi_ok.svg").as_posix()
@@ -65,3 +77,46 @@ class Kart(QFrame):
     def zemini_boya(self, renk: str) -> None:
         # "Kart" seçicisi çerçeveyi yalnızca karta verir; yoksa içindeki yazılar da çerçevelenirdi.
         self.setStyleSheet(f"Kart {{ background: {renk}; border: 1px solid {KENAR}; }}")
+
+
+class KontrolKarti(Kart):
+    """Başlığın altında etiketli satırlar; satırlar üstte toplanır."""
+
+    def __init__(self, baslik: str):
+        super().__init__()
+        self.setStyleSheet(self.styleSheet() + DENETIM_STILI)
+        self._duzen = QVBoxLayout(self)
+        self._duzen.setContentsMargins(14, 10, 14, 14)
+        self._duzen.setSpacing(8)
+        self._duzen.addWidget(baslik_yap(baslik))
+        self._duzen.addStretch()
+
+    def satir(self, etiket: str | None, *parcalar: QWidget) -> None:
+        satir = QHBoxLayout()
+        satir.setSpacing(6)
+        if etiket is not None:
+            yazi = QLabel(etiket)
+            yazi.setFixedWidth(62)
+            satir.addWidget(yazi)
+        for parca in parcalar:
+            satir.addWidget(parca, stretch=1)
+        self._duzen.insertLayout(self._duzen.count() - 1, satir)
+
+
+class KayitKarti(Kart):
+    """Saatiyle birlikte yazılan sonuçlar; en yenisi üsttedir."""
+
+    def __init__(self, baslik: str):
+        super().__init__()
+        self.setStyleSheet(self.styleSheet() + DENETIM_STILI)
+        self.liste = QListWidget()
+        self.liste.setSelectionMode(QListWidget.SelectionMode.NoSelection)  # Yalnızca okunur.
+        self.liste.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        duzen = QVBoxLayout(self)
+        duzen.setContentsMargins(14, 10, 14, 14)
+        duzen.addWidget(baslik_yap(baslik))
+        duzen.addWidget(self.liste)
+
+    def ekle(self, metin: str) -> None:
+        self.liste.insertItem(0, f"{time.strftime('%H:%M:%S')}  {metin}")
+        self.liste.takeItem(EN_COK_KAYIT)

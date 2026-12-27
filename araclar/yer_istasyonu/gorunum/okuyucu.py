@@ -12,8 +12,9 @@ from PySide6.QtCore import QThread, Signal
 from araclar.senaryo.oynatici import Konum, Radyasyon, SenaryoHatasi, SenaryoOynatici
 from araclar.senaryo.yorunge import YORUNGE_S
 from araclar.yer_istasyonu.cekirdek import paket as p
-from araclar.yer_istasyonu.cekirdek.seri_hat import Hat
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import Olay, YerIstasyonu
+from araclar.yer_istasyonu.gorunum.aradaki_hat import AradakiHat
+from araclar.yer_istasyonu.gorunum.saldiri_denemesi import HatOzeti, SaldiriDenemesi, Yon
 
 EN_UZUN_BEKLEME_S = 0.2
 
@@ -52,18 +53,21 @@ class Okuyucu(QThread):
 
     olaylar_geldi = Signal(list)  # list[Olay], geliş sırasıyla. Hiç boş olmaz.
     baglanti_koptu = Signal(str)  # Nedeni. durdur() ile kapanınca gönderilmez.
+    hat_ozetlendi = Signal(object)  # HatOzeti; her olay listesinden sonra.
     komut_sonuclandi = Signal(str, object)  # Komutun adı ve Sonuc; kart cevap vermediyse None.
     senaryo_ilerledi = Signal(int, float)  # Kaçıncı yörünge ve yörüngenin saniyesi.
     senaryo_bitti = Signal(str)  # Nasıl bittiği.
+    saldiri_sonuclandi = Signal(object, object)  # Yon ve Karar.
 
-    def __init__(self, istasyon: YerIstasyonu, hat: Hat):
+    def __init__(self, istasyon: YerIstasyonu, hat: AradakiHat):
         super().__init__()
         self._istasyon = istasyon
         self._hat = hat
         self._istekler: SimpleQueue[Callable[[], None]] = SimpleQueue()
         self._senaryoda = False
+        self._saldiri = SaldiriDenemesi(istasyon, hat, self.saldiri_sonuclandi.emit)
 
-    # Aşağıdaki üç metot pencerenin thread'inden çağrılır, beklemeden döner.
+    # Aşağıdaki dört metot pencerenin thread'inden çağrılır, beklemeden döner.
 
     def komut_ver(self, ad: str, komut: p.Komut) -> None:
         self._istekler.put(partial(self._komutu_uygula, ad, komut))
@@ -74,13 +78,16 @@ class Okuyucu(QThread):
     def senaryoyu_durdur(self) -> None:
         self._istekler.put(self._senaryoyu_kes)
 
+    def saldir(self, yon: Yon) -> None:
+        self._istekler.put(partial(self._saldiri.baslat, yon))
+
     def run(self) -> None:
         """Yeni thread'de çalışan döngü. Doğrudan çağrılmaz, start() başlatır."""
         try:
             while not self.isInterruptionRequested():
                 self._istekleri_uygula()
                 if olaylar := self._istasyon.oku():
-                    self.olaylar_geldi.emit(olaylar)
+                    self._yayinla(olaylar)
         except OSError as neden:  # Kablo çekildi; pyserial'ın hataları da bu türdendir.
             self.baglanti_koptu.emit(str(neden))
         finally:
@@ -91,7 +98,15 @@ class Okuyucu(QThread):
         self.requestInterruption()
         self.wait()
 
+    def _yayinla(self, olaylar: list[Olay]) -> None:
+        self.olaylar_geldi.emit(olaylar)
+        istasyon = self._istasyon
+        ozet = HatOzeti(istasyon.son_sayac, istasyon.reddedilen_paket, istasyon.kayip_paket, istasyon.bozuk_cerceve)
+        self.hat_ozetlendi.emit(ozet)
+        self._saldiri.izle(olaylar)
+
     def _istekleri_uygula(self) -> None:
+        self._saldiri.okumadan_sonra()
         while True:
             try:
                 istek = self._istekler.get_nowait()
@@ -129,7 +144,7 @@ class Okuyucu(QThread):
         self._istekleri_uygula()
 
     def _senaryo_olayi(self, konum: Konum, olay: Olay) -> None:
-        self.olaylar_geldi.emit([olay])
+        self._yayinla([olay])
         if isinstance(olay.icerik, p.Durum) and 0 <= konum.saniye <= YORUNGE_S:
             self.senaryo_ilerledi.emit(konum.yorunge, konum.saniye)
 

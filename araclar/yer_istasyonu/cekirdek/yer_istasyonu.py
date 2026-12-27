@@ -81,6 +81,11 @@ class YerIstasyonu:
         """Kartın kaçıncı açılışı; geçerli telemetri gelene kadar None."""
         return None if self._pencere.en_buyuk is None else donem(self._pencere.en_buyuk)
 
+    @property
+    def son_sayac(self) -> int | None:
+        """Kabul edilen en yeni paketin nonce sayacı."""
+        return self._pencere.en_buyuk
+
     def oku(self) -> list[Olay]:
         """Yeni olayları döndürür. Hat boşsa kısa süre bekler ve boş liste dönebilir."""
         if not self._bekleyen:

@@ -13,6 +13,7 @@ from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay
 from araclar.yer_istasyonu.gorunum.durum_seridi import DurumSeridi
 from araclar.yer_istasyonu.gorunum.gecmis import TelemetriGecmisi
 from araclar.yer_istasyonu.gorunum.grafikler import GrafikPaneli
+from araclar.yer_istasyonu.gorunum.guvenlik_paneli import GuvenlikPaneli
 from araclar.yer_istasyonu.gorunum.hata_paneli import HataPaneli
 from araclar.yer_istasyonu.gorunum.hata_sayaclari import HataSayaclari
 from araclar.yer_istasyonu.gorunum.kart import KART_ARASI, PENCERE_ZEMINI
@@ -33,6 +34,7 @@ class AnaPencere(QMainWindow):
         self.grafikler = GrafikPaneli(self._gecmis)
         self.hatalar = HataPaneli()
         self.komutlar = KomutPaneli(self.hatalar.bellek, self.hatalar.gorev)
+        self.guvenlik = GuvenlikPaneli()
         self.menu = Menu()
         self.sayfalar = QStackedWidget()
         self.baglanti = BaglantiSeridi(baglanti)
@@ -40,6 +42,7 @@ class AnaPencere(QMainWindow):
         self._sayfa_ekle("Telemetri", self.grafikler)
         self._sayfa_ekle("Hata Toleransı", self.hatalar)
         self._sayfa_ekle("Komutlar", self.komutlar)
+        self._sayfa_ekle("Güvenlik", self.guvenlik)
         self.menu.secildi.connect(self._sayfayi_ac)
 
         # Paket geldikçe değil saniyede bir çizilir; birikmiş paketler pencereyi kilitlemez.
@@ -50,6 +53,7 @@ class AnaPencere(QMainWindow):
 
     def olaylari_al(self, olaylar: list[Olay]) -> None:
         for olay in olaylar:
+            self.guvenlik.olayi_al(olay)
             if isinstance(olay.icerik, LogSatiri):
                 self._sayaclar.isle(olay.icerik.metin)
             else:
@@ -58,11 +62,13 @@ class AnaPencere(QMainWindow):
     def baglanti_koptu(self, neden: str) -> None:
         self.baglanti.koptu(neden)
         self.komutlar.baglanti_koptu()
+        self.guvenlik.baglanti_koptu()
 
     def yenile(self) -> None:
         simdi = self._saat()
         self.serit.yenile(self._gecmis.durum(simdi))
         self.hatalar.guncelle(self._sayaclar.ozet(), simdi)
+        self.guvenlik.guncelle(simdi)
         # Çizim en pahalı iş; görünmeyen sayfanın grafikleri boşuna çizilmez.
         self.sayfalar.currentWidget().ciz(simdi)
 

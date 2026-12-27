@@ -568,3 +568,17 @@
 - **Senaryo resetten sonra sürer:** Sunumda kart bilerek resetlenebilir. Durdurulan senaryo hataları kapatır ve uyduyu güneşe alır.
 - **Ölçüm için kullanılmaz:** D8 ve D9 kendi betikleriyle yapılır, CSV'yi onlar yazar.
 - **Kartta doğrulanacak:** Her düğmenin gerçek kartta kabul edilmesi.
+
+### K-048 · Güvenlik sayfası ve değiştirilmiş paket denemesi
+- **İki yön ayrı denenir:** Karta giden komutu kart, karttan gelen telemetriyi yer istasyonu reddeder. Ret sayaçları da ayrıdır.
+- **Saldırgan araya girer:** Okuyucu ile seri port arasındaki `AradakiHat`, gerçek bir paketin şifreli yükünde tek bit değiştirir ve CRC'yi
+  yeniden hesaplar (K-038). Anahtarı bilmez. İstenmedikçe baytları olduğu gibi geçirir.
+- **Sahte telemetri hat sessizken eklenir:** Gerçek bir çerçevenin ortasına düşseydi onu bozar, kayıp paket sayılırdı.
+- **"Reddedildi" kartın sayacından anlaşılır:** Bozuk komuttan önce ve sonra durum istenir. Ret sayacı tam bir artmalı, bozuk çerçeve sayacı
+  artmamalıdır. Öyle değilse sonuç "belirsiz" yazılır; karta ulaşmayan paket reddedilmiş sayılmaz.
+- **Denemenin kendisi de denendi:** Etiketi denetlemeyen zayıf sahte uyduda sonuç "KABUL EDİLDİ" çıkıyor.
+- **Ret üç saniye ekranda kalır:** Kart saniyede bir geçerli paket gönderir, yoksa ret görülmeden silinirdi.
+- **Nonce'un yalnızca sayacı gösterilir:** Gizli değildir, paketin başlığında açık gider. Üst yarısı kartın kaçıncı açılışı, alt yarısı paket
+  numarasıdır (K-036).
+- **Ölçüm için kullanılmaz:** Rapordaki sonuçlar D7'nin betiğinden gelir.
+- **Kartta doğrulanacak:** Karta gönderilen bozuk komutun gerçek kartta reddedilmesi.

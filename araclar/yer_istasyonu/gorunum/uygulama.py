@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from araclar.yer_istasyonu.cekirdek.seri_hat import Hat
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import YerIstasyonu
+from araclar.yer_istasyonu.gorunum.aradaki_hat import AradakiHat
 from araclar.yer_istasyonu.gorunum.kart import YAZI_TIPI
 from araclar.yer_istasyonu.gorunum.okuyucu import Okuyucu
 from araclar.yer_istasyonu.gorunum.pencere import AnaPencere
@@ -28,8 +29,11 @@ def calistir(hat: Hat, anahtar: bytes, baglanti: str) -> int:
     # Grafikler açık renk; Windows koyu temadaysa pencerenin geri kalanı onlara uymazdı.
     uygulama.styleHints().setColorScheme(Qt.ColorScheme.Light)
     pencere = AnaPencere(baglanti)
-    okuyucu = Okuyucu(YerIstasyonu(hat, anahtar), hat)
+    aradaki = AradakiHat(hat)
+    okuyucu = Okuyucu(YerIstasyonu(aradaki, anahtar), aradaki)
     okuyucu.olaylar_geldi.connect(pencere.olaylari_al)
+    okuyucu.hat_ozetlendi.connect(pencere.guvenlik.ozeti_al)
+    okuyucu.saldiri_sonuclandi.connect(pencere.guvenlik.sonucu_yaz)
     okuyucu.baglanti_koptu.connect(pencere.baglanti_koptu)
     okuyucu.komut_sonuclandi.connect(pencere.komutlar.sonucu_yaz)
     okuyucu.senaryo_ilerledi.connect(pencere.komutlar.senaryoyu_goster)
@@ -37,6 +41,7 @@ def calistir(hat: Hat, anahtar: bytes, baglanti: str) -> int:
     pencere.komutlar.komut_istendi.connect(okuyucu.komut_ver)
     pencere.komutlar.senaryo_istendi.connect(okuyucu.senaryoyu_baslat)
     pencere.komutlar.senaryo_durdurma_istendi.connect(okuyucu.senaryoyu_durdur)
+    pencere.guvenlik.deneme_istendi.connect(okuyucu.saldir)
     okuyucu.start()
     pencere.show()
     try:

@@ -7,7 +7,9 @@ from PySide6.QtCore import QObject, QThread
 
 from araclar.yer_istasyonu.cekirdek import paket as p
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, YerIstasyonu
+from araclar.yer_istasyonu.gorunum.aradaki_hat import AradakiHat
 from araclar.yer_istasyonu.gorunum.okuyucu import Okuyucu
+from araclar.yer_istasyonu.gorunum.saldiri_denemesi import HatOzeti, Karar, Yon
 from testler.analiz.sahte_uydu import SahteUydu
 from qt_ortami import UYGULAMA
 from sahte_hat import ANAHTAR, SahteHat, cerceve
@@ -58,6 +60,8 @@ class Alici(QObject):
         self.sonuclar: list[tuple[str, object]] = []
         self.konumlar: list[tuple[int, float]] = []
         self.senaryo_sonu: list[str] = []
+        self.ozetler: list[HatOzeti] = []
+        self.kararlar: list[tuple[Yon, Karar]] = []
         self.loglar: list[str] = []
         self.durumlar: list[p.Durum] = []
 
@@ -77,6 +81,12 @@ class Alici(QObject):
     def senaryo_sonunu_al(self, sonuc: str) -> None:
         self.senaryo_sonu.append(sonuc)
 
+    def ozeti_al(self, ozet: HatOzeti) -> None:
+        self.ozetler.append(ozet)
+
+    def karari_al(self, yon: Yon, karar: Karar) -> None:
+        self.kararlar.append((yon, karar))
+
     def kopmayi_al(self, neden: str) -> None:
         self.kopmalar.append(neden)
 
@@ -85,7 +95,10 @@ class OkuyucuDuzenegi(unittest.TestCase):
     def baslat(self, hat, once=lambda okuyucu: None) -> Okuyucu:
         """once: thread başlamadan verilecek istekler."""
         self.alici = Alici()
-        okuyucu = Okuyucu(YerIstasyonu(hat, ANAHTAR, hat.saat), hat)
+        aradaki = AradakiHat(hat)
+        okuyucu = Okuyucu(YerIstasyonu(aradaki, ANAHTAR, hat.saat), aradaki)
+        okuyucu.hat_ozetlendi.connect(self.alici.ozeti_al)
+        okuyucu.saldiri_sonuclandi.connect(self.alici.karari_al)
         okuyucu.olaylar_geldi.connect(self.alici.olaylari_al)
         okuyucu.baglanti_koptu.connect(self.alici.kopmayi_al)
         okuyucu.komut_sonuclandi.connect(self.alici.sonucu_al)
@@ -195,6 +208,48 @@ class SenaryoTesti(OkuyucuDuzenegi):
         self.bekle(lambda: self.alici.konumlar)
         okuyucu.durdur()
         self.assertTrue(okuyucu.isFinished())
+
+
+class SaldiriTesti(OkuyucuDuzenegi):
+    def dene(self, uydu, yon: Yon) -> Okuyucu:
+        okuyucu = self.baslat(uydu)
+        self.bekle(lambda: self.alici.durumlar)
+        okuyucu.saldir(yon)
+        self.bekle(lambda: self.alici.kararlar)
+        return okuyucu
+
+    def test_degistirilmis_komutu_kart_reddeder(self):
+        self.dene(HizliUydu(), Yon.KARTA)
+        self.assertEqual(self.alici.kararlar, [(Yon.KARTA, Karar.REDDEDILDI)])
+        self.assertEqual(self.alici.durumlar[-1].reddedilen_paket, 1)
+        self.assertTrue(self.alici.durumlar[-1].guneste)
+
+    def test_degistirilmis_telemetriyi_yer_istasyonu_reddeder(self):
+        self.dene(HizliUydu(), Yon.YERE)
+        self.assertEqual(self.alici.kararlar, [(Yon.YERE, Karar.REDDEDILDI)])
+        self.bekle(lambda: self.alici.ozetler[-1].reddedilen == 1)
+        # Gerçek paketler etkilenmedi.
+        self.assertEqual((self.alici.ozetler[-1].kayip, self.alici.ozetler[-1].bozuk), (0, 0))
+
+    def test_etiketi_denetlemeyen_kart_yakalanir(self):
+        self.dene(HizliUydu(zaaf="etiket"), Yon.KARTA)
+        self.assertEqual(self.alici.kararlar, [(Yon.KARTA, Karar.KABUL)])
+
+    def test_senaryo_surerken_de_denenir(self):
+        def istekler(okuyucu):
+            okuyucu.senaryoyu_baslat(1, 7)
+            okuyucu.saldir(Yon.KARTA)
+            okuyucu.saldir(Yon.YERE)
+
+        self.baslat(HizliUydu(), once=istekler)
+        self.bekle(lambda: self.alici.senaryo_sonu)
+        self.assertEqual(self.alici.senaryo_sonu, ["Tamamlandı"])
+        self.assertEqual(sorted(self.alici.kararlar), [(yon, Karar.REDDEDILDI) for yon in sorted(Yon)])
+
+    def test_paket_gelmeden_deneme_yapilamaz(self):
+        self.baslat(CanliHat(), once=lambda o: (o.saldir(Yon.YERE), o.saldir(Yon.KARTA)))
+        self.bekle(lambda: len(self.alici.kararlar) == 2)
+        self.assertEqual(self.alici.kararlar, [(Yon.YERE, Karar.PAKET_YOK), (Yon.KARTA, Karar.CEVAP_YOK)])
 
 
 if __name__ == "__main__":

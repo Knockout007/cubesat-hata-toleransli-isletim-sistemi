@@ -228,8 +228,9 @@ Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gi
 - [x] **7.4 Komut ve enjeksiyon kontrolleri.** Mod değiştir, "hata enjekte et" (tür, bit sayısı, seed), senaryoyu başlat.
   Çıktı: butona basınca kart komutu alıyor, sayaç artışı grafikte görünüyor.
   Durum: sahte uyduyla denendi (K-047). Gerçek kartla görülmesi bekleniyor.
-- [ ] **7.5 Güvenlik durumu.** Son paketin doğrulama sonucu, reddedilen paket sayısı, son nonce sayacı.
+- [x] **7.5 Güvenlik durumu.** Son paketin doğrulama sonucu, reddedilen paket sayısı, son nonce sayacı.
   Çıktı: "değiştirilmiş paket gönder" testi arayüzde "reddedildi" olarak görünüyor.
+  Durum: sahte uyduyla iki yönde de denendi (K-048). Gerçek kartla görülmesi bekleniyor.
 - [ ] **7.6 Faz testi ve demo provası.** Sunum senaryosu baştan sona arayüzden oynatılır (bağlan, telemetri, enjeksiyon, kurtarma).
   Merge + `faz-7-tamam`.
 

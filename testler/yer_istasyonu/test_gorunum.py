@@ -2,6 +2,7 @@
 
 import math
 import unittest
+from dataclasses import replace
 
 from matplotlib.colors import to_hex
 from matplotlib.text import Text
@@ -10,13 +11,15 @@ from PySide6.QtWidgets import QPushButton, QStyleOptionViewItem
 from qt_ortami import UYGULAMA  # Pencereden önce kurulmalı.
 
 from araclar.yer_istasyonu.cekirdek import paket as p
-from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay
+from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay, Reddedilen
 from araclar.yer_istasyonu.gorunum.durum_seridi import DurumKarti
 from araclar.yer_istasyonu.gorunum.gecmis import PENCERE_S, Seri, TelemetriGecmisi
 from araclar.yer_istasyonu.gorunum.grafikler import GrafikKarti
+from araclar.yer_istasyonu.gorunum.guvenlik_paneli import GuvenlikPaneli
 from araclar.yer_istasyonu.gorunum.hata_sayaclari import HataSayaclari
 from araclar.yer_istasyonu.gorunum.komut_paneli import KomutPaneli
 from araclar.yer_istasyonu.gorunum.pencere import AnaPencere
+from araclar.yer_istasyonu.gorunum.saldiri_denemesi import HatOzeti, Karar, Yon
 from araclar.yer_istasyonu.gorunum.uygulama import IKON
 
 
@@ -184,7 +187,7 @@ class PencereTesti(unittest.TestCase):
     def test_kart_ve_grafik_basliklari_iki_noktayla_biter(self):
         kartlar = [k.baslik.text() for k in self.pencere.findChildren(DurumKarti)]
         grafikler = [k.eksen.get_title(loc="left") for k in self.pencere.findChildren(GrafikKarti)]
-        self.assertEqual((len(kartlar), len(grafikler)), (9, 8))
+        self.assertEqual((len(kartlar), len(grafikler)), (13, 9))
         self.assertTrue(all(baslik.endswith(":") for baslik in kartlar + grafikler))
 
     def test_ikon_dosyasi_cizilebilir(self):
@@ -194,7 +197,7 @@ class PencereTesti(unittest.TestCase):
         self.pencere.show()
         self.addCleanup(self.pencere.close)
         dugmeler = {dugme.text(): dugme for dugme in self.pencere.menu.findChildren(QPushButton)}
-        self.assertEqual(list(dugmeler), ["Telemetri", "Hata Toleransı", "Komutlar"])
+        self.assertEqual(list(dugmeler), ["Telemetri", "Hata Toleransı", "Komutlar", "Güvenlik"])
         for ad, sayfa in (("Hata Toleransı", self.pencere.hatalar), ("Telemetri", self.pencere.grafikler)):
             dugmeler[ad].click()
             self.assertIs(self.pencere.sayfalar.currentWidget(), sayfa)
@@ -213,10 +216,11 @@ class PencereTesti(unittest.TestCase):
         self.pencere.baglanti_koptu("kablo çekildi")
         self.assertIn("Bağlantı koptu: kablo çekildi", self.pencere.baglanti.yazi.text())
         self.assertFalse(self.pencere.komutlar.isEnabled())
+        self.assertFalse(self.pencere.guvenlik.deneme_karti.isEnabled())
 
     def test_grafiklerin_yazilari_siyah_arial_ve_yalnizca_basliklar_kalin(self):
         self.al(durum(), olcum())
-        for kart in (*self.pencere.grafikler.kartlar, *self.pencere.hatalar.grafikler):
+        for kart in (*self.pencere.grafikler.kartlar, *self.pencere.hatalar.grafikler, self.pencere.guvenlik.grafik):
             kart.tuval.draw()
             for yazi in kart.tuval.figure.findobj(Text):
                 if yazi.get_text():
@@ -300,8 +304,48 @@ class KomutPaneliTesti(unittest.TestCase):
     def test_komut_sonuclari_en_yenisi_ustte_yazilir(self):
         self.panel.sonucu_yaz("a", p.Sonuc.BASARILI)
         self.panel.sonucu_yaz("b", None)
-        yazilar = [self.panel.kayitlar.item(sira).text().split("  ")[1] for sira in range(2)]
+        yazilar = [self.panel.kayitlar.liste.item(sira).text().split("  ")[1] for sira in range(2)]
         self.assertEqual(yazilar, ["b: cevap yok", "a: kabul edildi"])
+
+
+class GuvenlikPaneliTesti(unittest.TestCase):
+    RET = Reddedilen("etiket tutmuyor: paket değiştirilmiş veya anahtarlar farklı")
+
+    def setUp(self):
+        self.panel = GuvenlikPaneli()
+
+    def test_ret_uc_saniye_gorunur_sonra_yeni_paket_yazar(self):
+        kart = self.panel.son_paket
+        self.panel.olayi_al(Olay(10.0, durum()))
+        self.assertEqual((kart.deger.text(), kart.ayrinti.text()), ("Doğrulandı", "Tür: durum"))
+        self.panel.olayi_al(Olay(10.5, self.RET))
+        self.panel.olayi_al(Olay(11.0, olcum()))
+        self.assertEqual((kart.deger.text(), kart.ayrinti.text()), ("Reddedildi", "Etiket tutmuyor"))
+        self.panel.olayi_al(Olay(13.5, olcum()))
+        self.assertEqual(kart.deger.text(), "Doğrulandı")
+
+    def test_log_satiri_dogrulanmis_paket_sayilmaz(self):
+        self.panel.olayi_al(Olay(1.0, LogSatiri("[led] tur 1")))
+        self.assertEqual(self.panel.son_paket.deger.text(), "–")
+
+    def test_sayilar_ve_nonce(self):
+        self.panel.guncelle(0.0)
+        self.assertEqual(self.panel.nonce.deger.text(), "–")
+        self.panel.olayi_al(Olay(1.0, replace(durum(), reddedilen_paket=3)))
+        self.panel.ozeti_al(HatOzeti((7 << 32) + 1234, 2, 1, 0))
+        self.panel.guncelle(1.0)
+        self.assertEqual((self.panel.yerde.deger.text(), self.panel.kartta.deger.text()), ("2", "3"))
+        self.assertEqual(self.panel.nonce.deger.text(), "0x7000004d2")
+        self.assertEqual(self.panel.nonce.ayrinti.text(), "Açılış: 7, paket: 1234")
+
+    def test_dugmeler_yonu_bildirir_ve_sonuc_yazilir(self):
+        yonler = []
+        self.panel.deneme_istendi.connect(yonler.append)
+        for dugme in self.panel.findChildren(QPushButton):
+            dugme.click()
+        self.assertEqual(yonler, [Yon.KARTA, Yon.YERE])
+        self.panel.sonucu_yaz(Yon.KARTA, Karar.REDDEDILDI)
+        self.assertIn("Karta giden komut: reddedildi", self.panel.kayitlar.liste.item(0).text())
 
 
 if __name__ == "__main__":

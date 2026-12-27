@@ -1,16 +1,12 @@
 """Komutlar sayfası: uydu kontrolü, hata enjeksiyonu ve yörünge senaryosu. Komutu göndermez, sinyalle ister."""
 
-import time
-
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QListWidget,
     QPushButton,
     QSpinBox,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -19,10 +15,9 @@ from araclar.senaryo.yorunge import GOLGE, PENCERE, SAA
 from araclar.yer_istasyonu.cekirdek import paket as p
 from araclar.yer_istasyonu.gorunum.gecmis import Seri
 from araclar.yer_istasyonu.gorunum.hata_paneli import sayac_grafikleri
-from araclar.yer_istasyonu.gorunum.kart import DENETIM_STILI, KART_ARASI, Kart, SecimKutusu, baslik_yap
+from araclar.yer_istasyonu.gorunum.kart import KART_ARASI, Kart, KayitKarti, KontrolKarti, SecimKutusu
 
 EN_COK_SEED = 2**31 - 1  # QSpinBox'ın sınırı.
-EN_COK_KAYIT = 100
 
 # Ekrandaki ad, enjektör komutu ve komutun kopya numarası isteyip istemediği (K-024, K-029).
 GOREV_HATALARI = (
@@ -36,30 +31,6 @@ GOREV_HATALARI = (
 )
 
 
-class KontrolKarti(Kart):
-    """Başlığın altında etiketli satırlar; satırlar üstte toplanır."""
-
-    def __init__(self, baslik: str):
-        super().__init__()
-        self.setStyleSheet(self.styleSheet() + DENETIM_STILI)
-        self._duzen = QVBoxLayout(self)
-        self._duzen.setContentsMargins(14, 10, 14, 14)
-        self._duzen.setSpacing(8)
-        self._duzen.addWidget(baslik_yap(baslik))
-        self._duzen.addStretch()
-
-    def satir(self, etiket: str | None, *parcalar: QWidget) -> None:
-        satir = QHBoxLayout()
-        satir.setSpacing(6)
-        if etiket is not None:
-            yazi = QLabel(etiket)
-            yazi.setFixedWidth(62)
-            satir.addWidget(yazi)
-        for parca in parcalar:
-            satir.addWidget(parca, stretch=1)
-        self._duzen.insertLayout(self._duzen.count() - 1, satir)
-
-
 class KomutPaneli(QWidget):
     komut_istendi = Signal(str, object)  # Ekranda görünecek ad ve Komut.
     senaryo_istendi = Signal(int, int)  # Yörünge sayısı ve seed.
@@ -68,9 +39,7 @@ class KomutPaneli(QWidget):
     def __init__(self, bellek: Seri, gorev: Seri):
         super().__init__()
         self._yorunge_sayisi = 0
-        self.kayitlar = QListWidget()
-        self.kayitlar.setSelectionMode(QListWidget.SelectionMode.NoSelection)  # Yalnızca okunur.
-        self.kayitlar.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.kayitlar = KayitKarti("Gönderilen komutlar")
         self.grafikler = sayac_grafikleri(bellek, gorev)
 
         kontroller = QHBoxLayout()
@@ -78,18 +47,12 @@ class KomutPaneli(QWidget):
         kartlar = (self._uydu_karti(), self._bellek_karti(), self._gorev_karti(), self._senaryo_karti())
         for kart in kartlar:
             kontroller.addWidget(kart, stretch=1)
-        kayit_karti = Kart()
-        kayit_karti.setStyleSheet(kayit_karti.styleSheet() + DENETIM_STILI)
-        kayit_duzeni = QVBoxLayout(kayit_karti)
-        kayit_duzeni.setContentsMargins(14, 10, 14, 14)
-        kayit_duzeni.addWidget(baslik_yap("Gönderilen komutlar"))
-        kayit_duzeni.addWidget(self.kayitlar)
 
         duzen = QGridLayout(self)
         duzen.setContentsMargins(0, 0, 0, 0)
         duzen.setSpacing(KART_ARASI)
         duzen.addLayout(kontroller, 0, 0, 1, 3)
-        for sutun, kart in enumerate((kayit_karti, *self.grafikler)):
+        for sutun, kart in enumerate((self.kayitlar, *self.grafikler)):
             duzen.addWidget(kart, 1, sutun)
             duzen.setColumnStretch(sutun, 1)
         duzen.setRowStretch(1, 1)
@@ -103,7 +66,7 @@ class KomutPaneli(QWidget):
             metin = "cevap yok"
         else:
             metin = "kabul edildi" if sonuc == p.Sonuc.BASARILI else f"uygulanmadı ({sonuc.name})"
-        self._kaydet(f"{ad}: {metin}")
+        self.kayitlar.ekle(f"{ad}: {metin}")
 
     def senaryoyu_goster(self, yorunge: int, saniye: float) -> None:
         self.senaryo_durumu.setText(f"Yörünge {yorunge}/{self._yorunge_sayisi}, {int(saniye)}. saniye\n{_evre(saniye)}")
@@ -111,7 +74,7 @@ class KomutPaneli(QWidget):
     def senaryo_bitti(self, sonuc: str) -> None:
         self._senaryo_suruyor(False)
         self.senaryo_durumu.setText(sonuc)
-        self._kaydet(f"Senaryo: {sonuc[0].lower()}{sonuc[1:]}")
+        self.kayitlar.ekle(f"Senaryo: {sonuc[0].lower()}{sonuc[1:]}")
 
     def baglanti_koptu(self) -> None:
         self._senaryo_suruyor(False)
@@ -208,16 +171,12 @@ class KomutPaneli(QWidget):
         self._yorunge_sayisi = self.yorunge.value()
         self._senaryo_suruyor(True)
         self.senaryo_durumu.setText("Başlıyor")
-        self._kaydet(f"Senaryo: başladı, seed {self.senaryo_seed.value()}")
+        self.kayitlar.ekle(f"Senaryo: başladı, seed {self.senaryo_seed.value()}")
         self.senaryo_istendi.emit(self._yorunge_sayisi, self.senaryo_seed.value())
 
     def _senaryo_suruyor(self, suruyor: bool) -> None:
         self.senaryo_baslat.setEnabled(not suruyor)
         self.senaryo_durdur.setEnabled(suruyor)
-
-    def _kaydet(self, metin: str) -> None:
-        self.kayitlar.insertItem(0, f"{time.strftime('%H:%M:%S')}  {metin}")
-        self.kayitlar.takeItem(EN_COK_KAYIT)
 
 
 def _dugme(yazi: str, basilinca) -> QPushButton:
