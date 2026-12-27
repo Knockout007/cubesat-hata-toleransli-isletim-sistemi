@@ -20,7 +20,17 @@ PANEL_UW = 100_000
 class SahteUydu:
     BEKLEME_S = 0.05
 
-    def __init__(self, akim_ua=6000, histerezis=100, maskeler=True, kurtarir=True, kayip_tur=(), suclu=None, zaaf=None):
+    def __init__(
+        self,
+        akim_ua=6000,
+        histerezis=100,
+        maskeler=True,
+        kurtarir=True,
+        kayip_tur=(),
+        suclu=None,
+        zaaf=None,
+        reset_ms=None,
+    ):
         self._akim_ua = akim_ua
         self._histerezis = histerezis  # 0: eşikler aynı, mod titrer.
         self._maskeler = maskeler
@@ -28,6 +38,7 @@ class SahteUydu:
         self._kayip_tur = kayip_tur  # Log'a yazılmayan turlar.
         self._suclu = suclu  # Kurtarma satırında yanlış görev adı.
         self._zaaf = zaaf  # Kabul ettiği saldırı: "etiket", "tekrar" veya "donem".
+        self._sonraki_reset = float("inf") if reset_ms is None else reset_ms  # Kart bu anda resetlenir.
         self._ms = 0
         self._cikan = bytearray()
         self._muhur = Muhur(ANAHTAR, UYDU_KIMLIGI, YER_KIMLIGI)
@@ -43,6 +54,7 @@ class SahteUydu:
         self._enerji = KAPASITE_UJ
         self._akimlar = (akim_ua,) * 3
         self._bozuk: dict[int, tuple[str, int]] = {}  # kopya -> (hata, başlangıç)
+        self._radyasyon: dict[tuple[str, str], list] = {}  # (tür, bölge) -> [oran, birikim, sıra]
         self.enjeksiyonlar: list[tuple[float, str]] = []
 
     def saat(self) -> float:
@@ -60,6 +72,8 @@ class SahteUydu:
         return veri
 
     def write(self, veri: bytes) -> int:
+        if self._reset_bitisi is not None:
+            return len(veri)  # Kart kapalıyken gelen komut kaybolur.
         if (komut := self._komutu_ac(cerceve_coz(veri[1:-1]))) is None:
             self._reddedilen += 1
         else:
@@ -88,6 +102,8 @@ class SahteUydu:
                 self._durum_gonder()
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk == b"hata hardfault":
                 self._reset_bitisi = self._ms + RESET_MS
+            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk[:3] in (b"seu", b"mbu"):
+                self._radyasyonu_ayarla(komut.yuk.decode())
             case PaketTuru.GUNESE_AL:
                 self._guneste = bool(komut.yuk[0])
             case PaketTuru.MOD_SINIRLA:
@@ -100,12 +116,34 @@ class SahteUydu:
                 _, hata, kopya = metin.split()
                 self._bozuk[int(kopya) - 1] = (hata, -1)
 
+    def _radyasyonu_ayarla(self, metin: str) -> None:
+        self.enjeksiyonlar.append((self.saat(), metin))
+        tur, bolge, oran, *seed = metin.split()
+        if seed:
+            self._radyasyon[tur, bolge] = [int(oran), 0.0, 0]
+        else:
+            self._radyasyon.setdefault((tur, bolge), [0, 0.0, 0])[0] = int(oran)
+
+    def _radyasyon_ver(self) -> None:
+        """Karttaki rastgele aralıkların yerine eşit aralıklı hatalar yazar."""
+        for (tur, bolge), akis in self._radyasyon.items():
+            akis[1] += akis[0] * 50 / 60_000
+            while akis[1] >= 1:
+                akis[1] -= 1
+                akis[2] += 1
+                self._yaz(f"[{tur}] {bolge} no {akis[2]}, kelime 1, bit 2, zaman {self._ms} ms")
+
     def _ilerlet(self, sure_ms: int) -> None:
         for _ in range(sure_ms // 50):
             self._ms += 50
             if self._reset_bitisi is not None and not self._reseti_bitir():
                 continue
+            if self._ms >= self._sonraki_reset:
+                self._sonraki_reset = float("inf")
+                self._reset_bitisi = self._ms + RESET_MS
+                continue
             self._kopyalari_kurtar()
+            self._radyasyon_ver()
             if self._ms % TUR_MS == 0:
                 self._oyla()
             if self._ms % 1000 == 250:
@@ -118,6 +156,7 @@ class SahteUydu:
         self._sayac = (donem(self._sayac) + 1) << DONEM_BIT
         self._son_komut = self._reddedilen = 0
         self._guneste = True
+        self._radyasyon.clear()
         self._yaz("merhaba, kup uydu yazilimi basliyor")
         return True
 

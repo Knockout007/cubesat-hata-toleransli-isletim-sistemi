@@ -3,10 +3,12 @@
 from araclar.analiz.grafik import IKINCIL_METIN, MAVI, METIN, TURUNCU, YESIL, Grafik
 from araclar.analiz.olcum_dosyasi import OlcumDosyasi
 from araclar.senaryo import yorunge_deneyi as d8
+from araclar.senaryo.yorunge import araliklar
 
 MODLAR = ("GUVENLI", "DUSUK_GUC", "NORMAL")
 YUKLER = (("radyo_ua", "Radyo", MAVI), ("isitici_ua", "Isıtıcı", TURUNCU), ("faydali_yuk_ua", "Faydalı yük", YESIL))
 GOLGE_RENGI = "#eeeeee"
+SAA_RENGI = "#f6dcd3"
 
 
 class YorungeGrafigi(Grafik):
@@ -18,12 +20,13 @@ class YorungeGrafigi(Grafik):
     def ciz(self, sekil, olcum: OlcumDosyasi) -> None:
         zaman = [float(s["zaman_s"]) for s in olcum.satirlar]
         eksenler = sekil.subplots(3, 1, sharex=True, height_ratios=(1.3, 1.3, 0.8))
-        golgeler = d8.golge_araliklari(
-            [(an, s["guneste"] == "1") for an, s in zip(zaman, olcum.satirlar, strict=True)]
-        )
+        golgeler = araliklar(zaman, [s["guneste"] == "0" for s in olcum.satirlar])
+        saa_gecisleri = araliklar(zaman, [s["saa"] == "1" for s in olcum.satirlar])
+        pencereler = araliklar(zaman, [s["pencere"] == "1" for s in olcum.satirlar])
         for eksen in eksenler:
-            for bas, son in golgeler:
-                eksen.axvspan(bas, son, color=GOLGE_RENGI, linewidth=0, zorder=0)
+            for renk, bolgeler in ((GOLGE_RENGI, golgeler), (SAA_RENGI, saa_gecisleri)):
+                for bas, son in bolgeler:
+                    eksen.axvspan(bas, son, color=renk, linewidth=0, zorder=0)
 
         doluluk, akim, mod = eksenler
         self._doluluk_ciz(doluluk, zaman, [int(s["doluluk_binde"]) / 10 for s in olcum.satirlar])
@@ -35,8 +38,12 @@ class YorungeGrafigi(Grafik):
         mod.step(zaman, [MODLAR.index(s["mod"]) for s in olcum.satirlar], where="post", color=METIN)
         mod.set_yticks(range(len(MODLAR)), MODLAR)
         mod.set_ylim(-0.4, len(MODLAR) - 0.6)
+        for bas, son in pencereler:
+            mod.plot([bas, son], [-0.25, -0.25], color=YESIL, linewidth=3, solid_capstyle="butt")
         mod.set_ylabel("Güç modu")
-        mod.set_xlabel("Zaman (s) · gri bölgeler gölge · 1 saniye, yörüngede 1 dakika")
+        mod.set_xlabel(
+            "Zaman (s) · 1 saniye, yörüngede 1 dakika\nGri: gölge · pembe: SAA · yeşil çizgi: görüş penceresi"
+        )
         mod.set_xlim(zaman[0], zaman[-1])
 
     @staticmethod

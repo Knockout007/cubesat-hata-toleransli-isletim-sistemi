@@ -15,6 +15,7 @@ from araclar.analiz.istatistik import wilson_araligi
 from araclar.hata_enjeksiyonu import gorev_tmr_deneyi as d4
 from araclar.hata_enjeksiyonu.olcum_kaydi import DeneyKimligi, commit_kimligi, kaydet
 from araclar.senaryo import yorunge_deneyi as d8
+from araclar.senaryo.yorunge import GOLGE, SAA, YORUNGE_S
 from araclar.yer_istasyonu.cekirdek import anahtar, seri_hat
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import YerIstasyonu
 
@@ -69,8 +70,9 @@ def yorunge(istasyon: YerIstasyonu, yorunge_sayisi: int, seed: int, commit: str)
         seed,
         {
             "yorunge": yorunge_sayisi,
-            "golge_s": d8.GOLGE_S,
-            "gunes_s": d8.GUNES_S,
+            "yorunge_s": YORUNGE_S,
+            "golge_s": GOLGE.son - GOLGE.bas,
+            "saa_s": SAA.son - SAA.bas,
             "kapasite_uj": d8.KAPASITE_UJ,
             "panel_uw": d8.PANEL_UW,
         },

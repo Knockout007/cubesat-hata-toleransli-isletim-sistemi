@@ -107,6 +107,14 @@ python -m araclar.analiz T2
 Sonuçlar `olcumler/ham` altındaki `d7_saldirilar.csv` ve `d7_hat.csv` dosyalarına yazılır. Kısa denemeyi bir dakikadan sık yineleme: üst üste
 üç hızlı reset kartı güvenli moda alır (K-023).
 
+### Yörünge senaryosu (5.3)
+
+Kart takılıyken bir yörüngeyi (90 saniye) oynatır, her komutun gecikmesini ve kartın yazdığı bellek hatalarını sayar.
+
+```bash
+python -m araclar.senaryo.oynatici
+```
+
 ## Test yazma kuralları
 
 - Her test **tek bir davranışı** kontrol eder ve adı bu davranışı anlatır.

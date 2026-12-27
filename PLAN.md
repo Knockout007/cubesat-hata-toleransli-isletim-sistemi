@@ -189,6 +189,7 @@ Branch: `faz-5-olcumler` · Tarih: 4–6 Oca · Deneyler: D6, D9
   Durum: iki derleme de hatasız bitiyor, farkları PC'de denendi (K-041). Kartta çalıştırılması bekleniyor.
 - [ ] **5.3 Yörünge senaryosu oynatıcı.** 90 dk'lık yörüngeyi 90 s'ye sıkıştırır: güneş/gölge, SAA, görüş penceresi.
   Çıktı: `araclar/senaryo/` betiği karta senaryo komutlarını zamanında gönderiyor.
+  Durum: oynatıcı yazıldı ve sahte uyduyla denendi (K-042). Gerçek karttaki gecikme bekleniyor.
 - [ ] **5.4 D6 ek yük ölçümleri.** `arm-none-eabi-size` + `.map` analizi, DWT çevrim sayımı, run-time stats, INA3221 akımı.
   Çıktı: G6a, G6b, T1.
 - [ ] **5.5 D9 kampanyası.** Aynı seed ile korumasız ve korumalı, en az 1'er saat.

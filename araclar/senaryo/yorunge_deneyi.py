@@ -1,19 +1,20 @@
 """D8 (sade hali): güneş ve gölgeyi sırayla oynatır, güç modunun eşiklere göre değiştiğini denetler.
 
-90 dakikalık yörünge 90 saniyeye sıkıştırılır. SAA geçişi ve yer istasyonu penceresi Faz 5.3'te eklenir.
+Bellek hatası enjekte edilmez; SAA geçişi ve yer istasyonu penceresi yalnızca kayda işlenir. Hatalarla birlikte
+çalışma D9'da denenir.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from itertools import groupby, pairwise
+from itertools import pairwise
 
 from araclar.hata_enjeksiyonu import oylama_logu
 from araclar.hata_enjeksiyonu.oylama_logu import Tur
+from araclar.senaryo.oynatici import Konum, SenaryoHatasi, SenaryoOynatici
+from araclar.senaryo.yorunge import PENCERE, SAA
 from araclar.yer_istasyonu.cekirdek import paket as p
-from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, YerIstasyonu
+from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay, YerIstasyonu
 
-GOLGE_S = 30.0
-GUNES_S = 60.0
 HAZIRLIK_SURESI_S = 180.0
 DOLU_BINDE = 1000
 
@@ -41,6 +42,8 @@ DOLULUK_ARALIGI = {
 # Bir yörüngede beklenen geçişler. Daha fazlası titreme, daha azı denenmemiş eşik demektir.
 BEKLENEN_GECISLER = ("DUSUK_GUC", "GUVENLI", "DUSUK_GUC", "NORMAL")
 
+HAZIRLIK = Konum(0, 0.0)
+
 
 @dataclass(frozen=True)
 class Ornek:
@@ -49,6 +52,8 @@ class Ornek:
     yorunge: int
     zaman_s: float
     guneste: bool
+    saa: bool
+    pencere: bool
     doluluk_binde: int
     mod: str
     radyo_ua: int
@@ -63,31 +68,17 @@ class Sonuc:
     sorunlar: list[str]
 
 
-class SenaryoHatasi(Exception):
-    """Senaryo sürdürülemedi: kart cevap vermiyor veya resetlendi."""
-
-
 class YorungeDeneyi:
     def __init__(self, istasyon: YerIstasyonu, bildir: Callable[[str], None] = lambda _: None):
         self._istasyon = istasyon
         self._bildir = bildir
-        self._yorunge = 0  # 0: hazırlık.
-        self._durumlar: list[tuple[int, p.Durum]] = []
-        self._turlar: list[tuple[int, Tur]] = []
+        self._durumlar: list[tuple[Konum, p.Durum]] = []
+        self._turlar: list[tuple[int, Tur]] = []  # Yörünge numarasıyla; 0 hazırlıktır.
 
     def yurut(self, yorunge_sayisi: int) -> Sonuc:
         self._hazirla()
-        baslangic = self._istasyon.an()
-        for yorunge in range(1, yorunge_sayisi + 1):
-            self._yorunge = yorunge
-            self._bildir(f"yörünge {yorunge}/{yorunge_sayisi}")
-            # Zamanlar baştan hesaplanır; komutların küçük gecikmeleri birikmez.
-            yorunge_basi = baslangic + (yorunge - 1) * (GOLGE_S + GUNES_S)
-            self._komut_ver(p.gunese_al(False))
-            self._izle(yorunge_basi + GOLGE_S)
-            self._komut_ver(p.gunese_al(True))
-            self._izle(yorunge_basi + GOLGE_S + GUNES_S)
-        return self._sonuc()
+        SenaryoOynatici(self._istasyon, self._isle, bildir=self._bildir).oynat(yorunge_sayisi)
+        return self._sonuc(yorunge_sayisi)
 
     def _hazirla(self) -> None:
         self._bildir("bataryanın dolması bekleniyor")
@@ -97,7 +88,8 @@ class YorungeDeneyi:
         while not self._dolu_mu():
             if self._istasyon.an() >= bitis:
                 raise SenaryoHatasi("batarya dolmadı: yükler panelden çok güç çekiyor olabilir (K-028)")
-            self._olayi_isle(bitis)
+            if (olay := self._istasyon.sonraki(bitis)) is not None:
+                self._isle(HAZIRLIK, olay)
 
     def _dolu_mu(self) -> bool:
         if not self._durumlar:
@@ -105,44 +97,39 @@ class YorungeDeneyi:
         durum = self._durumlar[-1][1]
         return durum.doluluk_binde == DOLU_BINDE and durum.mod == p.GucModu.NORMAL and durum.faydali_yuk_acik
 
-    def _izle(self, bitis: float) -> None:
-        while self._istasyon.an() < bitis:
-            self._olayi_isle(bitis)
-
-    def _olayi_isle(self, bitis: float) -> None:
-        olay = self._istasyon.sonraki(bitis)
-        if olay is None:
-            return
+    def _isle(self, konum: Konum, olay: Olay) -> None:
         if isinstance(olay.icerik, p.Durum):
-            self._durumlar.append((self._yorunge, olay.icerik))
+            self._durumlar.append((konum, olay.icerik))
         elif isinstance(olay.icerik, LogSatiri):
             if oylama_logu.MERHABA in olay.icerik.metin:
                 raise SenaryoHatasi("kart senaryonun ortasında resetlendi")
             if (tur := oylama_logu.turu_coz(olay.icerik.metin)) is not None:
-                self._turlar.append((self._yorunge, tur))
+                self._turlar.append((konum.yorunge, tur))
 
     def _komut_ver(self, komut: p.Komut) -> None:
         cevap = self._istasyon.komut_ver(komut)
         if cevap is None or cevap.sonuc != p.Sonuc.BASARILI:
             raise SenaryoHatasi(f"komut uygulanmadı: {komut.tur.name}, {cevap.sonuc.name if cevap else 'cevap yok'}")
 
-    def _sonuc(self) -> Sonuc:
-        durumlar = [(yorunge, durum) for yorunge, durum in self._durumlar if yorunge > 0]
+    def _sonuc(self, yorunge_sayisi: int) -> Sonuc:
+        durumlar = [(konum, durum) for konum, durum in self._durumlar if konum.yorunge > 0]
         if not durumlar:
             raise SenaryoHatasi("karttan hiç durum paketi gelmedi")
         ilk_ms = durumlar[0][1].zaman_ms
         ornekler = [
             Ornek(
-                yorunge,
+                konum.yorunge,
                 (durum.zaman_ms - ilk_ms) / 1000,
                 durum.guneste,
+                SAA.icinde(konum.saniye),
+                PENCERE.icinde(konum.saniye),
                 durum.doluluk_binde,
                 durum.mod.name,
                 *(kanal.akim_ua for kanal in durum.kanallar),
             )
-            for yorunge, durum in durumlar
+            for konum, durum in durumlar
         ]
-        gecisler = self._gecisleri_bul()
+        gecisler = self._gecisleri_bul(yorunge_sayisi)
         sorunlar = [
             *self._gecisleri_denetle(gecisler),
             *self._turlari_denetle(),
@@ -151,9 +138,9 @@ class YorungeDeneyi:
         ]
         return Sonuc(ornekler, gecisler, sorunlar)
 
-    def _gecisleri_bul(self) -> dict[int, list[str]]:
+    def _gecisleri_bul(self, yorunge_sayisi: int) -> dict[int, list[str]]:
         """Paketler saniyede bir gelir; araya sığan bir titreme görülsün diye her turun kararına bakılır."""
-        gecisler: dict[int, list[str]] = {yorunge: [] for yorunge in range(1, self._yorunge + 1)}
+        gecisler: dict[int, list[str]] = {yorunge: [] for yorunge in range(1, yorunge_sayisi + 1)}
         for (_, once), (yorunge, tur) in pairwise(self._turlar):
             if yorunge > 0 and tur.karar != once.karar:
                 gecisler[yorunge].append(tur.karar)
@@ -199,14 +186,3 @@ def yukleri_denetle(once: p.Durum, durum: p.Durum) -> str:
         f"{ad} {'açık' if a else 'kapalı'}" for ad, a, b in zip(adlar, acik, beklenen, strict=True) if a != b
     ]
     return f"{durum.zaman_ms} ms: {durum.mod.name} modunda {', '.join(yanlis)}"
-
-
-def golge_araliklari(satirlar: list[tuple[float, bool]]) -> list[tuple[float, float]]:
-    """(zaman, güneşte) örneklerinden gölgede geçen aralıklar. G8 bunları gölgeler."""
-    araliklar = []
-    for guneste, grup in groupby(range(len(satirlar)), key=lambda i: satirlar[i][1]):
-        sira = list(grup)
-        if not guneste:
-            son = min(sira[-1] + 1, len(satirlar) - 1)
-            araliklar.append((satirlar[sira[0]][0], satirlar[son][0]))
-    return araliklar

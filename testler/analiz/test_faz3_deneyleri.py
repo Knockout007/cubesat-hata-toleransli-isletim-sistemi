@@ -10,6 +10,7 @@ from araclar.hata_enjeksiyonu import gorev_tmr_deneyi as d4
 from araclar.hata_enjeksiyonu import oylama_logu
 from araclar.hata_enjeksiyonu.olcum_kaydi import DeneyKimligi, kaydet
 from araclar.senaryo import yorunge_deneyi as d8
+from araclar.senaryo.yorunge import YORUNGE_S
 from araclar.yer_istasyonu.cekirdek import paket as p
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import YerIstasyonu
 from sahte_uydu import ANAHTAR, SahteUydu
@@ -91,8 +92,10 @@ class YorungeTesti(unittest.TestCase):
         sonuc = d8_yurut(yorunge=3)
         self.assertEqual(sonuc.sorunlar, [])
         self.assertEqual(sonuc.gecisler, {no: list(d8.BEKLENEN_GECISLER) for no in (1, 2, 3)})
-        self.assertAlmostEqual(sonuc.ornekler[-1].zaman_s, 3 * (d8.GOLGE_S + d8.GUNES_S), delta=2)
+        self.assertAlmostEqual(sonuc.ornekler[-1].zaman_s, 3 * YORUNGE_S, delta=2)
         self.assertAlmostEqual(sum(not ornek.guneste for ornek in sonuc.ornekler), 90, delta=3)
+        self.assertAlmostEqual(sum(ornek.saa for ornek in sonuc.ornekler), 36, delta=3)
+        self.assertAlmostEqual(sum(ornek.pencere for ornek in sonuc.ornekler), 24, delta=3)
 
     def test_titreme_yakalanir(self):
         self.assertTrue(any("beklenen geçişler" in sorun for sorun in d8_yurut(histerezis=-150).sorunlar))

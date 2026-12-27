@@ -328,7 +328,7 @@
 - **Yük atma ölçülen akımla doğrulanır:** 1 mA'in üstü açık sayılır.
 - **LED akımına duyarlı:** 6 mA varsayımıyla GUVENLI moda gölgenin son saniyelerinde girilir. LED'ler daha az çekerse GUVENLI hiç
   görülmez, test kalır ve kapasite ile panel gücü ayarlanır (K-028).
-- **D4'ün ek işlemci süresi D6'da ölçülür,** çünkü çevrim sayacı orada kurulacak. SAA ve yer istasyonu penceresi Faz 5.3'te eklenir.
+- **D4'ün ek işlemci süresi D6'da ölçülür,** çünkü çevrim sayacı orada kurulacak. SAA ve yer istasyonu penceresi K-042'dedir.
 
 ### K-034 · mbedTLS'in sürümü ve ayarları
 - **Sürüm:** mbedTLS 3.6.8 (LTS), git submodule olarak. Yalnızca gereken beş kaynak dosyası derlenir; TLS ve sertifika bölümleri projeye girmez.
@@ -479,3 +479,20 @@
 - **Sınırı:** İki derlemenin RAM'i aynı görünür. Korumaların RAM bedeli derlemeleri karşılaştırarak değil, kopya ve kontrol bitlerinin boyundan
   bulunur (D6).
 - **Kartta doğrulanacak:** `Release` derlemesi kartta henüz çalıştırılmadı.
+
+### K-042 · Yörünge senaryosu
+- **Çizelge:** 90 saniyelik yörüngede 0-30 gölge, 30-90 güneş, 48-60 SAA geçişi, 70-78 yer istasyonu penceresi. 1 saniye 1 dakikadır.
+- **SAA ve pencerenin yeri temsilidir:** Gerçekte her turda değişir, bazı turlarda hiç yaşanmazlar. Pencere süresi 500 km dolayındaki yörüngeler
+  için verilen yaklaşık 4-12 dakikanın içindedir. SAA'nın süresi ve oranı 10 kat artırması varsayımdır; raporda böyle yazılacak veya kaynak bulunacak.
+- **Hata oranları (SAA dışında, dakikada):** `seu ecc` 24, `mbu ecc` 1, `seu tmr` 12, `mbu tmr` 1. 24 hata, 39.936 bitte saniyede bit başına 10⁻⁵
+  eder; D2'nin kullandığı oranlardan biridir. `tmr` bölgesi bit başına yaklaşık 120 kat daha çok hata alır, yoksa bir saatte neredeyse hiç
+  vurulmazdı.
+- **Dizi her yörüngede baştan kurulur:** Kart resetlenince enjektör durur ve o yörüngenin kalanı başka hatalar alır. Sonraki yörüngede korumalı ve
+  korumasız kart yine aynı hataları alır. Her yörüngenin seed'i farklıdır.
+- **Resetlenen kart güneşi ve radyasyonu unutur:** Oynatıcı bunu paketlerdeki dönem numarasından anlar ve durumu geri verir. D8'de ise reset
+  deneyi durdurur.
+- **Görüş penceresi yalnızca bilgisayardadır:** Kart telemetriyi hep gönderir. Pencere açılınca durum istenir; pencere dışındaki paketler, gerçek
+  uydudan alınamayacakları bilinerek kaydedilir.
+- **D8'de bellek hatası yoktur,** SAA ve pencere yalnızca kayda ve G8'e işlenir. Güç ölçümü hatalardan etkilenmemelidir.
+- **Zamanında demek:** Komut, planlanan andan en çok 500 ms sonra yola çıktı. Senaryonun başından hesaplandığı için gecikmeler birikmez.
+- **Kartta doğrulanacak:** Gerçek hatta komutların gecikmesi.
