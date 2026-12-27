@@ -18,7 +18,7 @@ cubesat-hata-toleransli-isletim-sistemi/
 ├── PLAN.md                  ← bu dosya
 ├── readme.txt               ← projeye giriş, hızlı başlangıç
 ├── CMakeLists.txt           ← kök derleme dosyası
-├── CMakePresets.json        ← "masaustu-test" ve (Faz 2'de) "stm32" ön ayarları
+├── CMakePresets.json        ← PC, kart ve ölçüm ön ayarları
 ├── .vscode/                 ← önerilen eklentiler ve ayarlar
 ├── belgeler/                ← KOD_STANDART, KARARLAR, TAKVIM, MIMARI, TEST, SOZLUK, DEGERLENDIRME, KURULUM, MALZEME_LISTESI
 ├── kaynak/                  ← tüm uçuş yazılımı
@@ -186,6 +186,7 @@ Branch: `faz-5-olcumler` · Tarih: 4–6 Oca · Deneyler: D6, D9
   Durum: enjektörün hedefi olacak ECC'li bölge, tarama görevi ve bit çeviren enjektör yazıldı (K-039, K-040). Çıktı PC'de gerçek FreeRTOS ile sağlandı, kart bekliyor.
 - [ ] **5.2 Koruma anahtarları.** TMR, ECC/scrubbing ve yazılım watchdog'u derleme bayrağıyla kapatılabilir.
   Çıktı: "korumasız" ve "korumalı" iki derleme.
+  Durum: iki derleme de hatasız bitiyor, farkları PC'de denendi (K-041). Kartta çalıştırılması bekleniyor.
 - [ ] **5.3 Yörünge senaryosu oynatıcı.** 90 dk'lık yörüngeyi 90 s'ye sıkıştırır: güneş/gölge, SAA, görüş penceresi.
   Çıktı: `araclar/senaryo/` betiği karta senaryo komutlarını zamanında gönderiyor.
 - [ ] **5.4 D6 ek yük ölçümleri.** `arm-none-eabi-size` + `.map` analizi, DWT çevrim sayımı, run-time stats, INA3221 akımı.

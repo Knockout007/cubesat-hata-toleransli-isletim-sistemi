@@ -56,7 +56,7 @@ void GucOylayiciTask::oylariTopla(Oylayici& oylayici, OyHarfleri& harfler) noexc
     const uint32_t baslangic = simdiMs();
     uint32_t gelen = 0U;
     uint32_t gecen = 0U;
-    while ((gelen < KararKanali::KOPYA_SAYISI) && (gecen < OY_BEKLEME_MS))
+    while ((gelen < KararKanali::CALISAN_KOPYA) && (gecen < OY_BEKLEME_MS))
     {
         KararOyu oy;
         if (m_kanal.oyAl(oy, OY_BEKLEME_MS - gecen) && (oy.tur == m_tur) &&

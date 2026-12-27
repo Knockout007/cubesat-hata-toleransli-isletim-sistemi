@@ -15,6 +15,10 @@ option(KUPUYDU_TESTLER "PC birim testlerini derle" ON)
 option(KUPUYDU_SIMULATOR "PC deney simülatörünü (D1, D2, D3) derle" ON)
 option(KUPUYDU_KART "Kart programını (NUCLEO-F446RE) derle" OFF)
 option(KUPUYDU_HATA_ENJEKSIYONU "Deney için komutla hata üretmeyi aç (uçuş derlemesinde OFF)" ON)
+# Yalnızca D6 ve D9 karşılaştırması için kapatılır (K-041).
+option(KUPUYDU_KORUMA_TMR "Üç kopya ve oylama" ON)
+option(KUPUYDU_KORUMA_ECC "ECC ve bellek taraması" ON)
+option(KUPUYDU_KORUMA_WATCHDOG "Susan görevi yeniden başlatan yazılım watchdog'u" ON)
 
 # Projenin uyarı kuralları (KOD_STANDART §1). Tüm hedefler buna bağlanır.
 add_library(kupuydu_ayarlar INTERFACE)
@@ -75,6 +79,12 @@ add_library(kupuydu_cekirdek STATIC
 )
 target_include_directories(kupuydu_cekirdek PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/kaynak)
 target_link_libraries(kupuydu_cekirdek PUBLIC kupuydu_ayarlar kupuydu_mbedtls PRIVATE kupuydu_ucus_kisitlari)
+# PUBLIC: şablon sınıflar kullanan kodla derlenir, bütün program aynı ayarı görmelidir.
+foreach(KORUMA TMR ECC WATCHDOG)
+    if(NOT KUPUYDU_KORUMA_${KORUMA})
+        target_compile_definitions(kupuydu_cekirdek PUBLIC KUPUYDU_${KORUMA}_KAPALI)
+    endif()
+endforeach()
 
 # Yalnızca PC'de çalışan deneyler. Testler de bu kütüphaneyi kullandığı için programdan ayrı tutulur.
 if(KUPUYDU_SIMULATOR OR KUPUYDU_TESTLER)

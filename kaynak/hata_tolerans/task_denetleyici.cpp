@@ -6,6 +6,8 @@
  */
 #include "hata_tolerans/task_denetleyici.hpp"
 
+#include "hata_tolerans/koruma.hpp"
+
 namespace kupuydu::hata_tolerans
 {
 
@@ -76,7 +78,7 @@ Sonuc TaskDenetleyici::taskKontrol(uint32_t taskNo, uint32_t simdiMs, Olaylar& o
     }
 
     const uint32_t oncekiDeneme = denemeOku(kayit);
-    if (oncekiDeneme >= MAKS_DENEME)
+    if (!koruma::YAZILIM_WATCHDOG || (oncekiDeneme >= MAKS_DENEME))
     {
         return Sonuc::DUZELTILEMEDI;
     }

@@ -29,6 +29,7 @@
 #include "hata_tolerans/denetleyici_task.hpp"
 #include "hata_tolerans/ecc_bellek.hpp"
 #include "hata_tolerans/hamming_secded.hpp"
+#include "hata_tolerans/koruma.hpp"
 #include "hata_tolerans/reset_kaydi.hpp"
 #include "ortak/dogrula.hpp"
 #include "ortak/satir_yazici.hpp"
@@ -251,6 +252,21 @@ void acilisiYaz(ResetNedeni neden, const AcilisDurumu& acilis)
     static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
 }
 
+// Hangi korumaların derlendiğini bildirir. Deney betiği yapılandırmayı varsaymaz, buradan okur.
+void korumalariYaz()
+{
+    namespace koruma = kupuydu::hata_tolerans::koruma;
+    SatirYazici satir;
+    satir.metin("[acilis] koruma tmr ")
+        .sayi(koruma::TMR ? 1U : 0U)
+        .metin(", ecc ")
+        .sayi(koruma::ECC ? 1U : 0U)
+        .metin(", watchdog ")
+        .sayi(koruma::YAZILIM_WATCHDOG ? 1U : 0U)
+        .metin("\r\n");
+    static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
+}
+
 // Paket sayacı her açılışta yeni bir dönemden sürer. Açılamazsa kart yine çalışır; ilk pakette yeniden
 // denenir.
 void paketSayaciniBaslat()
@@ -284,8 +300,9 @@ void gucBiriminiBaslat()
     s_kararKanali.kur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_gucOylayici, OYLAYICI_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_gucOylayici.baslat() == Sonuc::BASARILI);
-    for (GucTask& kopya : s_gucKopyalari)
+    for (uint32_t i = 0U; i < KararKanali::CALISAN_KOPYA; ++i)
     {
+        GucTask& kopya = s_gucKopyalari[i];
         KUPUYDU_DOGRULA(s_denetleyici.izle(kopya, GUC_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
         KUPUYDU_DOGRULA(kopya.baslat() == Sonuc::BASARILI);
     }
@@ -320,6 +337,7 @@ extern "C" void uygulamayiBaslat(void)
     const ResetNedeni neden = kupuydu::stm32f4::resetNedeniniAl();
     const AcilisDurumu acilis = s_resetKaydi.acilisiKaydet(neden);
     acilisiYaz(neden, acilis);
+    korumalariYaz();
     paketSayaciniBaslat();
     i2cHattiniHazirla();
     if (acilis.guvenliMod)

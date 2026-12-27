@@ -40,12 +40,32 @@
         "KUPUYDU_TESTLER": "OFF",
         "KUPUYDU_SIMULATOR": "OFF"
       }
+    },
+    {
+      "name": "stm32-korumali",
+      "displayName": "Kart - ölçüm (hızlı derleme, korumalar açık)",
+      "inherits": "stm32",
+      "binaryDir": "${sourceDir}/build/stm32-korumali",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "stm32-korumasiz",
+      "displayName": "Kart - ölçüm (hızlı derleme, korumalar kapalı)",
+      "inherits": "stm32-korumali",
+      "binaryDir": "${sourceDir}/build/stm32-korumasiz",
+      "cacheVariables": {
+        "KUPUYDU_KORUMA_TMR": "OFF",
+        "KUPUYDU_KORUMA_ECC": "OFF",
+        "KUPUYDU_KORUMA_WATCHDOG": "OFF"
+      }
     }
   ],
   "buildPresets": [
     { "name": "masaustu-test", "configurePreset": "masaustu-test" },
     { "name": "simulasyon", "configurePreset": "simulasyon" },
-    { "name": "stm32", "configurePreset": "stm32" }
+    { "name": "stm32", "configurePreset": "stm32" },
+    { "name": "stm32-korumali", "configurePreset": "stm32-korumali" },
+    { "name": "stm32-korumasiz", "configurePreset": "stm32-korumasiz" }
   ],
   "testPresets": [
     {

@@ -458,3 +458,24 @@
   - Hatanın zamanı 20 ms'lik adımlara yuvarlanır ve kartın yüküne göre biraz kayabilir. Sırası ve yeri kaymaz.
   - Kart resetlenirse dizi durur, bilgisayarın yeniden başlatması gerekir.
   - Görev yığınlarına, FreeRTOS'un kendi verisine ve paket sayacına hata verilmez. Sayaç geri gitseydi gerçek anahtarla aynı nonce yinelenebilirdi.
+
+### K-041 · Korumalı ve korumasız derleme
+- **Karar:** Üç CMake anahtarı var: `KUPUYDU_KORUMA_TMR`, `_ECC` ve `_WATCHDOG`. `stm32-korumali` ön ayarında üçü açık, `stm32-korumasiz`
+  ön ayarında üçü kapalıdır. Tek bir mekanizmanın etkisi istenirse yalnızca onun anahtarı kapatılır.
+- **Kapalıyken ne olur:** TMR'da yalnızca ilk kopya yazılıp okunur, güç kararını tek görev verir. ECC'de veri denetlenmeden okunur, tarama
+  yapılmaz. Yazılım watchdog'unda susan görev yeniden başlatılmaz, donanım watchdog'u (IWDG) bütün kartı resetler.
+- **Bellek yerleşimi aynı kalır:** Kullanılmayan kopyalar ve kontrol bitleri yerini korur. Aynı seed ile hatalar iki derlemede aynı baytlara düşer.
+  Boş kopyaya düşen hata zararsızdır; korumasız sistem böylece yalnızca kendi kullandığı baytların payına düşen hatayı görür.
+- **IWDG iki derlemede de açıktır:** Kapatılsaydı ilk kilitlenmede kart elle resetlenene kadar ölü kalır, bir saatlik koşu orada biterdi. Yani
+  karşılaştırılan sistem bütünüyle korumasız değildir, sonuç korumalar aleyhine temkinlidir. Raporda böyle yazılacak.
+- **Ölçümler `Release` (`-Os`) ile yapılır:** `-O0` korumaların bedelini olduğundan yüksek gösterirdi. İki ön ayar da `Release`'dir, yalnızca
+  anahtarları farklıdır. Günlük geliştirme `stm32` ile sürer.
+- **Kart hangi derleme olduğunu söyler:** Açılışta `[acilis] koruma tmr 1, ecc 1, watchdog 1` yazar. Betik bunu okur; yanlış program
+  yüklenmişse fark edilir.
+- **Doğrulama:** Aynı test dosyası iki kez, korumalı ve korumasız derlenir. Aynı seed ile 2.000 tek bit hatasında korumalı bellek hiç yanlış değer
+  vermedi, korumasızda veri bitine düşen her hata yanlış okundu. Gerçek FreeRTOS'ta girdisi bozulan güç görevi korumasız sistemi bir turluğuna
+  yanlışlıkla güvenli moda soktu, korumalıda mod değişmedi.
+- **Flash farkı:** Korumalar açıkken 47.668, kapalıyken 45.180 bayt (`-Os`).
+- **Sınırı:** İki derlemenin RAM'i aynı görünür. Korumaların RAM bedeli derlemeleri karşılaştırarak değil, kopya ve kontrol bitlerinin boyundan
+  bulunur (D6).
+- **Kartta doğrulanacak:** `Release` derlemesi kartta henüz çalıştırılmadı.

@@ -89,6 +89,7 @@ cmake --build --preset stm32
 ### Karta yükleme ve hata ayıklama
 
 - **Yalnızca yükle:** `cmake --build --preset stm32 --target yukle`
+- **Ölçüm derlemeleri (D6, D9):** aynı komutlar `stm32` yerine `stm32-korumali` veya `stm32-korumasiz` ile çalıştırılır (K-041).
 - **Yükle ve hata ayıkla:** VS Code'da F5 ("Kart: yükle ve hata ayıkla"). Program `main` satırında durur.
 - **Log'u oku:** VS Code'un Serial Monitor sekmesinde "STLink Virtual COM Port", 115200 baud.
 

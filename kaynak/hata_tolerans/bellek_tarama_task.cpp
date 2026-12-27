@@ -6,6 +6,7 @@
  */
 #include "hata_tolerans/bellek_tarama_task.hpp"
 
+#include "hata_tolerans/koruma.hpp"
 #include "ortak/satir_yazici.hpp"
 
 namespace kupuydu::hata_tolerans
@@ -24,7 +25,7 @@ void BellekTaramaTask::calis() noexcept
     TickType_t sonUyanma = xTaskGetTickCount();
     for (;;)
     {
-        if (adimAt())
+        if (koruma::ECC && adimAt())
         {
             // Hata başına değil adım başına bir satır: hızlandırılmış deneyde log kuyruğu dolmasın.
             static_cast<void>(m_log.yaz(SatirYazici()

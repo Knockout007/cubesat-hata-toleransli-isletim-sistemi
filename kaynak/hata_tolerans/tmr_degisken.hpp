@@ -17,6 +17,7 @@
 #pragma once
 
 #include "hata_tolerans/cogunluk.hpp"
+#include "hata_tolerans/koruma.hpp"
 #include "ortak/sonuc.hpp"
 
 #include <array>
@@ -41,9 +42,9 @@ template <typename T> class TmrDegisken
     // Değeri üç kopyaya da yazar. Düzeltilemeyen bir hatadan sonra değişkeni yeniden geçerli hale getirir.
     void yaz(const T& deger) noexcept
     {
-        for (Kopya& kopya : m_kopyalar)
+        for (uint32_t kopya = 0U; kopya < YAZILAN_KOPYA; ++kopya)
         {
-            std::memcpy(kopya.baytlar.data(), &deger, sizeof(T));
+            std::memcpy(m_kopyalar[kopya].baytlar.data(), &deger, sizeof(T));
         }
         bellekDegismisSay();
     }
@@ -77,6 +78,9 @@ template <typename T> class TmrDegisken
     }
 
   private:
+    // TMR kapalı derlemede kopyalar yer tutar ama kullanılmaz (K-041).
+    static constexpr uint32_t YAZILAN_KOPYA = koruma::TMR ? KOPYA_SAYISI : 1U;
+
     // Her kopya kendi 32 bitlik kelimesinde başlar. Yoksa uint8_t'nin üç kopyası aynı kelimeye sığar ve
     // o kelimeye düşen tek bir çoklu bit hatası (MBU) iki kopyayı birden bozabilirdi.
     static constexpr std::size_t KELIME_HIZASI = alignof(uint32_t);

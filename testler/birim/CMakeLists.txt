@@ -15,6 +15,7 @@ FetchContent_MakeAvailable(googletest)
 # Yeni test dosyası ekleyince bu listeye yaz.
 add_executable(birim_testler
     test_bellek_tarayici.cpp
+    test_bit_hatasi_ureteci.cpp
     test_bit_islemleri.cpp
     test_bmp180_driver.cpp
     test_cerceve_ayirici.cpp
@@ -23,16 +24,16 @@ add_executable(birim_testler
     test_dogrula.cpp
     test_dogrula_ucus.cpp
     test_ecc_bellek.cpp
-    test_bit_hatasi_ureteci.cpp
     test_enjeksiyon_komutu.cpp
-    test_hata_hedefi.cpp
     test_guc_modu.cpp
     test_guc_yonetimi.cpp
     test_guvenli_kanal.cpp
     test_hamming_secded.cpp
+    test_hata_hedefi.cpp
     test_ina3221_driver.cpp
     test_kilit.cpp
     test_komut_suzgeci.cpp
+    test_koruma.cpp
     test_mbedtls.cpp
     test_nonce_sayaci.cpp
     test_oylayici.cpp
@@ -53,6 +54,18 @@ add_executable(birim_testler
 )
 target_link_libraries(birim_testler PRIVATE kupuydu_simulasyon GTest::gtest_main)
 
+# Çekirdek, korumalar kapalı olarak bir kez daha derlenir. Aynı test dosyası iki programda da çalışır.
+get_target_property(CEKIRDEK_KAYNAKLARI kupuydu_cekirdek SOURCES)
+list(TRANSFORM CEKIRDEK_KAYNAKLARI PREPEND ${CMAKE_SOURCE_DIR}/)
+add_executable(korumasiz_testler test_koruma.cpp ${CEKIRDEK_KAYNAKLARI})
+target_include_directories(korumasiz_testler PRIVATE ${CMAKE_SOURCE_DIR}/kaynak)
+target_compile_definitions(korumasiz_testler PRIVATE KUPUYDU_TMR_KAPALI KUPUYDU_ECC_KAPALI KUPUYDU_WATCHDOG_KAPALI)
+target_link_libraries(korumasiz_testler PRIVATE kupuydu_ayarlar kupuydu_mbedtls GTest::gtest_main)
+if(MINGW)
+    target_link_options(korumasiz_testler PRIVATE -static)
+endif()
+
 include(GoogleTest)
 # NIST vektörleri veri/ altından göreli yolla okunur.
 gtest_discover_tests(birim_testler WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+gtest_discover_tests(korumasiz_testler TEST_PREFIX Korumasiz.)

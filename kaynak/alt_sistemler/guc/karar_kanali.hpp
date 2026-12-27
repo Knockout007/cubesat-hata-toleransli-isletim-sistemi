@@ -3,7 +3,7 @@
  * @brief   Oylayıcı görev ile üç güç görevi arasındaki kuyruklar.
  *
  * @details Oylayıcı her turda aynı girdiyi üç kopyaya dağıtır, kopyalar oylarını geri gönderir. Girdi her
- * kopyanın kendi kuyruğuna ayrı ayrı yazılır; bir kopyanınki bozulursa diğerleri etkilenmez. Oy, tur numarası
+ *          kopyanın kendi kuyruğuna ayrı ayrı yazılır; bir kopyanınki bozulursa diğerleri etkilenmez. Oy, tur numarası
  *          taşır: geç kalan bir oy yanlış tura sayılmaz.
  *
  * @gereksinim G-01, G-02
@@ -12,6 +12,7 @@
 #pragma once
 
 #include "alt_sistemler/guc/guc_modu.hpp"
+#include "hata_tolerans/koruma.hpp"
 #include "hata_tolerans/oylayici.hpp"
 
 #include <FreeRTOS.h>
@@ -41,6 +42,8 @@ class KararKanali
 {
   public:
     static constexpr uint32_t KOPYA_SAYISI = hata_tolerans::Oylayici<GucModu>::KOPYA_SAYISI;
+    // Çalıştırılan ve oyu beklenen kopyalar. TMR kapalı derlemede kararı tek görev verir.
+    static constexpr uint32_t CALISAN_KOPYA = hata_tolerans::koruma::TMR ? KOPYA_SAYISI : 1U;
 
     KararKanali() = default;
     KararKanali(const KararKanali&) = delete;
