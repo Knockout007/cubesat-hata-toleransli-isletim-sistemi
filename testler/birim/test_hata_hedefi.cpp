@@ -125,6 +125,9 @@ TEST_F(KritikDegiskenlerTesti, TekKopyayaDusenHerHataMaskelenir)
             degerlerDogru(); // Okurken kopyalar da onarılır, hatalar birikmez.
         }
     }
+    EXPECT_EQ(m_hedef.etki().maskelenen, 2U * m_hedef.bitSayisi());
+    EXPECT_EQ(m_hedef.etki().sdc, 0U);
+    EXPECT_EQ(m_hedef.etki().kayip, 0U);
 }
 
 // Hatanın gerçekten değişkenin belleğine düştüğünü gösterir: iki kopya aynı biçimde bozulunca TMR yanılır.
@@ -138,6 +141,18 @@ TEST_F(KritikDegiskenlerTesti, IkiKopyaAyniBozulursaDegerDegisir)
     cevir(ENERJI_BASI + BIT);
     cevir(ENERJI_BASI + ENERJI_BITI + BIT);
     EXPECT_NE(m_guc.durum().dolulukBinde, 1000U);
+    EXPECT_EQ(m_hedef.etki().sdc, 2U);
+    EXPECT_EQ(m_hedef.etki().maskelenen, 2U);
+}
+
+TEST_F(KritikDegiskenlerTesti, FarkEdilenKayipSessizSayilmaz)
+{
+    cevir(0U);
+    cevir(MOD_BITI + 1U); // İki kopya farklı biçimde bozuk: çoğunluk kalmaz.
+    cevir(MOD_BITI + 2U);
+    EXPECT_EQ(m_hedef.etki().maskelenen, 1U);
+    EXPECT_EQ(m_hedef.etki().kayip, 1U);
+    EXPECT_EQ(m_hedef.etki().sdc, 0U);
 }
 
 TEST_F(KritikDegiskenlerTesti, YerKopyaVeBitOlarakBildirilir)

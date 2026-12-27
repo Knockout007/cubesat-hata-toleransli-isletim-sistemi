@@ -68,7 +68,8 @@ template <typename T> void KritikDegiskenler::ekle(hata_tolerans::PaylasilanTmr<
     auto* baytlar = reinterpret_cast<uint8_t*>(&degisken.m_degisken);
     for (std::size_t kopya = 0U; kopya < KOPYA_SAYISI; ++kopya)
     {
-        m_kopyalar[m_kopyaSayisi] = {&baytlar[kopya * ARALIK], DEGER_BITI};
+        m_kopyalar[m_kopyaSayisi] = {&baytlar[kopya * ARALIK], DEGER_BITI, &degisken.m_degisken,
+                                     &degeriOku<T>};
         ++m_kopyaSayisi;
         m_bitSayisi += DEGER_BITI;
     }
@@ -85,12 +86,43 @@ HataYeri KritikDegiskenler::cevir(uint32_t sira, uint32_t adet) noexcept
     const Kopya& kopya = m_kopyalar[no];
     const uint32_t ilkBit = sigdir(sira, adet, kopya.bit);
     const KilitKoruyucu koruyucu(m_kilit);
+    const Okuma once = kopya.oku(kopya.degisken);
     for (uint32_t bit = ilkBit; bit < (ilkBit + adet); ++bit)
     {
         uint8_t& bayt = kopya.baytlar[bit / BAYT_BIT];
         bayt = bitCevir(bayt, bit % BAYT_BIT);
     }
+    etkiyiSay(once, kopya.oku(kopya.degisken));
     return {no, ilkBit};
+}
+
+template <typename T> KritikDegiskenler::Okuma KritikDegiskenler::degeriOku(const void* degisken) noexcept
+{
+    static_assert(sizeof(T) <= sizeof(uint32_t));
+    T deger{};
+    // oku() değil: hakem bozuk kopyayı onarıp korumaya yardım etmemeli.
+    const Sonuc sonuc = static_cast<const hata_tolerans::TmrDegisken<T>*>(degisken)->oyla(deger);
+    return {sonuc, static_cast<uint32_t>(deger)};
+}
+
+void KritikDegiskenler::etkiyiSay(const Okuma& once, const Okuma& sonra) noexcept
+{
+    if (!kullanilabilirMi(once.sonuc))
+    {
+        return; // Değer zaten kayıptı ve sayılmıştı.
+    }
+    if (!kullanilabilirMi(sonra.sonuc))
+    {
+        ++m_kayip;
+    }
+    else if (sonra.deger != once.deger)
+    {
+        ++m_sdc;
+    }
+    else if (sonra.sonuc == Sonuc::DUZELTILDI)
+    {
+        ++m_maskelenen;
+    }
 }
 
 } // namespace kupuydu::enjeksiyon

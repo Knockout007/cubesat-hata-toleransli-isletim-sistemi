@@ -515,3 +515,22 @@
   değişir. Uykuya almak (WFI) gerçek uyduda ilk iyileştirme olurdu.
 - **Commit kimliği:** `.vscode` değişiklikleri artık ölçümü `-dirty` yapmaz; editör ayarı ölçülen kodu etkilemez.
 - **Kartta doğrulanacak:** Ölçüm derlemesinin çalışması ve INA3221'in JP6'dan okuduğu akım.
+
+### K-044 · Bütünleşik kampanya (D9)
+- **Hakem görevi:** Sessiz hatayı sistemin kendisi göremez; görseydi sessiz olmazdı. Doğru değerleri bilen ayrı bir görev saniyede bir ECC'li
+  bölgeyi okur ve sessizce yanlış okunan kelimeyi sayar. Yalnızca hata enjeksiyonlu derlemede vardır.
+- **Hakem korumaya yardım etmez:** Tek bit hatasını görür ama onarmaz, onarım taramanın işidir. Yalnızca sessiz yanlış kelimeyi sayıp yeniden
+  yazar; yoksa korumasız bellek dolar ve sonraki hatalar aynı kelimede görünmezdi.
+- **TMR'lı değişkenler hata anında sayılır:** Doğru değerleri sürekli değiştiği için sonradan denetlenemezler. Bit çevrilmeden önceki ve
+  sonraki okuma karşılaştırılır: değer değiştiyse sessiz hata, çoğunluk kalmadıysa fark edilen kayıp, aynı kaldıysa maskelenen.
+- **Korumasız yapıda üç kopyanın ikisi kullanılmaz:** Onlara düşen hata zararsızdır ve hiçbir sayıya girmez. Bu yüzden enjekte edilen hata,
+  sonuçların toplamından fazladır.
+- **Sistem hatası (G9):** Sessizce yanlış okunan veri ile kartın resetlenmesinin toplamı.
+- **Kullanılabilirlik:** Uydunun durum bildirebildiği sürenin oranı. Durum paketi saniyede birdir; 2,5 saniyeyi aşan boşluk kesinti sayılır.
+  Bozuk veriyle çalışan kart da "kullanılabilir" görünür, o yüzden korumasızda bu oran tek başına bir şey söylemez.
+- **SEFI:** Dört yörüngede bir, seed'den gelen bir anda: Led görevinde döngü ve bekleme, üç güç kopyasında döngü ve HardFault. Türler eşit
+  dağılır. Aralık 6 dakikadır; üç hızlı resette girilen güvenli mod (K-023) kampanyayı bozmaz.
+- **HardFault iki yapıda da reset getirir.** Korumalı kartta reset sayısının sıfır olması beklenmez, beklenen bu türün sayısı kadardır.
+- **Enjeksiyon sayıları tam eşit çıkmaz:** Resetlenen kart yörüngenin kalanında başka hatalar alır (K-042).
+- **Koşu resetle başlar:** Sayaçlar ve batarya iki koşuda da aynı yerden başlar. Yarıda kalan koşu kaydedilir ama başarı ölçütünden geçmez.
+- **Kartta doğrulanacak:** Hakemin işlemciye getirdiği yük ve bir saatlik iki koşu.

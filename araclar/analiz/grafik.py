@@ -89,8 +89,12 @@ class Grafik(ABC):
 
     kod: str
     kaynak: str
+    ek_kaynaklar: tuple[str, ...] = ()  # Karşılaştırılan öteki ölçümler.
     baslik: str
     boyut_inc: tuple[float, float] = (6.8, 4.2)
+
+    def eksik_olcumler(self, ham_klasor: Path) -> list[str]:
+        return [ad for ad in (self.kaynak, *self.ek_kaynaklar) if not (ham_klasor / ad).exists()]
 
     def uret(self, ham_klasor: Path, cikti_klasoru: Path) -> Path:
         olcum = OlcumDosyasi(ham_klasor / self.kaynak)

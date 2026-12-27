@@ -11,9 +11,11 @@ from araclar.analiz.g5_watchdog import WatchdogGrafigi
 from araclar.analiz.g6a_bellek import BellekGrafigi
 from araclar.analiz.g6b_islemci import IslemciGrafigi
 from araclar.analiz.g8_yorunge import YorungeGrafigi
+from araclar.analiz.g9_kampanya import KampanyaGrafigi
 from araclar.analiz.grafik import Grafik
 from araclar.analiz.t1_cevrimler import CevrimTablosu
 from araclar.analiz.t2_saldirilar import SaldiriTablosu
+from araclar.analiz.t3_kampanya import KampanyaTablosu
 
 PROJE_KOKU = Path(__file__).resolve().parents[2]
 HAM_KLASOR = PROJE_KOKU / "olcumler" / "ham"
@@ -28,8 +30,10 @@ GRAFIKLER: tuple[Grafik, ...] = (
     BellekGrafigi(),
     IslemciGrafigi(),
     YorungeGrafigi(),
+    KampanyaGrafigi(),
     CevrimTablosu(),
     SaldiriTablosu(),
+    KampanyaTablosu(),
 )
 
 
@@ -43,8 +47,8 @@ def main(istenenler: list[str]) -> int:
     for grafik in GRAFIKLER:
         if istenenler and grafik.kod not in istenenler:
             continue
-        if not (HAM_KLASOR / grafik.kaynak).exists():
-            print(f"{grafik.kod} atlandı: {grafik.kaynak} henüz ölçülmedi.")
+        if eksik := grafik.eksik_olcumler(HAM_KLASOR):
+            print(f"{grafik.kod} atlandı: {', '.join(eksik)} henüz ölçülmedi.")
             continue
         print(grafik.uret(HAM_KLASOR, GRAFIK_KLASORU).relative_to(PROJE_KOKU))
     return 0

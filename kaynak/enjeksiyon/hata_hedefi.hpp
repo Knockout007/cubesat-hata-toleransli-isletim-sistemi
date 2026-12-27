@@ -3,8 +3,8 @@
  * @brief   Enjektörün bit çevirebildiği bellek bölgeleri: ECC'li bellek ve TMR'lı kritik değişkenler.
  *
  * @details Koruma sınıfları hata enjekte etmek için metot açmaz; öyle bir kapı uçuş kodunda da kalırdı. Bit,
- *          sınıfın haberi olmadan doğrudan belleğe yazılır. KritikDegiskenler değişkenlerin yerini friend bildirimiyle
- *          öğrenir; bu bildirim programa kod eklemez.
+ *          sınıfın haberi olmadan doğrudan belleğe yazılır. KritikDegiskenler değişkenlerin yerini friend
+ *          bildirimiyle öğrenir; bu bildirim programa kod eklemez.
  *
  * @gereksinim G-09
  * @bagimlilik hata_tolerans/hamming_secded.hpp, hata_tolerans/paylasilan_tmr.hpp, ortak/kilit.hpp
@@ -16,6 +16,7 @@
 #include "ortak/kilit.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
@@ -66,8 +67,18 @@ class EccHedefi final : public IHataHedefi
     IKilit& m_kilit;
 };
 
+// TMR'lı değişkenlere düşen hataların sonucu. Üçüne de girmeyen hata, kullanılmayan bir kopyaya düşmüştür.
+struct TmrEtkisi
+{
+    uint32_t sdc;        // Okunan değer kimse fark etmeden değişti.
+    uint32_t maskelenen; // Bir kopya bozuldu, oylama doğru değeri verdi.
+    uint32_t kayip;      // Çoğunluk kalmadı; sistem fark etti ve güvenli değere geçti.
+};
+
 // Güç biriminin TMR'lı değişkenleri. Her kopya bir "kelimedir"; sırayla mod, sınır, yük isteği ve batarya
 // enerjisi, üçer kopya.
+// Doğru değer sürekli değiştiği için sonradan denetlenemez; her hatanın etkisi, bit çevrilmeden önceki ve
+// sonraki okuma karşılaştırılarak hemen sayılır.
 class KritikDegiskenler final : public IHataHedefi
 {
   public:
@@ -76,15 +87,29 @@ class KritikDegiskenler final : public IHataHedefi
     [[nodiscard]] uint32_t bitSayisi() const noexcept override { return m_bitSayisi; }
     [[nodiscard]] HataYeri cevir(uint32_t sira, uint32_t adet) noexcept override;
 
+    // Açılıştan beri.
+    [[nodiscard]] TmrEtkisi etki() const noexcept { return {m_sdc, m_maskelenen, m_kayip}; }
+
   private:
     static constexpr std::size_t DEGISKEN_SAYISI = 4U;
     static constexpr std::size_t KOPYA_SAYISI = 3U;
+
+    struct Okuma
+    {
+        Sonuc sonuc;
+        uint32_t deger;
+    };
 
     struct Kopya
     {
         uint8_t* baytlar = nullptr;
         uint32_t bit = 0U;
+        const void* degisken = nullptr;
+        Okuma (*oku)(const void* degisken) noexcept = nullptr; // Değişkenin türünü bilen okuyucu.
     };
+
+    template <typename T> static Okuma degeriOku(const void* degisken) noexcept;
+    void etkiyiSay(const Okuma& once, const Okuma& sonra) noexcept;
 
     template <typename T> void ekle(hata_tolerans::PaylasilanTmr<T>& degisken) noexcept;
 
@@ -92,6 +117,9 @@ class KritikDegiskenler final : public IHataHedefi
     std::array<Kopya, DEGISKEN_SAYISI * KOPYA_SAYISI> m_kopyalar{};
     uint32_t m_kopyaSayisi = 0U;
     uint32_t m_bitSayisi = 0U;
+    std::atomic<uint32_t> m_sdc{0U};
+    std::atomic<uint32_t> m_maskelenen{0U};
+    std::atomic<uint32_t> m_kayip{0U};
 };
 
 } // namespace kupuydu::enjeksiyon

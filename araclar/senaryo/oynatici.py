@@ -5,7 +5,8 @@ Tek başına denemek için, proje kökünden: python -m araclar.senaryo.oynatici
 
 import argparse
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from functools import partial
 from dataclasses import dataclass
 
 from araclar.hata_enjeksiyonu.oylama_logu import MERHABA
@@ -66,11 +67,25 @@ class Radyasyon:
 
 
 @dataclass(frozen=True)
+class Sefi:
+    """Bir görevi kilitleyen veya işlemciyi durduran hata. saniye, yörüngenin başından itibarendir."""
+
+    yorunge: int
+    saniye: float
+    komut: str
+
+
+@dataclass(frozen=True)
 class Konum:
     """Bir olayın yörüngedeki yeri. saniye, yörüngenin başından itibarendir."""
 
     yorunge: int
     saniye: float
+
+    @property
+    def senaryo_s(self) -> float:
+        """Senaryonun başından itibaren geçen süre."""
+        return (self.yorunge - 1) * YORUNGE_S + self.saniye
 
 
 @dataclass(frozen=True)
@@ -99,6 +114,7 @@ class SenaryoOynatici:
         radyasyon: Radyasyon | None = None,
         resete_dayan: bool = False,
         bildir: Callable[[str], None] = lambda _: None,
+        sefiler: Sequence[Sefi] = (),
     ):
         self.adimlar: list[Adim] = []
         self._istasyon = istasyon
@@ -106,6 +122,7 @@ class SenaryoOynatici:
         self._radyasyon = radyasyon
         self._resete_dayan = resete_dayan
         self._bildir = bildir
+        self._sefiler = sefiler
         self._baslangic = 0.0
         self._yorunge = 1
         self._yineleme = 0  # Bu yörüngede kartın kabul ettiği dizi başlatmaları.
@@ -132,7 +149,8 @@ class SenaryoOynatici:
         for self._yorunge in range(1, yorunge_sayisi + 1):
             self._bildir(f"yörünge {self._yorunge}/{yorunge_sayisi}")
             yorunge_basi = (self._yorunge - 1) * YORUNGE_S
-            for an, uygula in olaylar:
+            sefiler = [(s.saniye, partial(self._sefi_ver, s)) for s in self._sefiler if s.yorunge == self._yorunge]
+            for an, uygula in sorted((*olaylar, *sefiler), key=lambda olay: olay[0]):
                 self._bekle(yorunge_basi + an)
                 uygula(yorunge_basi + an)
             self._bekle(yorunge_basi + YORUNGE_S)
@@ -177,6 +195,11 @@ class SenaryoOynatici:
         if not self._yenilenecek:
             self._ver("görüş", planlanan, p.durum_iste(), "durum")
 
+    def _sefi_ver(self, sefi: Sefi, planlanan: float) -> None:
+        # Cevap beklenir ama gelmemesi hata sayılmaz: kart bu komutla kilitlenebilir veya resetlenebilir.
+        if not self._yenilenecek:
+            self._gonder("SEFI", planlanan, p.hata_enjekte_et(sefi.komut), sefi.komut)
+
     def _bekle(self, an: float) -> None:
         bitis = self._baslangic + an
         while self._istasyon.an() < bitis:
@@ -203,15 +226,21 @@ class SenaryoOynatici:
         return kabuller > 0
 
     def _ver(self, olay: str, planlanan: float, komut: p.Komut, metin: str) -> bool:
-        gecikme_ms = round((self._istasyon.an() - self._baslangic - planlanan) * 1000)
-        cevap = self._istasyon.komut_ver(komut)
-        kabul = cevap is not None and cevap.sonuc == p.Sonuc.BASARILI
-        self.adimlar.append(Adim(self._yorunge, olay, metin, round(planlanan, 3), gecikme_ms, kabul))
+        cevap = self._gonder(olay, planlanan, komut, metin)
+        kabul = cevap == p.Sonuc.BASARILI
         if not kabul:
             if not self._resete_dayan:
-                raise SenaryoHatasi(f"komut uygulanmadı: {metin}, {cevap.sonuc.name if cevap else 'cevap yok'}")
+                raise SenaryoHatasi(f"komut uygulanmadı: {metin}, {cevap.name if cevap else 'cevap yok'}")
             self._yenilenecek = True
         return kabul
+
+    def _gonder(self, olay: str, planlanan: float, komut: p.Komut, metin: str) -> p.Sonuc | None:
+        gecikme_ms = round((self._istasyon.an() - self._baslangic - planlanan) * 1000)
+        cevap = self._istasyon.komut_ver(komut)
+        sonuc = cevap.sonuc if cevap else None
+        kabul = sonuc == p.Sonuc.BASARILI
+        self.adimlar.append(Adim(self._yorunge, olay, metin, round(planlanan, 3), gecikme_ms, kabul))
+        return sonuc
 
 
 def main() -> int:

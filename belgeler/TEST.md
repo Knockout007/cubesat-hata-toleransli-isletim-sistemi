@@ -64,7 +64,7 @@ python -m unittest discover -s testler/yer_istasyonu
 | 2 | `testler/entegrasyon/faz2_watchdog.py` | D5: tüm denemelerde kurtarma |
 | 3 | `testler/entegrasyon/faz3_alt_sistemler.py` | D4 maskeleme %100, D8 mod geçişleri doğru |
 | 4 | `testler/entegrasyon/faz4_guvenlik.py` | T2: tüm saldırılar reddedildi |
-| 5 | `araclar/hata_enjeksiyonu/kampanya.py` | DEGERLENDIRME §6'daki tüm grafikler üretildi |
+| 5 | `testler/entegrasyon/faz5_kampanya.py` | DEGERLENDIRME §6'daki tüm grafikler üretildi |
 
 Entegrasyon betikleri ilgili fazda yazılacak.
 
@@ -128,6 +128,23 @@ python -m araclar.analiz G6b T1
 
 Akım en sona bırakılır, çünkü kablo değişir. Kartın USB'si çekiliyken JP6 jumper'ı çıkarılır; INA3221'in 3. kanalındaki LED sökülür,
 kanalın IN+ ve IN- uçları JP6'nın iki pinine bağlanır. Her iki programla `faz5_ek_yuk akim` çalıştırılır. Bitince jumper yerine takılır.
+
+### Faz 5 testi (D9)
+
+Hazırlığı Faz 3 testiyle aynıdır. İki program sırayla yüklenir ve her biriyle bir saatlik koşu yapılır. Bu sırada bilgisayar uykuya geçmemeli,
+USB kablosu çıkmamalıdır. Betik kartı kendisi resetler ve hangi programın yüklü olduğunu karttan öğrenir.
+
+```bash
+cmake --build --preset stm32-korumasiz --target yukle
+python -m testler.entegrasyon.faz5_kampanya --yorunge 2   # önce üç dakikalık deneme
+python -m testler.entegrasyon.faz5_kampanya
+cmake --build --preset stm32-korumali --target yukle
+python -m testler.entegrasyon.faz5_kampanya
+python -m araclar.analiz G9 T3
+```
+
+Sonuçlar `olcumler/ham` altındaki `d9_ozet_*.csv` ve `d9_zaman_*.csv` dosyalarına yazılır; deneme koşusunun dosyalarını asıl koşu ezer. İki
+koşunun commit'i, seed'i veya süresi farklıysa betik geçmez.
 
 ### Yörünge senaryosu (5.3)
 

@@ -32,7 +32,10 @@ DOSYALAR = {
         *("aes", "block_cipher", "constant_time", "gcm", "platform_util"),
         *("guvenli_kanal", "paket_muhru", "nonce_sayaci", "donem_defteri", "komut_suzgeci", "flash_driver"),
     ),
-    ENJEKSIYON: ("hata_enjektoru_task", "hata_noktasi", "hata_hedefi", "bit_hatasi_ureteci", "enjeksiyon_komutu"),
+    ENJEKSIYON: (
+        *("hata_enjektoru_task", "hata_noktasi", "hata_hedefi", "bit_hatasi_ureteci", "enjeksiyon_komutu"),
+        *("ecc_hakemi", "hakem_task"),
+    ),
     OLCUM: ("olcum_task",),
 }
 DOSYA_MODULU = {dosya: modul for modul, dosyalar in DOSYALAR.items() for dosya in dosyalar}

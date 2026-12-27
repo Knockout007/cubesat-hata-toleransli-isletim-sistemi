@@ -8,6 +8,7 @@
 #include "hata_tolerans/koruma.hpp"
 
 #include "enjeksiyon/bit_hatasi_ureteci.hpp"
+#include "enjeksiyon/ecc_hakemi.hpp"
 #include "enjeksiyon/hata_hedefi.hpp"
 #include "hata_tolerans/ecc_bellek.hpp"
 #include "hata_tolerans/oylayici.hpp"
@@ -22,6 +23,7 @@
 using kupuydu::KilitYok;
 using kupuydu::Sonuc;
 using kupuydu::enjeksiyon::BitHatasiUreteci;
+using kupuydu::enjeksiyon::EccHakemi;
 using kupuydu::enjeksiyon::EccHedefi;
 using kupuydu::hata_tolerans::EccBellek;
 using kupuydu::hata_tolerans::HammingSecded;
@@ -36,6 +38,11 @@ namespace
 {
 
 constexpr uint32_t DEGER = 0xCAFEF00DU;
+
+uint32_t sabitDeger(uint32_t) noexcept
+{
+    return DEGER;
+}
 
 class SahteBaslatici final : public kupuydu::rtos::ITaskBaslatici
 {
@@ -130,6 +137,34 @@ TEST(Koruma, AyniHatalarEccKapaliykenYanlisOkunur)
     }
     ASSERT_GT(veriyeDusen, HATA_SAYISI / 2U);
     EXPECT_EQ(yanlis, koruma::ECC ? 0U : veriyeDusen);
+}
+
+// D9'un sonucu bu sayaca dayanır: korumasızda her veri hatasını bir kez saymalı, korumalıda onarmamalıdır.
+TEST(Koruma, HakemSessizHatalariSayar)
+{
+    KilitYok kilit;
+    std::array<KodKelimesi, 1U> bolge{HammingSecded::kodla(DEGER)};
+    EccHedefi hedef(bolge.data(), 1U, kilit);
+    EccHakemi hakem(bolge.data(), 1U, &sabitDeger, kilit);
+    for (uint32_t bit = 0U; bit < HammingSecded::KOD_BIT; ++bit)
+    {
+        static_cast<void>(hedef.cevir(bit, 1U));
+        hakem.denetle();
+        hakem.denetle(); // İkinci bakışta aynı hata yeniden sayılmaz.
+        if (koruma::ECC)
+        {
+            uint32_t veri = 0U;
+            EXPECT_EQ(HammingSecded::coz(bolge[0], veri), Sonuc::DUZELTILDI);
+        }
+        bolge[0] = HammingSecded::kodla(DEGER);
+    }
+    EXPECT_EQ(hakem.sdcSayisi(), koruma::ECC ? 0U : HammingSecded::VERI_BIT);
+
+    // Fark edilen çift hata sessiz değildir.
+    const uint32_t once = hakem.sdcSayisi();
+    static_cast<void>(hedef.cevir(3U, 2U));
+    hakem.denetle();
+    EXPECT_EQ(hakem.sdcSayisi() - once, koruma::ECC ? 0U : 1U);
 }
 
 TEST(Koruma, WatchdogKapaliykenGorevBaslatilmazKartResetlenir)

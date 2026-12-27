@@ -21,6 +21,7 @@ GRUPLAR = (
 class IslemciGrafigi(Grafik):
     kod = "G6b"
     kaynak = "d6_yuk_korumali.csv"
+    ek_kaynaklar = (KORUMASIZ_DOSYASI,)
     baslik = "Korumaların işlemci yükü"
     boyut_inc = (6.8, 3.2)
 

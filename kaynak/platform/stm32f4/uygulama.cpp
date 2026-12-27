@@ -19,6 +19,8 @@
 #include "alt_sistemler/haberlesme/haberlesme_task.hpp"
 #include "driver/bmp180_driver.hpp"
 #include "driver/ina3221_driver.hpp"
+#include "enjeksiyon/ecc_hakemi.hpp"
+#include "enjeksiyon/hakem_task.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
 #include "guvenlik/donem_defteri.hpp"
@@ -235,6 +237,12 @@ kupuydu::enjeksiyon::HataEnjektoruTask
                 {&s_gucHataNoktalari[0], &s_gucHataNoktalari[1], &s_gucHataNoktalari[2]},
                 {&s_eccHedefi, &s_kritikDegiskenler},
                 &hardFaultUret});
+
+constexpr UBaseType_t HAKEM_ONCELIGI = 1U;
+TaskYigini<YIGIN_KELIME> s_hakemYigini;
+kupuydu::enjeksiyon::EccHakemi s_eccHakemi(s_eccBolgesi.data(), ECC_KELIME_SAYISI, &eccDeseni, s_kritikBolge);
+kupuydu::enjeksiyon::HakemTask s_hakem(HAKEM_ONCELIGI, s_hakemYigini, s_eccHakemi, s_kritikDegiskenler,
+                                       s_log);
 #endif
 
 #if defined(KUPUYDU_OLCUM)
@@ -379,6 +387,9 @@ extern "C" void uygulamayiBaslat(void)
     s_bellekTarama.bellegiDoldur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_bellekTarama, BELLEK_TARAMA_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_bellekTarama.baslat() == Sonuc::BASARILI);
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+    KUPUYDU_DOGRULA(s_hakem.baslat() == Sonuc::BASARILI); // Doldurulmamış bölgeyi bozuk saymasın.
+#endif
 
     // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi ve haberleşme açık, LED görevi
     // kapalıdır. Faydalı yük

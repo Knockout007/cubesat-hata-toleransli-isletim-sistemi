@@ -61,6 +61,7 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/driver/bmp180_driver.cpp
     kaynak/driver/ina3221_driver.cpp
     kaynak/enjeksiyon/bit_hatasi_ureteci.cpp
+    kaynak/enjeksiyon/ecc_hakemi.cpp
     kaynak/enjeksiyon/enjeksiyon_komutu.cpp
     kaynak/enjeksiyon/hata_hedefi.cpp
     kaynak/guvenlik/donem_defteri.cpp
@@ -134,6 +135,7 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
         kaynak/alt_sistemler/guc/guc_task.cpp
         kaynak/alt_sistemler/guc/karar_kanali.cpp
         kaynak/alt_sistemler/haberlesme/haberlesme_task.cpp
+        kaynak/enjeksiyon/hakem_task.cpp
         kaynak/enjeksiyon/hata_enjektoru_task.cpp
         kaynak/enjeksiyon/hata_noktasi.cpp
         kaynak/hata_tolerans/bellek_tarama_task.cpp
