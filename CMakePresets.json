@@ -58,6 +58,20 @@
         "KUPUYDU_KORUMA_ECC": "OFF",
         "KUPUYDU_KORUMA_WATCHDOG": "OFF"
       }
+    },
+    {
+      "name": "stm32-olcum-korumali",
+      "displayName": "Kart - ek yük ölçümü (D6, korumalar açık)",
+      "inherits": "stm32-korumali",
+      "binaryDir": "${sourceDir}/build/stm32-olcum-korumali",
+      "cacheVariables": { "KUPUYDU_HATA_ENJEKSIYONU": "OFF", "KUPUYDU_OLCUM": "ON" }
+    },
+    {
+      "name": "stm32-olcum-korumasiz",
+      "displayName": "Kart - ek yük ölçümü (D6, korumalar kapalı)",
+      "inherits": "stm32-korumasiz",
+      "binaryDir": "${sourceDir}/build/stm32-olcum-korumasiz",
+      "cacheVariables": { "KUPUYDU_HATA_ENJEKSIYONU": "OFF", "KUPUYDU_OLCUM": "ON" }
     }
   ],
   "buildPresets": [
@@ -65,7 +79,9 @@
     { "name": "simulasyon", "configurePreset": "simulasyon" },
     { "name": "stm32", "configurePreset": "stm32" },
     { "name": "stm32-korumali", "configurePreset": "stm32-korumali" },
-    { "name": "stm32-korumasiz", "configurePreset": "stm32-korumasiz" }
+    { "name": "stm32-korumasiz", "configurePreset": "stm32-korumasiz" },
+    { "name": "stm32-olcum-korumali", "configurePreset": "stm32-olcum-korumali" },
+    { "name": "stm32-olcum-korumasiz", "configurePreset": "stm32-olcum-korumasiz" }
   ],
   "testPresets": [
     {

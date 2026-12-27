@@ -31,6 +31,7 @@ add_executable(birim_testler
     test_hamming_secded.cpp
     test_hata_hedefi.cpp
     test_ina3221_driver.cpp
+    test_istatistik.cpp
     test_kilit.cpp
     test_komut_suzgeci.cpp
     test_koruma.cpp

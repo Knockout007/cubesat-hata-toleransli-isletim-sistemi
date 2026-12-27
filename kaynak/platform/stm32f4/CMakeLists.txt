@@ -16,6 +16,10 @@ add_executable(kupuydu_ucus
     uygulama.cpp
 )
 set_target_properties(kupuydu_ucus PROPERTIES SUFFIX ".elf" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+if(KUPUYDU_OLCUM)
+    target_sources(kupuydu_ucus PRIVATE olcum_task.cpp)
+    target_compile_definitions(kupuydu_ucus PRIVATE KUPUYDU_OLCUM)
+endif()
 add_subdirectory(cmake/stm32cubemx)
 
 # Anahtar koda yazılmaz: repo herkese açık. Yer istasyonunun da okuduğu dosyadan alınır, derleme klasörüne üretilen

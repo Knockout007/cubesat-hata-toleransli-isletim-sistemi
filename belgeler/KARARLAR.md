@@ -496,3 +496,22 @@
 - **D8'de bellek hatası yoktur,** SAA ve pencere yalnızca kayda ve G8'e işlenir. Güç ölçümü hatalardan etkilenmemelidir.
 - **Zamanında demek:** Komut, planlanan andan en çok 500 ms sonra yola çıktı. Senaryonun başından hesaplandığı için gecikmeler birikmez.
 - **Kartta doğrulanacak:** Gerçek hatta komutların gecikmesi.
+
+### K-043 · Ek yük ölçümü (D6)
+- **Ayrı derleme:** `stm32-olcum-korumali` ve `stm32-olcum-korumasiz`. Hata enjektörü kapalı, ölçüm görevi açıktır; ölçüm görevinin kendisi
+  bellek tablosuna katılmaz, işlemci yükünde "log ve deneme" grubundadır.
+- **Süre:** Her işlem 1.000 kez, kesmeler kapalıyken, işlemcinin çevrim sayacıyla (DWT) ölçülür. Boş ölçümün çevrimi çıkarılır.
+  AES-GCM ölçümü gerçek anahtarı kullanmaz: aynı nonce ile yeniden şifrelemek onun güvenliğini bozardı.
+- **İşlemci yükü:** 30 saniyelik pencerelerde görev başına süre. Kesmelerin süresi, böldükleri göreve yazılır. Log satırları 115200 baud'da
+  beklenerek gönderildiği için Log görevinin payı büyüktür; iki derlemede de olduğundan farkı bozmaz.
+- **Bellek:** Flash kaynak dosyaya, RAM nesneye göre paylaştırılır. Ek yük, koruma olmasaydı gerekmeyecek kısımdır: güç biriminin üç
+  kopyasının ikisi, ECC'li kelimenin 8 baytının 4'ü, oylayıcının tamamı. İki derlemenin RAM'i aynı olduğundan (K-041) aradaki farktan
+  bulunamaz. TMR'lı küçük değişkenlerin fazladan birkaç on baytı sayılmaz.
+- **RAM sınırı iki türlü okunur:** Karttaki RAM'e ve programın kalanına oran ayrı verilir. DEGERLENDIRME'deki %30, karttaki RAM içindir;
+  ikinci oran bundan yüksektir ve raporda gizlenmez.
+- **Akım:** Normal bağlantıda INA3221 yalnızca LED'lerin akımını görür, mikrodenetleyicininkini görmez. Bunun için karttaki JP6 (IDD)
+  ölçüm noktasına, faydalı yük LED'inin yerine bağlanır.
+- **Akımda büyük fark beklenmez:** İşi biten işlemci uyutulmuyor, boşta görevinde dönmeyi sürdürüyor. Akım bu yüzden işlemci yüküyle az
+  değişir. Uykuya almak (WFI) gerçek uyduda ilk iyileştirme olurdu.
+- **Commit kimliği:** `.vscode` değişiklikleri artık ölçümü `-dirty` yapmaz; editör ayarı ölçülen kodu etkilemez.
+- **Kartta doğrulanacak:** Ölçüm derlemesinin çalışması ve INA3221'in JP6'dan okuduğu akım.

@@ -38,6 +38,7 @@
 #include "platform/stm32f4/gpio_driver.hpp"
 #include "platform/stm32f4/i2c_driver.hpp"
 #include "platform/stm32f4/iwdg_driver.hpp"
+#include "platform/stm32f4/olcum_task.hpp"
 #include "platform/stm32f4/reset_driver.hpp"
 #include "platform/stm32f4/uart_driver.hpp"
 #include "rtos/bayt_kanali.hpp"
@@ -236,6 +237,13 @@ kupuydu::enjeksiyon::HataEnjektoruTask
                 &hardFaultUret});
 #endif
 
+#if defined(KUPUYDU_OLCUM)
+constexpr UBaseType_t OLCUM_ONCELIGI = 1U;
+TaskYigini<4U * YIGIN_KELIME> s_olcumYigini; // AES-GCM ara değerlerini yığında tutar.
+kupuydu::stm32f4::OlcumTask s_olcum(OLCUM_ONCELIGI, s_olcumYigini, s_log, s_eccBolgesi.data(),
+                                    ECC_KELIME_SAYISI, s_kritikBolge);
+#endif
+
 // Açılış nedenini ve sayaçları yazar. FreeRTOS'tan önce çağrıldığı için satır doğrudan seri porta gider.
 void acilisiYaz(ResetNedeni neden, const AcilisDurumu& acilis)
 {
@@ -354,6 +362,10 @@ extern "C" void uygulamayiBaslat(void)
 #if defined(KUPUYDU_HATA_ENJEKSIYONU)
     s_enjektorKanali.kur();
     KUPUYDU_DOGRULA(s_enjektor.baslat() == Sonuc::BASARILI);
+#endif
+
+#if defined(KUPUYDU_OLCUM)
+    KUPUYDU_DOGRULA(s_olcum.baslat() == Sonuc::BASARILI);
 #endif
 
     gucBiriminiBaslat();

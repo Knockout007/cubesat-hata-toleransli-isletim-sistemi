@@ -107,6 +107,28 @@ python -m araclar.analiz T2
 Sonuçlar `olcumler/ham` altındaki `d7_saldirilar.csv` ve `d7_hat.csv` dosyalarına yazılır. Kısa denemeyi bir dakikadan sık yineleme: üst üste
 üç hızlı reset kartı güvenli moda alır (K-023).
 
+### Ek yük ölçümü (D6)
+
+Bellek ölçümü kart istemez, iki programı kendisi derler:
+
+```bash
+python -m testler.entegrasyon.faz5_ek_yuk bellek
+python -m araclar.analiz G6a
+```
+
+Süre ve işlemci yükü için iki program sırayla yüklenir, her birinden sonra betik çalıştırılır (yaklaşık iki dakika):
+
+```bash
+cmake --build --preset stm32-olcum-korumali --target yukle
+python -m testler.entegrasyon.faz5_ek_yuk kart
+cmake --build --preset stm32-olcum-korumasiz --target yukle
+python -m testler.entegrasyon.faz5_ek_yuk kart
+python -m araclar.analiz G6b T1
+```
+
+Akım en sona bırakılır, çünkü kablo değişir. Kartın USB'si çekiliyken JP6 jumper'ı çıkarılır; INA3221'in 3. kanalındaki LED sökülür,
+kanalın IN+ ve IN- uçları JP6'nın iki pinine bağlanır. Her iki programla `faz5_ek_yuk akim` çalıştırılır. Bitince jumper yerine takılır.
+
 ### Yörünge senaryosu (5.3)
 
 Kart takılıyken bir yörüngeyi (90 saniye) oynatır, her komutun gecikmesini ve kartın yazdığı bellek hatalarını sayar.

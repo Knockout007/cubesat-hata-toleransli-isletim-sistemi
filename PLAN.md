@@ -192,6 +192,7 @@ Branch: `faz-5-olcumler` · Tarih: 4–6 Oca · Deneyler: D6, D9
   Durum: oynatıcı yazıldı ve sahte uyduyla denendi (K-042). Gerçek karttaki gecikme bekleniyor.
 - [ ] **5.4 D6 ek yük ölçümleri.** `arm-none-eabi-size` + `.map` analizi, DWT çevrim sayımı, run-time stats, INA3221 akımı.
   Çıktı: G6a, G6b, T1.
+  Durum: ölçüm derlemeleri, betik ve üç grafik hazır (K-043). G6a karta gerek kalmadan ölçülebilir; G6b, T1 ve akım kart bekliyor.
 - [ ] **5.5 D9 kampanyası.** Aynı seed ile korumasız ve korumalı, en az 1'er saat.
   Çıktı: G9, T3.
 - [ ] **5.6 Tüm grafikleri yeniden üret.** Tek komutla `olcumler/grafikler/` baştan oluşturuluyor.

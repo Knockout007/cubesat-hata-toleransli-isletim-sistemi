@@ -22,8 +22,8 @@ def commit_kimligi(proje_koku: Path) -> str:
         komut = ["git", "-C", str(proje_koku), *parametreler]
         return subprocess.run(komut, capture_output=True, text=True, check=True).stdout.strip()
 
-    # Ölçüm klasörü sayılmaz: yeni bir ölçüm, bir sonrakini "commit edilmemiş kod" gibi göstermemeli.
-    degisiklik = git("status", "--porcelain", "--", ".", ":(exclude)olcumler")
+    # Ölçümü etkilemeyenler sayılmaz: yeni bir ölçüm veya editör ayarı, kodu commit edilmemiş göstermemeli.
+    degisiklik = git("status", "--porcelain", "--", ".", ":(exclude)olcumler", ":(exclude).vscode")
     return git("rev-parse", "--short", "HEAD") + ("-dirty" if degisiklik else "")
 
 

@@ -15,6 +15,7 @@ option(KUPUYDU_TESTLER "PC birim testlerini derle" ON)
 option(KUPUYDU_SIMULATOR "PC deney simülatörünü (D1, D2, D3) derle" ON)
 option(KUPUYDU_KART "Kart programını (NUCLEO-F446RE) derle" OFF)
 option(KUPUYDU_HATA_ENJEKSIYONU "Deney için komutla hata üretmeyi aç (uçuş derlemesinde OFF)" ON)
+option(KUPUYDU_OLCUM "İşlem sürelerini ve işlemci yükünü ölçen görev (D6)" OFF)
 # Yalnızca D6 ve D9 karşılaştırması için kapatılır (K-041).
 option(KUPUYDU_KORUMA_TMR "Üç kopya ve oylama" ON)
 option(KUPUYDU_KORUMA_ECC "ECC ve bellek taraması" ON)

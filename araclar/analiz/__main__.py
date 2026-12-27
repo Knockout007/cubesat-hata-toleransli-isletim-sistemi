@@ -8,8 +8,11 @@ from araclar.analiz.g2_scrubbing import ScrubbingGrafigi
 from araclar.analiz.g3_tmr import TmrGrafigi
 from araclar.analiz.g4_gorev_tmr import GorevTmrGrafigi
 from araclar.analiz.g5_watchdog import WatchdogGrafigi
+from araclar.analiz.g6a_bellek import BellekGrafigi
+from araclar.analiz.g6b_islemci import IslemciGrafigi
 from araclar.analiz.g8_yorunge import YorungeGrafigi
 from araclar.analiz.grafik import Grafik
+from araclar.analiz.t1_cevrimler import CevrimTablosu
 from araclar.analiz.t2_saldirilar import SaldiriTablosu
 
 PROJE_KOKU = Path(__file__).resolve().parents[2]
@@ -22,7 +25,10 @@ GRAFIKLER: tuple[Grafik, ...] = (
     TmrGrafigi(),
     GorevTmrGrafigi(),
     WatchdogGrafigi(),
+    BellekGrafigi(),
+    IslemciGrafigi(),
     YorungeGrafigi(),
+    CevrimTablosu(),
     SaldiriTablosu(),
 )
 
