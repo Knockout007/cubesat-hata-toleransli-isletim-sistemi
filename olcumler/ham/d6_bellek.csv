@@ -1,0 +1,27 @@
+# deney: D6
+# aciklama: Modullerin Flash ve RAM kullanimi
+# tarih: 2026-12-27T15:11:24
+# commit: 150b7fc
+# seed: 0
+# yapilandirma: derleme=Release
+derleme,modul,flash,ram
+korumali,Alt sistemler ve haberleşme,11281,18380
+korumali,C kütüphanesi ve açılış,2469,1963
+korumali,Donanım sürücüleri (HAL),12001,48
+korumali,ECC ve bellek taraması,1228,5312
+korumali,FreeRTOS,7641,897
+korumali,Hata enjeksiyonu,6,32
+korumali,TMR ve oylama,1233,4960
+korumali,Watchdog,2046,1532
+korumali,Ölçüm kodu,2482,5720
+korumali,Şifreleme,6845,36
+korumasiz,Alt sistemler ve haberleşme,10791,18380
+korumasiz,C kütüphanesi ve açılış,2423,1963
+korumasiz,Donanım sürücüleri (HAL),12001,48
+korumasiz,ECC ve bellek taraması,933,5312
+korumasiz,FreeRTOS,7640,897
+korumasiz,Hata enjeksiyonu,6,32
+korumasiz,TMR ve oylama,1023,4960
+korumasiz,Watchdog,1613,1532
+korumasiz,Ölçüm kodu,2290,5720
+korumasiz,Şifreleme,6419,36
