@@ -222,8 +222,9 @@ Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gi
 - [x] **7.2 Canlı telemetri paneli.** Akım, gerilim, simüle batarya, sıcaklık grafikleri; güç modu göstergesi.
   Çıktı: grafikler saniyede bir güncelleniyor.
   Durum: sahte uyduyla denendi (K-045). Gerçek kartla görülmesi bekleniyor.
-- [ ] **7.3 Hata tolerans paneli.** ECC düzeltme sayacı, TMR uyuşmazlık sayacı, watchdog kurtarma ve reset sayısı.
+- [x] **7.3 Hata tolerans paneli.** ECC düzeltme sayacı, TMR uyuşmazlık sayacı, watchdog kurtarma ve reset sayısı.
   Çıktı: sayaçlar telemetriyle birlikte artıyor.
+  Durum: sahte uyduyla denendi (K-046). Gerçek kartla görülmesi bekleniyor.
 - [ ] **7.4 Komut ve enjeksiyon kontrolleri.** Mod değiştir, "hata enjekte et" (tür, bit sayısı, seed), senaryoyu başlat.
   Çıktı: butona basınca kart komutu alıyor, sayaç artışı grafikte görünüyor.
 - [ ] **7.5 Güvenlik durumu.** Son paketin doğrulama sonucu, reddedilen paket sayısı, son nonce sayacı.

@@ -19,14 +19,10 @@ SEED = 7
 
 
 class KampanyaUydusu(SahteUydu):
-    """Her ECC hatasını korumalıda düzeltilmiş, korumasızda sessiz sayar. Her TMR hatası maskelenir."""
+    """Kilitleme komutunda korumalı kart görevi yeniden başlatır, korumasız kart resetlenir."""
 
     def __init__(self, derleme="1 1 1 1", **ayarlar):
-        super().__init__(**ayarlar)
-        self._derleme = derleme
-        self._acilis_ms = 0
-        self._sdc = self._duzeltilen = self._maske = 0
-        self.toplam_hata = 0
+        super().__init__(derleme=derleme, **ayarlar)
         self.kilitler: list[str] = []
 
     def _uygula(self, komut):
@@ -38,36 +34,6 @@ class KampanyaUydusu(SahteUydu):
             self._reset_bitisi = self._ms + 2000
         else:
             self._yaz(f"[denetim] Led gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman {self._ms} ms")
-
-    def _reseti_bitir(self):
-        if not super()._reseti_bitir():
-            return False
-        self._acilis_ms = self._ms
-        self._sdc = self._duzeltilen = self._maske = 0
-        return True
-
-    def _yaz(self, metin):
-        super()._yaz(metin)
-        if metin.startswith(("[seu]", "[mbu]")):
-            self.toplam_hata += 1
-            if " tmr " in metin:
-                self._maske += 1
-            elif self._derleme.startswith("0"):
-                self._sdc += 1
-            else:
-                self._duzeltilen += 1
-                self._yaz(f"[tarama] duzeltilen {self._duzeltilen}, kayip 0, zaman {self._kart_ms()} ms")
-
-    def _kart_ms(self):
-        return self._ms - self._acilis_ms
-
-    def _ilerlet(self, sure_ms):
-        super()._ilerlet(sure_ms)
-        if self._reset_bitisi is None and self._kart_ms() % 1000 == 500:
-            self._yaz(
-                f"[hakem] derleme {self._derleme}, ecc sdc {self._sdc}, tmr sdc 0 maske {self._maske} kayip 0,"
-                f" zaman {self._kart_ms()} ms"
-            )
 
 
 def kos(uydu, yorunge=2) -> Kampanya:

@@ -5,7 +5,7 @@ import math
 import matplotlib
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.figure import Figure
-from matplotlib.ticker import MultipleLocator
+from matplotlib.ticker import MaxNLocator, MultipleLocator
 from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
 
 from araclar.analiz.g8_yorunge import YUKLER
@@ -33,7 +33,7 @@ def ondalik(deger: float, basamak: int = 1) -> str:
 
 
 class GrafikKarti(Kart):
-    """Tek bir grafik. Çizgiler bir kez kurulur, her yenilemede yalnızca verileri değişir.
+    """Tek bir grafik. Çizgiler bir kez kurulur, her çizimde yalnızca verileri değişir.
 
     cizgiler: her çizginin adı ve rengi. aralik: eksen en az bunu gösterir; yoksa küçük bir gürültü büyük görünürdü.
     """
@@ -73,12 +73,14 @@ class GrafikKarti(Kart):
         duzen.addWidget(self.tuval)
 
     def _ekseni_kur(self, baslik: str) -> None:
-        self.eksen.set_title(baslik, pad=26)
+        self.eksen.set_title(f"{baslik}:", pad=26)
         self.eksen.set_xlabel("Saniye (0: şimdi)")
         # Sonradan eklenen eksen sayıları da aynı görünümde olsun.
         self.eksen.tick_params(labelfontfamily=YAZI_TIPI, labelcolor=SIYAH)
         self.eksen.set_xlim(-PENCERE_S, 0)
         self.eksen.xaxis.set_major_locator(MultipleLocator(30))
+        if self._basamak == 0:
+            self.eksen.yaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
         self.eksen.yaxis.set_major_formatter(lambda deger, _: f"{deger:g}".replace(".", ","))
 
     def esik_ciz(self, deger: float, ad: str) -> None:
@@ -93,7 +95,7 @@ class GrafikKarti(Kart):
                 fontsize=9,
             )
 
-    def yenile(self, simdi: float) -> None:
+    def ciz(self, simdi: float) -> None:
         zamanlar = self._seri.zamanlar(simdi)
         gorunen = list(self._aralik)
         for sira, cizgi in enumerate(self._cizgiler):
@@ -128,6 +130,6 @@ class GrafikPaneli(QWidget):
         for sira, kart in enumerate(self.kartlar):
             duzen.addWidget(kart, *divmod(sira, 2))
 
-    def yenile(self, simdi: float) -> None:
+    def ciz(self, simdi: float) -> None:
         for kart in self.kartlar:
-            kart.yenile(simdi)
+            kart.ciz(simdi)

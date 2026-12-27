@@ -21,7 +21,7 @@ class DurumKarti(Kart):
 
     def __init__(self, baslik: str):
         super().__init__()
-        self.baslik = QLabel(baslik)
+        self.baslik = QLabel(f"{baslik}:")
         self.baslik.setStyleSheet(f"font-size: 14px; font-weight: bold; color: {SIYAH};")
         self.deger = QLabel(YOK)
         self.deger.setStyleSheet(f"font-size: 20px; font-weight: normal; color: {SIYAH};")

@@ -33,6 +33,7 @@ class SahteUydu:
         reset_ms=None,
         kendi_yorungesi=False,
         sicaklik_c=None,
+        derleme=None,
     ):
         self._akim_ua = akim_ua if isinstance(akim_ua, tuple) else (akim_ua,) * 3  # Açık yüklerin akımı.
         self._histerezis = histerezis  # 0: eşikler aynı, mod titrer.
@@ -44,7 +45,11 @@ class SahteUydu:
         self._sonraki_reset = float("inf") if reset_ms is None else reset_ms  # Kart bu anda resetlenir.
         self._kendi_yorungesi = kendi_yorungesi  # Komut beklemeden güneşe ve gölgeye girer.
         self._sicaklik_c = sicaklik_c  # Saniyeyi sıcaklığa çeviren fonksiyon. None: ölçüm paketi göndermez.
+        self._derleme = derleme  # Hakem satırındaki dört rakam. None: hakem ve tarama satırı yazılmaz.
         self._ms = 0
+        self._acilis_ms = 0
+        self._sdc = self._duzeltilen = self._maske = 0
+        self.toplam_hata = 0
         self._cikan = bytearray()
         self._muhur = Muhur(ANAHTAR, UYDU_KIMLIGI, YER_KIMLIGI)
         self._sayac = 1 << DONEM_BIT
@@ -137,6 +142,28 @@ class SahteUydu:
                 akis[1] -= 1
                 akis[2] += 1
                 self._yaz(f"[{tur}] {bolge} no {akis[2]}, kelime 1, bit 2, zaman {self._ms} ms")
+                if self._derleme is not None:
+                    self._hatayi_say(bolge)
+
+    def _hatayi_say(self, bolge: str) -> None:
+        """Her ECC hatasını korumalıda düzeltilmiş, korumasızda sessiz sayar. Her TMR hatası maskelenir."""
+        self.toplam_hata += 1
+        if bolge == "tmr":
+            self._maske += 1
+        elif self._derleme.startswith("0"):
+            self._sdc += 1
+        else:
+            self._duzeltilen += 1
+            self._yaz(f"[tarama] duzeltilen {self._duzeltilen}, kayip 0, zaman {self._kart_ms()} ms")
+
+    def _hakem_yaz(self) -> None:
+        self._yaz(
+            f"[hakem] derleme {self._derleme}, ecc sdc {self._sdc}, tmr sdc 0 maske {self._maske} kayip 0,"
+            f" zaman {self._kart_ms()} ms"
+        )
+
+    def _kart_ms(self) -> int:
+        return self._ms - self._acilis_ms
 
     def _ilerlet(self, sure_ms: int) -> None:
         for _ in range(sure_ms // 50):
@@ -156,6 +183,8 @@ class SahteUydu:
             if self._ms % 1000 == 250:
                 self._durum_gonder()
                 self._olcum_gonder()
+            if self._derleme is not None and self._kart_ms() % 1000 == 500:
+                self._hakem_yaz()
 
     def _reseti_bitir(self) -> bool:
         if self._ms < self._reset_bitisi:
@@ -165,7 +194,10 @@ class SahteUydu:
         self._son_komut = self._reddedilen = 0
         self._guneste = True
         self._radyasyon.clear()
+        self._acilis_ms = self._ms
+        self._sdc = self._duzeltilen = self._maske = 0
         self._yaz("merhaba, kup uydu yazilimi basliyor")
+        self._yaz("[acilis] neden yazilim, boot 2, hizli reset 1/3, normal mod")
         return True
 
     def _kopyalari_kurtar(self) -> None:

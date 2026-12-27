@@ -544,3 +544,16 @@
 - **Zaman ekseni bilgisayarın saatidir:** Kartın saati resetle sıfırlanır, çizgi geriye dönerdi.
 - **Sahte uydu testlerin içindedir:** Kartsız deneme `testler/` altındaki ayrı bir komutla açılır, asıl programda sahte veri seçeneği yoktur.
 - **Kartta doğrulanacak:** Panelin gerçek telemetriyle çalışması.
+
+### K-046 · Arayüzün hata tolerans paneli ve sayfaları
+- **Sayaçlar log'dan okunur:** Durum paketinde bu sayılar yok, kart onları zaten log satırlarıyla bildiriyor. Paket biçimi ve kart programı
+  değişmedi. Bedeli: log satırı şifreli değildir ve kablosuz bağlantıda (Faz 11) bu panel paketlerle beslenmelidir.
+- **Satırları deney betiklerinin kodu tanır:** Panelde görünen sayı ile rapordaki sayı aynı tanımdan gelir.
+- **TMR uyuşmazlığı iki kaynağın toplamıdır:** Güç kararındaki farklı veya eksik oylar (görev) ve üç kopyalı değişkenlerde maskelenen bit
+  hataları (değişken). İkincisini hakem görevi bildirir, yani yalnızca hata enjeksiyonlu derlemede artar.
+- **Başlangıç noktaları farklıdır:** ECC ve değişken sayılarını kart açılışından beri kendisi sayar. Oy uyuşmazlığı, kurtarma ve reset arayüz
+  açıldıktan sonra sayılır. Kart resetlenince hiçbiri sıfırlanmaz.
+- **Sayfalar menüden seçilir:** Dört faz adımının paneli tek ekrana sığmaz. Durum kartları ve bağlantı şeridi her sayfada görünür, çünkü hata
+  enjekte ederken de uydunun hali görülmelidir.
+- **Artan sayacın kartı 3 saniye renklenir:** Sunumda hangi korumanın çalıştığı görülsün diye.
+- **Kartta doğrulanacak:** Sayaçların gerçek log satırlarıyla artması.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Küp uydu: ortada gövde, iki yanda güneş paneli, üstte anten. Beyaz dış çizgi koyu görev çubuğunda seçilmesini sağlar. -->
+  <path d="M26 20 19 4M38 20 45 4" stroke="#ffffff" stroke-width="9"/>
+  <path d="M0 19h64v36H0zM15 14h34v46H15z" fill="#ffffff"/>
+  <path d="M26 20 19.5 5M38 20 44.5 5" stroke="#000000" stroke-width="4"/>
+  <path d="M3 22h12v13H3zM3 39h12v13H3zM49 22h12v13H49zM49 39h12v13H49z" fill="#000000"/>
+  <path d="M18 17h28v40H18z" fill="#000000"/>
+  <path d="M23 22h18v30H23z" fill="#ffffff"/>
+  <path d="M27 32h10v10H27z" fill="#000000"/>
+</svg>

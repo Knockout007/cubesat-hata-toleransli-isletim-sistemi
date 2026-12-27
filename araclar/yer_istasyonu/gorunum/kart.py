@@ -7,6 +7,7 @@ SIYAH = "#000000"
 BEYAZ = "#ffffff"
 PENCERE_ZEMINI = "#f3f3f3"  # Kartlar çerçeveyle değil, zeminden ayrılarak belli olur.
 KENAR = "#e7e7e7"
+VURGU_ZEMINI = "#d6e8fb"  # Yeni artan sayaç.
 KART_ARASI = 14
 
 

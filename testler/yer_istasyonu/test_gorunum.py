@@ -5,12 +5,18 @@ import unittest
 
 from matplotlib.colors import to_hex
 from matplotlib.text import Text
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import QPushButton
 from qt_ortami import UYGULAMA  # Pencereden önce kurulmalı.
 
 from araclar.yer_istasyonu.cekirdek import paket as p
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay
+from araclar.yer_istasyonu.gorunum.durum_seridi import DurumKarti
 from araclar.yer_istasyonu.gorunum.gecmis import PENCERE_S, Seri, TelemetriGecmisi
+from araclar.yer_istasyonu.gorunum.grafikler import GrafikKarti
+from araclar.yer_istasyonu.gorunum.hata_sayaclari import HataSayaclari
 from araclar.yer_istasyonu.gorunum.pencere import AnaPencere
+from araclar.yer_istasyonu.gorunum.uygulama import IKON
 
 
 def durum(mod=p.GucModu.NORMAL, sonuc=p.Sonuc.BASARILI) -> p.Durum:
@@ -20,6 +26,21 @@ def durum(mod=p.GucModu.NORMAL, sonuc=p.Sonuc.BASARILI) -> p.Durum:
 
 def olcum(sonuc=p.Sonuc.BASARILI) -> p.FaydaliYukOlcumu:
     return p.FaydaliYukOlcumu(12_000, sonuc, 24.5, 101_325)
+
+
+def tarama(duzeltilen: int, zaman_ms: int, kayip: int = 0) -> str:
+    return f"[tarama] duzeltilen {duzeltilen}, kayip {kayip}, zaman {zaman_ms} ms"
+
+
+def hakem(maske: int, zaman_ms: int) -> str:
+    return f"[hakem] derleme 1 1 1 1, ecc sdc 0, tmr sdc 0 maske {maske} kayip 0, zaman {zaman_ms} ms"
+
+
+UYUSMAZLIK = "[oylama] tur 7, oylar 0 2 0, karar NORMAL, UYUSMAZLIK maskelendi, zaman 3500 ms"
+UYUMLU = "[oylama] tur 8, oylar 0 0 0, karar NORMAL, zaman 4000 ms"
+KURTARMA = "[denetim] Guc2 gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman 5000 ms"
+KURTARILAMADI = "[denetim] Led gorevi baslatilamadi, sessizlik 1600 ms, deneme 3, zaman 6000 ms"
+ACILIS = ("merhaba, kup uydu yazilimi basliyor", "[acilis] neden yazilim, boot 2, hizli reset 1/3, normal mod")
 
 
 class SeriTesti(unittest.TestCase):
@@ -63,10 +84,30 @@ class GecmisTesti(unittest.TestCase):
         self.assertEqual(gecmis.batarya_yuzde.son(0.0), (87.0,))  # Kart bataryayı yine bildirir.
 
 
+class HataSayaclariTesti(unittest.TestCase):
+    def ozet(self, *satirlar):
+        sayaclar = HataSayaclari()
+        for satir in satirlar:
+            sayaclar.isle(satir)
+        return sayaclar.ozet()
+
+    def test_her_koruma_kendi_sayacini_artirir(self):
+        ozet = self.ozet(tarama(4, 1000, kayip=1), hakem(3, 1500), UYUSMAZLIK, UYUMLU, KURTARMA, KURTARILAMADI, *ACILIS)
+        self.assertEqual((ozet.ecc_duzeltilen, ozet.ecc_kayip), (4, 1))
+        self.assertEqual((ozet.gorev_uyusmazligi, ozet.degisken_uyusmazligi), (1, 3))
+        self.assertEqual((ozet.kurtarma, ozet.kurtarilamayan, ozet.son_kurtarilan), (1, 1, "Guc2"))
+        self.assertEqual((ozet.reset, ozet.reset_nedeni), (1, "yazilim"))
+
+    def test_reset_kartin_saydiklarini_silmez(self):
+        ozet = self.ozet(tarama(4, 9000), hakem(3, 9500), *ACILIS, tarama(1, 800), hakem(2, 900))
+        self.assertEqual((ozet.ecc_duzeltilen, ozet.degisken_uyusmazligi), (5, 5))
+
+
 class PencereTesti(unittest.TestCase):
     def setUp(self):
         self.an = 100.0
         self.pencere = AnaPencere("deneme", lambda: self.an)
+        self.addCleanup(UYGULAMA.processEvents)  # Sıradaki çizimler pencere silinmeden bitsin.
         self.addCleanup(self.pencere.zamanlayici.stop)
 
     def al(self, *icerikler) -> None:
@@ -100,6 +141,25 @@ class PencereTesti(unittest.TestCase):
             ],
         )
 
+    def test_hata_kartlari_log_satirlariyla_artar(self):
+        hatalar = self.pencere.hatalar
+        kartlar = (hatalar.ecc, hatalar.tmr, hatalar.watchdog, hatalar.reset)
+        self.assertEqual([kart.deger.text() for kart in kartlar], ["0"] * 4)
+        self.al(*map(LogSatiri, (tarama(4, 1000), hakem(3, 1500), UYUSMAZLIK, KURTARMA, *ACILIS)))
+        self.assertEqual([kart.deger.text() for kart in kartlar], ["4", "4", "1", "1"])
+        self.assertEqual(
+            [kart.ayrinti.text() for kart in kartlar],
+            ["Düzeltilemeyen: 0", "Görev: 1, değişken: 3, kayıp: 0", "Son görev: Guc2", "Son neden: yazılım"],
+        )
+
+    def test_yalnizca_artan_sayac_kisa_sure_vurgulanir(self):
+        hatalar = self.pencere.hatalar
+        self.al(LogSatiri(tarama(1, 1000)))
+        self.assertEqual((hatalar.ecc.vurgulu, hatalar.tmr.vurgulu), (True, False))
+        self.an += 4.0
+        self.pencere.yenile()
+        self.assertFalse(hatalar.ecc.vurgulu)
+
     def test_veri_kesilince_eski_degerler_guncel_gibi_gosterilmez(self):
         self.al(durum())
         self.an += 3.0
@@ -120,13 +180,41 @@ class PencereTesti(unittest.TestCase):
         self.pencere.zamanlayici.timeout.emit()
         self.assertEqual(list(cizgi.get_ydata()), [6.3])
 
+    def test_kart_ve_grafik_basliklari_iki_noktayla_biter(self):
+        kartlar = [k.baslik.text() for k in self.pencere.findChildren(DurumKarti)]
+        grafikler = [k.eksen.get_title(loc="left") for k in self.pencere.findChildren(GrafikKarti)]
+        self.assertEqual((len(kartlar), len(grafikler)), (9, 6))
+        self.assertTrue(all(baslik.endswith(":") for baslik in kartlar + grafikler))
+
+    def test_ikon_dosyasi_cizilebilir(self):
+        self.assertFalse(QIcon(str(IKON)).pixmap(32, 32).isNull())
+
+    def test_menu_sayfayi_degistirir_ustteki_kartlar_kalir(self):
+        self.pencere.show()
+        self.addCleanup(self.pencere.close)
+        dugmeler = {dugme.text(): dugme for dugme in self.pencere.menu.findChildren(QPushButton)}
+        self.assertEqual(list(dugmeler), ["Telemetri", "Hata Toleransı"])
+        for ad, sayfa in (("Hata Toleransı", self.pencere.hatalar), ("Telemetri", self.pencere.grafikler)):
+            dugmeler[ad].click()
+            self.assertIs(self.pencere.sayfalar.currentWidget(), sayfa)
+            self.assertTrue(self.pencere.serit.isVisible() and self.pencere.baglanti.isVisible())
+
+    def test_sayac_grafigi_sayfa_kapaliyken_de_birikir(self):
+        self.al(LogSatiri(tarama(4, 1000)))
+        self.an += 1.0
+        self.al(LogSatiri(tarama(9, 2000)))
+        self.pencere.menu.secildi.emit(1)
+        ecc = self.pencere.hatalar.grafikler[0].eksen.get_lines()[0]
+        self.assertEqual(list(ecc.get_ydata()), [0, 4, 9])
+
     def test_kopan_baglanti_yazar(self):
-        self.pencere.baglanti_koptu("kablo çekildi")
-        self.assertIn("Bağlantı koptu: kablo çekildi", self.pencere.statusBar().currentMessage())
+        self.assertEqual(self.pencere.baglanti.yazi.text(), "Bağlı: deneme")
+        self.pencere.baglanti.koptu("kablo çekildi")
+        self.assertIn("Bağlantı koptu: kablo çekildi", self.pencere.baglanti.yazi.text())
 
     def test_grafiklerin_yazilari_siyah_arial_ve_yalnizca_basliklar_kalin(self):
         self.al(durum(), olcum())
-        for kart in self.pencere.grafikler.kartlar:
+        for kart in (*self.pencere.grafikler.kartlar, *self.pencere.hatalar.grafikler):
             kart.tuval.draw()
             for yazi in kart.tuval.figure.findobj(Text):
                 if yazi.get_text():
