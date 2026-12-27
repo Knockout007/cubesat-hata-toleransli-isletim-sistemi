@@ -219,8 +219,9 @@ Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gi
 
 - [x] **7.1 Arka plan okuyucu.** Seri portu tek bir arka plan iş parçacığı (thread) okur, paketleri Qt'nin olay kuyruğuna koyar.
   Pencere yalnızca kuyruktan alır. Çıktı: pencere meşgulken de bağlantı kopmuyor, paket kaybolmuyor. (bkz. KARARLAR K-014)
-- [ ] **7.2 Canlı telemetri paneli.** Akım, gerilim, simüle batarya, sıcaklık grafikleri; güç modu göstergesi.
+- [x] **7.2 Canlı telemetri paneli.** Akım, gerilim, simüle batarya, sıcaklık grafikleri; güç modu göstergesi.
   Çıktı: grafikler saniyede bir güncelleniyor.
+  Durum: sahte uyduyla denendi (K-045). Gerçek kartla görülmesi bekleniyor.
 - [ ] **7.3 Hata tolerans paneli.** ECC düzeltme sayacı, TMR uyuşmazlık sayacı, watchdog kurtarma ve reset sayısı.
   Çıktı: sayaçlar telemetriyle birlikte artıyor.
 - [ ] **7.4 Komut ve enjeksiyon kontrolleri.** Mod değiştir, "hata enjekte et" (tür, bit sayısı, seed), senaryoyu başlat.

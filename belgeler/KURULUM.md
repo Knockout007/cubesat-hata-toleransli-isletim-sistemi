@@ -129,6 +129,14 @@ Takmadan önce:
 Ölçümler telemetri paketleriyle gelir ve yer istasyonu konsolunda görünür (aşağıda). Düz bir seri terminalde paketler anlamsız karakterler
 olarak çıkar, log satırları okunur kalır.
 
+### Yer istasyonu arayüzü
+
+Kart takılıyken proje kökünden çalıştırılır. Konsol gibi portu tek başına kullanır, ikisi aynı anda açılamaz.
+
+```bash
+python -m araclar.yer_istasyonu.gorunum
+```
+
 ### Yer istasyonu konsolu
 
 Kart takılıyken proje kökünden çalıştırılır. Portu aynı anda tek program açabilir, önce seri terminal kapatılır.

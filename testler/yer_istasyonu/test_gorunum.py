@@ -1,0 +1,146 @@
+"""Telemetri geçmişinin ve ana pencerenin testleri. Saat elle ilerletilir, ekranda pencere açılmaz."""
+
+import math
+import unittest
+
+from matplotlib.colors import to_hex
+from matplotlib.text import Text
+from qt_ortami import UYGULAMA  # Pencereden önce kurulmalı.
+
+from araclar.yer_istasyonu.cekirdek import paket as p
+from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay
+from araclar.yer_istasyonu.gorunum.gecmis import PENCERE_S, Seri, TelemetriGecmisi
+from araclar.yer_istasyonu.gorunum.pencere import AnaPencere
+
+
+def durum(mod=p.GucModu.NORMAL, sonuc=p.Sonuc.BASARILI) -> p.Durum:
+    kanallar = (p.Kanal(3300, 6300), p.Kanal(3290, 5600), p.Kanal(3310, 0))
+    return p.Durum(12_000, mod, True, False, 870, sonuc, 0, 0, 0, kanallar)
+
+
+def olcum(sonuc=p.Sonuc.BASARILI) -> p.FaydaliYukOlcumu:
+    return p.FaydaliYukOlcumu(12_000, sonuc, 24.5, 101_325)
+
+
+class SeriTesti(unittest.TestCase):
+    def test_eski_noktalar_atilir(self):
+        seri = Seri(1)
+        for an in range(200):
+            seri.ekle(float(an), (an,))
+        self.assertEqual(seri.sutun(0)[0], 199 - PENCERE_S)
+        self.assertEqual(seri.zamanlar(199.0)[-1], 0.0)
+
+    def test_kesintide_cizgi_kopar(self):
+        seri = Seri(1)
+        for an in (0.0, 1.0, 9.0):
+            seri.ekle(an, (5.0,))
+        self.assertEqual([math.isnan(d) for d in seri.sutun(0)], [False, False, True, False])
+
+    def test_eskiyen_deger_guncel_sayilmaz(self):
+        seri = Seri(1)
+        seri.ekle(0.0, (1.0,))
+        self.assertEqual(seri.son(1.0), (1.0,))
+        self.assertIsNone(seri.son(3.0))
+
+
+class GecmisTesti(unittest.TestCase):
+    def test_telemetri_birimlerine_cevrilir(self):
+        gecmis = TelemetriGecmisi()
+        for icerik in (durum(), olcum(), LogSatiri("[led] tur 1")):
+            gecmis.ekle(0.0, icerik)
+        self.assertEqual(gecmis.akim_ma.son(0.0), (6.3, 5.6, 0.0))
+        self.assertEqual(gecmis.gerilim_v.son(0.0), (3.3, 3.29, 3.31))
+        self.assertEqual(gecmis.batarya_yuzde.son(0.0), (87.0,))
+        self.assertEqual(gecmis.sicaklik_c.son(0.0), (24.5,))
+
+    def test_okunamayan_sensorun_eski_degeri_cizilmez(self):
+        gecmis = TelemetriGecmisi()
+        gecmis.ekle(0.0, durum(sonuc=p.Sonuc.DONANIM_HATASI))
+        gecmis.ekle(0.0, olcum(sonuc=p.Sonuc.ZAMAN_ASIMI))
+        self.assertIsNone(gecmis.akim_ma.son(0.0))
+        self.assertIsNone(gecmis.gerilim_v.son(0.0))
+        self.assertIsNone(gecmis.sicaklik_c.son(0.0))
+        self.assertEqual(gecmis.batarya_yuzde.son(0.0), (87.0,))  # Kart bataryayı yine bildirir.
+
+
+class PencereTesti(unittest.TestCase):
+    def setUp(self):
+        self.an = 100.0
+        self.pencere = AnaPencere("deneme", lambda: self.an)
+        self.addCleanup(self.pencere.zamanlayici.stop)
+
+    def al(self, *icerikler) -> None:
+        self.pencere.olaylari_al([Olay(self.an, icerik) for icerik in icerikler])
+        self.pencere.yenile()
+
+    def etiketler(self) -> list[list[str]]:
+        return [[yazi.get_text() for yazi in kart.etiketler] for kart in self.pencere.grafikler.kartlar]
+
+    def test_her_guc_modu_gosterilir(self):
+        for mod, yazi in zip(p.GucModu, ("NORMAL", "DÜŞÜK GÜÇ", "GÜVENLİ MOD"), strict=True):
+            self.al(durum(mod))
+            self.assertEqual(self.pencere.serit.mod.deger.text(), yazi)
+
+    def test_durum_kartlari_doldurulur(self):
+        self.al(durum())
+        serit = self.pencere.serit
+        yazilar = [k.deger.text() for k in (serit.batarya, serit.yorunge, serit.faydali_yuk, serit.saat)]
+        self.assertEqual(yazilar, ["%87,0", "Güneşte", "Kapalı", "0:00:12"])
+        self.assertEqual(serit.batarya.cubuk.value(), 870)
+
+    def test_son_degerler_grafiklerde_yazar(self):
+        self.al(durum(), olcum())
+        self.assertEqual(
+            self.etiketler(),
+            [
+                ["Radyo 6,3", "Isıtıcı 5,6", "Faydalı yük 0,0"],
+                ["Radyo 3,30", "Isıtıcı 3,29", "Faydalı yük 3,31"],
+                ["Doluluk 87,0"],
+                ["Sensör 24,5"],
+            ],
+        )
+
+    def test_veri_kesilince_eski_degerler_guncel_gibi_gosterilmez(self):
+        self.al(durum())
+        self.an += 3.0
+        self.pencere.yenile()
+        serit = self.pencere.serit
+        self.assertEqual(serit.mod.deger.text(), "VERİ YOK")
+        for kart in (serit.batarya, serit.yorunge, serit.faydali_yuk, serit.saat):
+            self.assertEqual(kart.deger.text(), "–")
+        self.assertEqual(serit.batarya.cubuk.value(), 0)
+        self.assertEqual(self.etiketler()[2], ["Doluluk –"])
+
+    def test_grafikler_saniyede_bir_kendiliginden_yenilenir(self):
+        self.assertTrue(self.pencere.zamanlayici.isActive())
+        self.assertEqual(self.pencere.zamanlayici.interval(), 1000)
+        self.pencere.olaylari_al([Olay(self.an, durum())])
+        cizgi = self.pencere.grafikler.akim.eksen.get_lines()[0]
+        self.assertEqual(len(cizgi.get_xdata()), 0)
+        self.pencere.zamanlayici.timeout.emit()
+        self.assertEqual(list(cizgi.get_ydata()), [6.3])
+
+    def test_kopan_baglanti_yazar(self):
+        self.pencere.baglanti_koptu("kablo çekildi")
+        self.assertIn("Bağlantı koptu: kablo çekildi", self.pencere.statusBar().currentMessage())
+
+    def test_grafiklerin_yazilari_siyah_arial_ve_yalnizca_basliklar_kalin(self):
+        self.al(durum(), olcum())
+        for kart in self.pencere.grafikler.kartlar:
+            kart.tuval.draw()
+            for yazi in kart.tuval.figure.findobj(Text):
+                if yazi.get_text():
+                    kalin = yazi is kart.eksen._left_title
+                    gorunum = (yazi.get_fontfamily(), to_hex(yazi.get_color()), yazi.get_fontweight() == "bold")
+                    self.assertEqual(gorunum, (["Arial"], "#000000", kalin), yazi.get_text())
+
+    def test_pencere_hatasiz_cizilir(self):
+        self.pencere.show()
+        self.addCleanup(self.pencere.close)
+        self.al(durum(), olcum())
+        self.pencere.grafikler.akim.tuval.draw()
+        UYGULAMA.processEvents()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,11 +3,12 @@
 import time
 import unittest
 
-from PySide6.QtCore import QCoreApplication, QObject, QThread
+from PySide6.QtCore import QObject, QThread
 
 from araclar.yer_istasyonu.cekirdek import paket as p
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import YerIstasyonu
 from araclar.yer_istasyonu.gorunum.okuyucu import Okuyucu
+from qt_ortami import UYGULAMA
 from sahte_hat import ANAHTAR, SahteHat, cerceve
 
 EN_UZUN_BEKLEME_S = 5.0
@@ -55,10 +56,6 @@ class Alici(QObject):
 
 
 class OkuyucuTesti(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.uygulama = QCoreApplication.instance() or QCoreApplication([])
-
     def baslat(self, hat: CanliHat) -> Okuyucu:
         self.alici = Alici()
         okuyucu = Okuyucu(YerIstasyonu(hat, ANAHTAR, hat.saat), hat)
@@ -73,14 +70,14 @@ class OkuyucuTesti(unittest.TestCase):
         while not kosul():
             self.assertLess(time.monotonic(), bitis, "beklenen durum oluşmadı")
             if olaylari_isle:
-                self.uygulama.processEvents()
+                UYGULAMA.processEvents()
             time.sleep(0.001)
 
     def test_paketler_sirayla_pencerenin_threadine_gelir(self):
         self.baslat(CanliHat([olcum(1), olcum(2) + olcum(3)]))
         self.bekle(lambda: len(self.alici.numaralar) == 3)
         self.assertEqual(self.alici.numaralar, [1, 2, 3])
-        self.assertEqual(self.alici.threadler, {self.uygulama.thread()})
+        self.assertEqual(self.alici.threadler, {UYGULAMA.thread()})
 
     def test_pencere_mesgulken_okuma_surer_ve_paket_kaybolmaz(self):
         hat = CanliHat([olcum(n) for n in range(1, 201)])
@@ -106,7 +103,7 @@ class OkuyucuTesti(unittest.TestCase):
         okuyucu.durdur()
         self.assertTrue(okuyucu.isFinished())
         self.assertTrue(hat.kapandi)
-        self.uygulama.processEvents()
+        UYGULAMA.processEvents()
         self.assertEqual(self.alici.kopmalar, [])
 
 

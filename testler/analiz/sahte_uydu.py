@@ -1,10 +1,11 @@
-"""D4, D7 ve D8 deneylerinin sahte kartı: seri porta kartla aynı biçimde log ve paket yazar. Saati sanaldır.
+"""Deneylerin ve arayüz denemesinin sahte kartı: seri porta kartla aynı biçimde log ve paket yazar. Saati sanaldır.
 
 Batarya ve mod kuralı kartınkinin sadeleştirilmiş halidir. Bozuk davranış parametrelerle seçilir.
 """
 
 import struct
 
+from araclar.senaryo.yorunge import GOLGE, YORUNGE_S
 from araclar.yer_istasyonu.cekirdek.muhur import UYDU_KIMLIGI, YER_KIMLIGI, Muhur, RedHatasi
 from araclar.yer_istasyonu.cekirdek.paket import Paket, PaketTuru, SifreliPaket, cerceve_coz, cerceve_yap
 from araclar.yer_istasyonu.cekirdek.tekrar_penceresi import DONEM_BIT, donem
@@ -30,8 +31,10 @@ class SahteUydu:
         suclu=None,
         zaaf=None,
         reset_ms=None,
+        kendi_yorungesi=False,
+        sicaklik_c=None,
     ):
-        self._akim_ua = akim_ua
+        self._akim_ua = akim_ua if isinstance(akim_ua, tuple) else (akim_ua,) * 3  # Açık yüklerin akımı.
         self._histerezis = histerezis  # 0: eşikler aynı, mod titrer.
         self._maskeler = maskeler
         self._kurtarir = kurtarir
@@ -39,6 +42,8 @@ class SahteUydu:
         self._suclu = suclu  # Kurtarma satırında yanlış görev adı.
         self._zaaf = zaaf  # Kabul ettiği saldırı: "etiket", "tekrar" veya "donem".
         self._sonraki_reset = float("inf") if reset_ms is None else reset_ms  # Kart bu anda resetlenir.
+        self._kendi_yorungesi = kendi_yorungesi  # Komut beklemeden güneşe ve gölgeye girer.
+        self._sicaklik_c = sicaklik_c  # Saniyeyi sıcaklığa çeviren fonksiyon. None: ölçüm paketi göndermez.
         self._ms = 0
         self._cikan = bytearray()
         self._muhur = Muhur(ANAHTAR, UYDU_KIMLIGI, YER_KIMLIGI)
@@ -52,7 +57,7 @@ class SahteUydu:
         self._guneste = True
         self._yuk_acik = True
         self._enerji = KAPASITE_UJ
-        self._akimlar = (akim_ua,) * 3
+        self._akimlar = self._akim_ua
         self._bozuk: dict[int, tuple[str, int]] = {}  # kopya -> (hata, başlangıç)
         self._radyasyon: dict[tuple[str, str], list] = {}  # (tür, bölge) -> [oran, birikim, sıra]
         self.enjeksiyonlar: list[tuple[float, str]] = []
@@ -144,10 +149,13 @@ class SahteUydu:
                 continue
             self._kopyalari_kurtar()
             self._radyasyon_ver()
+            if self._kendi_yorungesi:
+                self._guneste = not GOLGE.icinde(self.saat() % YORUNGE_S)
             if self._ms % TUR_MS == 0:
                 self._oyla()
             if self._ms % 1000 == 250:
                 self._durum_gonder()
+                self._olcum_gonder()
 
     def _reseti_bitir(self) -> bool:
         if self._ms < self._reset_bitisi:
@@ -171,9 +179,9 @@ class SahteUydu:
     def _oyla(self) -> None:
         self._tur += 1
         self._akimlar = (
-            self._akim_ua,
-            self._akim_ua if self._mod == 0 else 0,
-            self._akim_ua if self._mod < 2 and self._yuk_acik else 0,
+            self._akim_ua[0],
+            self._akim_ua[1] if self._mod == 0 else 0,
+            self._akim_ua[2] if self._mod < 2 and self._yuk_acik else 0,
         )
         net_uw = (PANEL_UW if self._guneste else 0) - sum(self._akimlar) * 3300 // 1000
         self._enerji = min(max(self._enerji + net_uw * TUR_MS // 1000, 0), KAPASITE_UJ)
@@ -215,6 +223,11 @@ class SahteUydu:
         kanallar = [deger for akim in self._akimlar for deger in (3300, akim)]
         guc = (self._ms, self._mod, bayraklar, self._doluluk(), 0)
         self._paket(PaketTuru.DURUM, struct.pack("<IBBHBIII6i", *guc, 0, 0, self._reddedilen, *kanallar))
+
+    def _olcum_gonder(self) -> None:
+        if self._sicaklik_c is not None:
+            olcum = (self._ms, 0, round(self._sicaklik_c(self.saat()) * 10), 101_325)
+            self._paket(PaketTuru.FAYDALI_YUK, struct.pack("<IBii", *olcum))
 
     def _paket(self, tur: int, yuk: bytes) -> None:
         self._sayac += 1

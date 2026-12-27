@@ -55,6 +55,12 @@ Kart gerekmez; seri portun yerine sahtesi takılır. Beklenen paket baytları ka
 python -m unittest discover -s testler/yer_istasyonu
 ```
 
+Arayüz kart olmadan sahte uyduyla açılabilir. Sahte uydu 90 saniyelik yörüngede kendiliğinden gölgeye girip çıkar; değerleri uydurmadır.
+
+```bash
+python -m testler.yer_istasyonu.sahte_arayuz
+```
+
 ## Faz testleri
 
 | Faz | Faz testi | Geçme ölçütü |

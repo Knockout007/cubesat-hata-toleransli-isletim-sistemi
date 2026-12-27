@@ -534,3 +534,13 @@
 - **Enjeksiyon sayıları tam eşit çıkmaz:** Resetlenen kart yörüngenin kalanında başka hatalar alır (K-042).
 - **Koşu resetle başlar:** Sayaçlar ve batarya iki koşuda da aynı yerden başlar. Yarıda kalan koşu kaydedilir ama başarı ölçütünden geçmez.
 - **Kartta doğrulanacak:** Hakemin işlemciye getirdiği yük ve bir saatlik iki koşu.
+
+### K-045 · Arayüzün telemetri paneli
+- **Grafikler matplotlib ile çizilir:** Rapor grafikleri de onunla üretiliyor, renkler ve görünüm ortak; yeni bağımlılık gelmez. Daha hızlı
+  kütüphaneler (pyqtgraph) saniyede bir yenilenen dört grafik için gereksiz.
+- **Yenileme pakete değil saate bağlı:** Pencere saniyede bir çizilir. Birikmiş paketler gelirse hepsi tek çizimde görünür.
+- **Eski değer güncel gibi gösterilmez:** 2,5 saniye telemetri gelmezse (K-044'teki kesinti sınırı) mod göstergesi "VERİ YOK" olur, grafik
+  çizgisi kopar. Sensör okunamadığında da çizgi kopar.
+- **Zaman ekseni bilgisayarın saatidir:** Kartın saati resetle sıfırlanır, çizgi geriye dönerdi.
+- **Sahte uydu testlerin içindedir:** Kartsız deneme `testler/` altındaki ayrı bir komutla açılır, asıl programda sahte veri seçeneği yoktur.
+- **Kartta doğrulanacak:** Panelin gerçek telemetriyle çalışması.
