@@ -81,23 +81,23 @@
 - **Karar:** Malzemelerin tamamı mümkünse tek bir yerli mağazadan. Kritik parça yoksa ve muadili işi zorlaştırıyorsa ikinci mağaza.
 - **Neden:** Kargo süresi ve maliyeti tek kalemde kalır. Yurt dışı sipariş teslim tarihine yetişmez.
 
-### K-014 · Yer istasyonu: çekirdek + görünüm ayrımı, arayüz Streamlit
+### K-014 · Yer istasyonu: çekirdek + görünüm ayrımı, arayüz PySide6
 - **Karar:** Python yer istasyonu iki katman: `cekirdek/` (seri port, çerçeve çözme, paket ayrıştırma, şifre çözme) ve
-  `gorunum/` (Streamlit arayüzü). Çekirdek arayüzü hiç bilmez. Arayüz Faz 7'de, zaman kalırsa yapılır.
+  `gorunum/` (PySide6 masaüstü arayüzü). Çekirdek arayüzü hiç bilmez. Arayüz Faz 7'de, zaman kalırsa yapılır.
 - **Neden ayrım:** Veri işi (çekirdek) Faz 3–5'te testler ve ölçümler için zaten gerekli. Arayüz onun üstüne giydirilen bir
   kabuk olursa, zaman yetmediğinde hiçbir emek boşa gitmez. Model eğitim kodu ile dashboard'u ayrı dosyalarda tutmakla aynı fikir.
-- **Neden Streamlit:** Bildiğin bir araç ve en kısa yoldan canlı grafik + buton verir. Tarayıcıda açılır, kurulum `pip install` kadar.
-- **Bilinen eksisi ve çözümü:** Streamlit her buton tıklamasında veya yenilemede betiği **baştan** çalıştırır. Seri port ise aynı
-  anda tek bir sahibi olabilen bir kaynaktır: her yeniden çalışmada port açılmaya kalkılırsa "port meşgul" hatası alınır ve
-  arada gelen paketler kaybolur. Bu yüzden:
-  1. Port, `st.cache_resource` ile **bir kez** oluşturulan tek bir okuyucu nesnesinde tutulur.
-  2. Bu nesne bir **arka plan iş parçacığı** (thread) başlatır. Thread sürekli porttan okur ve çözülmüş paketleri
-     thread güvenli bir **kuyruğa** (`queue.Queue`) koyar.
-  3. Arayüz yalnızca kuyruktan okur ve periyodik olarak yenilenen bir bölümde (`st.fragment(run_every=...)`) grafiği günceller.
-  Böylece sayfa ne kadar yenilenirse yenilensin bağlantı ve veri akışı kesilmez.
-- **Projeye başka eksisi:** Yok denecek kadar az. Gerçek zamanlı değil (saniyede birkaç güncelleme), ama telemetri zaten
-  saniyede bir geliyor. Ölçümler arayüzden değil çekirdeğin yazdığı CSV'lerden alınır, yani arayüz sonuçları etkilemez.
-- **Vazgeçilen:** PySide6/Qt (daha şık masaüstü uygulaması, ama öğrenme süresi teslim tarihine sığmaz).
+- **Değişiklik (27 Aralık 2026):** İlk karar Streamlit'ti, PySide6'dan öğrenme süresi yüzünden vazgeçilmişti. PySide6 daha önce
+  derste kullanıldığı için bu gerekçe kalktı.
+- **Neden PySide6:** Program sürekli açık duran tek bir süreçtir, seri port ile bağlantı da onunla birlikte yaşar. Streamlit her
+  tıklamada betiği baştan çalıştırdığı için portu ayrıca korumak gerekirdi. Pencere, düğme ve sinyal yapısı C#'taki WinForms/WPF'e yakındır.
+- **Bilinen eksisi ve çözümü:** Pencereyi çizen thread uzun bir iş yaparsa pencere donar. Port okumak da beklemeli bir iştir. Bu yüzden:
+  1. Portun tek sahibi bir **arka plan thread'idir** (`Okuyucu`, `QThread`). Sürekli okur, çözülmüş paketleri sinyalle gönderir.
+  2. Sinyal, pencerenin thread'indeki olay **kuyruğuna** girer. Ayrı bir `queue.Queue` ve kilit gerekmez.
+  3. Pencere öğelerine yalnızca pencerenin thread'i dokunur; Qt başka thread'den dokunulmasına izin vermez.
+  Pencere bir süre meşgul kalsa da okuma sürer, paketler kuyrukta sırasını bekler.
+- **Paket:** `PySide6-Essentials`. Tam `PySide6` paketinin tarayıcı ve 3B gibi ek parçaları kullanılmıyor.
+- **Ölçümlere etkisi yok:** Ölçümler arayüzden değil deney betiklerinin yazdığı CSV'lerden alınır.
+- **Vazgeçilen:** Streamlit (tarayıcıda açılır, kurulumu ve ilk ekranı daha hızlıdır; yukarıdaki yeniden çalıştırma sorunu vardır).
 
 ### K-015 · Sensörler: INA3221 ve BMP180 (INA226 ve BME280 yerine)
 - **Karar:** Akım ölçümü INA3221 ile, faydalı yük ölçümü BMP180 ile yapılır. Her birinden bir yedek alındı.
