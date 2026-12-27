@@ -43,6 +43,14 @@ class SayacKarti(DurumKarti):
             self.zemini_boya(VURGU_ZEMINI if self.vurgulu else BEYAZ)
 
 
+def sayac_grafikleri(bellek: Seri, gorev: Seri) -> tuple[GrafikKarti, GrafikKarti]:
+    """Ayrı iki grafik: bellek hataları onlarca, kurtarma ve reset birkaç tanedir; aynı eksende düz çizgi olurlardı."""
+    return (
+        GrafikKarti(bellek, "ECC ve TMR", (("ECC", MAVI), ("TMR", TURUNCU)), (0, 10), basamak=0),
+        GrafikKarti(gorev, "Watchdog ve reset", (("Kurtarma", MAVI), ("Reset", TURUNCU)), (0, 5), basamak=0),
+    )
+
+
 class HataPaneli(QWidget):
     def __init__(self) -> None:
         super().__init__()
@@ -50,13 +58,9 @@ class HataPaneli(QWidget):
         self.tmr = SayacKarti("TMR uyuşmazlık")
         self.watchdog = SayacKarti("Watchdog kurtarma")
         self.reset = SayacKarti("Reset")
-        # Ayrı iki grafik: bellek hataları onlarca, kurtarma ve reset birkaç tanedir; aynı eksende düz çizgi olurlardı.
-        self._bellek = Seri(2)
-        self._gorev = Seri(2)
-        self.grafikler = (
-            GrafikKarti(self._bellek, "ECC ve TMR", (("ECC", MAVI), ("TMR", TURUNCU)), (0, 10), basamak=0),
-            GrafikKarti(self._gorev, "Watchdog ve reset", (("Kurtarma", MAVI), ("Reset", TURUNCU)), (0, 5), basamak=0),
-        )
+        self.bellek = Seri(2)  # ECC düzeltme ve TMR uyuşmazlık.
+        self.gorev = Seri(2)  # Watchdog kurtarma ve reset.
+        self.grafikler = sayac_grafikleri(self.bellek, self.gorev)
         duzen = QGridLayout(self)
         duzen.setContentsMargins(0, 0, 0, 0)
         duzen.setSpacing(KART_ARASI)
@@ -74,8 +78,8 @@ class HataPaneli(QWidget):
     def guncelle(self, ozet: HataOzeti, simdi: float) -> None:
         """Sayfa görünmese de her yenilemede çağrılır; grafiğin geçmişi eksik kalmaz."""
         tmr = ozet.gorev_uyusmazligi + ozet.degisken_uyusmazligi
-        self._bellek.ekle(simdi, (ozet.ecc_duzeltilen, tmr))
-        self._gorev.ekle(simdi, (ozet.kurtarma, ozet.reset))
+        self.bellek.ekle(simdi, (ozet.ecc_duzeltilen, tmr))
+        self.gorev.ekle(simdi, (ozet.kurtarma, ozet.reset))
         self.ecc.goster(ozet.ecc_duzeltilen, f"Düzeltilemeyen: {ozet.ecc_kayip}", simdi)
         self.tmr.goster(
             tmr,

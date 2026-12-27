@@ -55,8 +55,8 @@ Kart gerekmez; seri portun yerine sahtesi takılır. Beklenen paket baytları ka
 python -m unittest discover -s testler/yer_istasyonu
 ```
 
-Arayüz kart olmadan sahte uyduyla açılabilir. Sahte uydu 90 saniyelik yörüngede kendiliğinden gölgeye girip çıkar, ilk yörüngede
-bellek hataları, iki bozuk kopya ve bir reset yaşar. Değerleri uydurmadır.
+Arayüz kart olmadan sahte uyduyla açılabilir. Sahte uydu Komutlar sayfasından yönetilir; en hızlısı yörünge
+senaryosunu başlatmaktır. Değerleri uydurmadır.
 
 ```bash
 python -m testler.yer_istasyonu.sahte_arayuz

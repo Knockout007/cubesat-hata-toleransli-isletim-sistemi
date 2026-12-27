@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QVBoxLayout, QW
 from araclar.analiz.grafik import MAVI
 from araclar.yer_istasyonu.cekirdek.paket import Durum, GucModu
 from araclar.yer_istasyonu.gorunum.grafikler import YOK, ondalik
-from araclar.yer_istasyonu.gorunum.kart import KART_ARASI, KENAR, SIYAH, Kart
+from araclar.yer_istasyonu.gorunum.kart import KART_ARASI, KENAR, SIYAH, Kart, baslik_yap
 
 # Ad ve zemin rengi. Durum yalnızca renkle değil, yazıyla da anlatılır.
 MOD_GORUNUMU = {
@@ -21,8 +21,7 @@ class DurumKarti(Kart):
 
     def __init__(self, baslik: str):
         super().__init__()
-        self.baslik = QLabel(f"{baslik}:")
-        self.baslik.setStyleSheet(f"font-size: 14px; font-weight: bold; color: {SIYAH};")
+        self.baslik = baslik_yap(baslik)
         self.deger = QLabel(YOK)
         self.deger.setStyleSheet(f"font-size: 20px; font-weight: normal; color: {SIYAH};")
         duzen = QVBoxLayout(self)

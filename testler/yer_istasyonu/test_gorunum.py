@@ -6,7 +6,7 @@ import unittest
 from matplotlib.colors import to_hex
 from matplotlib.text import Text
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QPushButton, QStyleOptionViewItem
 from qt_ortami import UYGULAMA  # Pencereden önce kurulmalı.
 
 from araclar.yer_istasyonu.cekirdek import paket as p
@@ -15,6 +15,7 @@ from araclar.yer_istasyonu.gorunum.durum_seridi import DurumKarti
 from araclar.yer_istasyonu.gorunum.gecmis import PENCERE_S, Seri, TelemetriGecmisi
 from araclar.yer_istasyonu.gorunum.grafikler import GrafikKarti
 from araclar.yer_istasyonu.gorunum.hata_sayaclari import HataSayaclari
+from araclar.yer_istasyonu.gorunum.komut_paneli import KomutPaneli
 from araclar.yer_istasyonu.gorunum.pencere import AnaPencere
 from araclar.yer_istasyonu.gorunum.uygulama import IKON
 
@@ -183,7 +184,7 @@ class PencereTesti(unittest.TestCase):
     def test_kart_ve_grafik_basliklari_iki_noktayla_biter(self):
         kartlar = [k.baslik.text() for k in self.pencere.findChildren(DurumKarti)]
         grafikler = [k.eksen.get_title(loc="left") for k in self.pencere.findChildren(GrafikKarti)]
-        self.assertEqual((len(kartlar), len(grafikler)), (9, 6))
+        self.assertEqual((len(kartlar), len(grafikler)), (9, 8))
         self.assertTrue(all(baslik.endswith(":") for baslik in kartlar + grafikler))
 
     def test_ikon_dosyasi_cizilebilir(self):
@@ -193,7 +194,7 @@ class PencereTesti(unittest.TestCase):
         self.pencere.show()
         self.addCleanup(self.pencere.close)
         dugmeler = {dugme.text(): dugme for dugme in self.pencere.menu.findChildren(QPushButton)}
-        self.assertEqual(list(dugmeler), ["Telemetri", "Hata Toleransı"])
+        self.assertEqual(list(dugmeler), ["Telemetri", "Hata Toleransı", "Komutlar"])
         for ad, sayfa in (("Hata Toleransı", self.pencere.hatalar), ("Telemetri", self.pencere.grafikler)):
             dugmeler[ad].click()
             self.assertIs(self.pencere.sayfalar.currentWidget(), sayfa)
@@ -209,8 +210,9 @@ class PencereTesti(unittest.TestCase):
 
     def test_kopan_baglanti_yazar(self):
         self.assertEqual(self.pencere.baglanti.yazi.text(), "Bağlı: deneme")
-        self.pencere.baglanti.koptu("kablo çekildi")
+        self.pencere.baglanti_koptu("kablo çekildi")
         self.assertIn("Bağlantı koptu: kablo çekildi", self.pencere.baglanti.yazi.text())
+        self.assertFalse(self.pencere.komutlar.isEnabled())
 
     def test_grafiklerin_yazilari_siyah_arial_ve_yalnizca_basliklar_kalin(self):
         self.al(durum(), olcum())
@@ -228,6 +230,78 @@ class PencereTesti(unittest.TestCase):
         self.al(durum(), olcum())
         self.pencere.grafikler.akim.tuval.draw()
         UYGULAMA.processEvents()
+
+
+class KomutPaneliTesti(unittest.TestCase):
+    def setUp(self):
+        self.panel = KomutPaneli(Seri(2), Seri(2))
+        self.istekler: list[tuple[str, p.Komut]] = []
+        self.senaryolar: list[tuple[int, int]] = []
+        self.panel.komut_istendi.connect(lambda ad, komut: self.istekler.append((ad, komut)))
+        self.panel.senaryo_istendi.connect(lambda yorunge, seed: self.senaryolar.append((yorunge, seed)))
+
+    def bas(self, yazi: str, sira: int = 0) -> None:
+        [d for d in self.panel.findChildren(QPushButton) if d.text() == yazi][sira].click()
+
+    def gonderilen(self) -> list[str]:
+        return [komut.yuk.decode() for _, komut in self.istekler]
+
+    def test_uydu_dugmeleri_dogru_komutu_ister(self):
+        for yazi in ("Normal", "Düşük", "Güvenli", "Aç", "Kapat", "Güneş", "Gölge"):
+            self.bas(yazi)
+        beklenen = [p.mod_sinirla(mod) for mod in p.GucModu]
+        beklenen += [p.faydali_yuku_ac(True), p.faydali_yuku_ac(False), p.gunese_al(True), p.gunese_al(False)]
+        self.assertEqual([komut for _, komut in self.istekler], beklenen)
+
+    def test_bellek_hatasi_secimlerden_kurulur(self):
+        self.panel.bit_turu.setCurrentIndex(1)
+        self.panel.bolge.setCurrentIndex(1)
+        self.panel.oran.setValue(120)
+        self.panel.bit_seed.setValue(42)
+        self.panel._bit_hatasi_baslat()
+        self.assertEqual(self.gonderilen(), ["mbu tmr 120 42"])
+
+    def test_durdur_butun_bellek_hatalarini_kapatir(self):
+        self.panel._bit_hatasi_durdur()
+        self.assertEqual(self.gonderilen(), ["seu ecc 0", "seu tmr 0", "mbu ecc 0", "mbu tmr 0"])
+
+    def test_gorev_hatalarinin_komutlari(self):
+        self.panel.kopya.setCurrentText("2")
+        for sira in range(self.panel.gorev_hatasi.count()):
+            self.panel.gorev_hatasi.setCurrentIndex(sira)
+            self.bas("Enjekte et")
+        kopyali = ["hata girdi 2", "hata durum 2", "hata kopya 2"]
+        self.assertEqual(
+            self.gonderilen(), [*kopyali, "hata dongu", "hata bloke", "hata hardfault", "hata denetleyici"]
+        )
+        self.assertFalse(self.panel.kopya.isEnabled())
+
+    def test_listede_yalnizca_secili_satir_kalin_yazilir(self):
+        kutu = self.panel.bit_turu
+        kutu.setCurrentIndex(1)
+        kalinlar = []
+        for sira in range(kutu.count()):
+            secenek = QStyleOptionViewItem()
+            kutu.itemDelegate().initStyleOption(secenek, kutu.model().index(sira, 0))
+            kalinlar.append(secenek.font.bold())
+        self.assertEqual(kalinlar, [False, True])
+
+    def test_senaryo_dugmeleri_duruma_gore_acilir(self):
+        self.panel.yorunge.setValue(2)
+        self.panel.senaryo_seed.setValue(9)
+        self.panel.senaryo_baslat.click()
+        self.assertEqual(self.senaryolar, [(2, 9)])
+        self.assertEqual((self.panel.senaryo_baslat.isEnabled(), self.panel.senaryo_durdur.isEnabled()), (False, True))
+        self.panel.senaryoyu_goster(1, 50.4)
+        self.assertEqual(self.panel.senaryo_durumu.text(), "Yörünge 1/2, 50. saniye\nGüneş, SAA geçişi")
+        self.panel.senaryo_bitti("Tamamlandı")
+        self.assertEqual((self.panel.senaryo_baslat.isEnabled(), self.panel.senaryo_durdur.isEnabled()), (True, False))
+
+    def test_komut_sonuclari_en_yenisi_ustte_yazilir(self):
+        self.panel.sonucu_yaz("a", p.Sonuc.BASARILI)
+        self.panel.sonucu_yaz("b", None)
+        yazilar = [self.panel.kayitlar.item(sira).text().split("  ")[1] for sira in range(2)]
+        self.assertEqual(yazilar, ["b: cevap yok", "a: kabul edildi"])
 
 
 if __name__ == "__main__":

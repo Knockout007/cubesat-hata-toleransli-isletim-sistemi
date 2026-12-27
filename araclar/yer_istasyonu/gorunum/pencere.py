@@ -16,6 +16,7 @@ from araclar.yer_istasyonu.gorunum.grafikler import GrafikPaneli
 from araclar.yer_istasyonu.gorunum.hata_paneli import HataPaneli
 from araclar.yer_istasyonu.gorunum.hata_sayaclari import HataSayaclari
 from araclar.yer_istasyonu.gorunum.kart import KART_ARASI, PENCERE_ZEMINI
+from araclar.yer_istasyonu.gorunum.komut_paneli import KomutPaneli
 from araclar.yer_istasyonu.gorunum.menu import BaglantiSeridi, Menu
 
 YENILEME_MS = 1000
@@ -31,12 +32,14 @@ class AnaPencere(QMainWindow):
         self.serit = DurumSeridi()
         self.grafikler = GrafikPaneli(self._gecmis)
         self.hatalar = HataPaneli()
+        self.komutlar = KomutPaneli(self.hatalar.bellek, self.hatalar.gorev)
         self.menu = Menu()
         self.sayfalar = QStackedWidget()
         self.baglanti = BaglantiSeridi(baglanti)
         self._yerlestir()
         self._sayfa_ekle("Telemetri", self.grafikler)
         self._sayfa_ekle("Hata Toleransı", self.hatalar)
+        self._sayfa_ekle("Komutlar", self.komutlar)
         self.menu.secildi.connect(self._sayfayi_ac)
 
         # Paket geldikçe değil saniyede bir çizilir; birikmiş paketler pencereyi kilitlemez.
@@ -51,6 +54,10 @@ class AnaPencere(QMainWindow):
                 self._sayaclar.isle(olay.icerik.metin)
             else:
                 self._gecmis.ekle(olay.an, olay.icerik)
+
+    def baglanti_koptu(self, neden: str) -> None:
+        self.baglanti.koptu(neden)
+        self.komutlar.baglanti_koptu()
 
     def yenile(self) -> None:
         simdi = self._saat()

@@ -557,3 +557,14 @@
   enjekte ederken de uydunun hali görülmelidir.
 - **Artan sayacın kartı 3 saniye renklenir:** Sunumda hangi korumanın çalıştığı görülsün diye.
 - **Kartta doğrulanacak:** Sayaçların gerçek log satırlarıyla artması.
+
+### K-047 · Arayüzden komut ve senaryo
+- **Komutu okuyucu thread'i gönderir:** Portun tek sahibi odur (K-014). Pencere isteği bir kuyruğa koyar ve beklemeden döner; cevap sinyalle
+  gelir. Cevap beklenirken pencere donmaz, gelen telemetri de kaybolmaz.
+- **Komutlar yazılmaz, seçilir:** Kart bilmediği enjektör komutunu yalnızca log'a yazar. Seçim kutuları yanlış komutu baştan önler.
+- **Bit sayısı türle birlikte seçilir:** Karttaki enjektör SEU'da 1, MBU'da 2 bit çevirir (K-040), başka sayı yoktur.
+- **Senaryo 5.3'teki oynatıcıdır:** Aynı kod çalışır, yalnızca beklemeleri 0,2 saniyelik parçalara bölünür. Böylece senaryo sürerken de komut
+  verilebilir, kart sussa da senaryo durdurulabilir.
+- **Senaryo resetten sonra sürer:** Sunumda kart bilerek resetlenebilir. Durdurulan senaryo hataları kapatır ve uyduyu güneşe alır.
+- **Ölçüm için kullanılmaz:** D8 ve D9 kendi betikleriyle yapılır, CSV'yi onlar yazar.
+- **Kartta doğrulanacak:** Her düğmenin gerçek kartta kabul edilmesi.

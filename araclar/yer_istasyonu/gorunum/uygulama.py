@@ -22,13 +22,21 @@ def calistir(hat: Hat, anahtar: bytes, baglanti: str) -> int:
     uygulama = QApplication.instance() or QApplication([])
     _gorev_cubugunda_ayir()
     uygulama.setWindowIcon(QIcon(str(IKON)))
+    # Windows 11 stili seçili satıra mor çizgi, açılan listeye yuvarlak köşe ekler; Fusion ikisini de çizmez.
+    uygulama.setStyle("Fusion")
     uygulama.setFont(QFont(YAZI_TIPI, 10))
     # Grafikler açık renk; Windows koyu temadaysa pencerenin geri kalanı onlara uymazdı.
     uygulama.styleHints().setColorScheme(Qt.ColorScheme.Light)
     pencere = AnaPencere(baglanti)
     okuyucu = Okuyucu(YerIstasyonu(hat, anahtar), hat)
     okuyucu.olaylar_geldi.connect(pencere.olaylari_al)
-    okuyucu.baglanti_koptu.connect(pencere.baglanti.koptu)
+    okuyucu.baglanti_koptu.connect(pencere.baglanti_koptu)
+    okuyucu.komut_sonuclandi.connect(pencere.komutlar.sonucu_yaz)
+    okuyucu.senaryo_ilerledi.connect(pencere.komutlar.senaryoyu_goster)
+    okuyucu.senaryo_bitti.connect(pencere.komutlar.senaryo_bitti)
+    pencere.komutlar.komut_istendi.connect(okuyucu.komut_ver)
+    pencere.komutlar.senaryo_istendi.connect(okuyucu.senaryoyu_baslat)
+    pencere.komutlar.senaryo_durdurma_istendi.connect(okuyucu.senaryoyu_durdur)
     okuyucu.start()
     pencere.show()
     try:

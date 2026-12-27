@@ -225,8 +225,9 @@ Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gi
 - [x] **7.3 Hata tolerans paneli.** ECC düzeltme sayacı, TMR uyuşmazlık sayacı, watchdog kurtarma ve reset sayısı.
   Çıktı: sayaçlar telemetriyle birlikte artıyor.
   Durum: sahte uyduyla denendi (K-046). Gerçek kartla görülmesi bekleniyor.
-- [ ] **7.4 Komut ve enjeksiyon kontrolleri.** Mod değiştir, "hata enjekte et" (tür, bit sayısı, seed), senaryoyu başlat.
+- [x] **7.4 Komut ve enjeksiyon kontrolleri.** Mod değiştir, "hata enjekte et" (tür, bit sayısı, seed), senaryoyu başlat.
   Çıktı: butona basınca kart komutu alıyor, sayaç artışı grafikte görünüyor.
+  Durum: sahte uyduyla denendi (K-047). Gerçek kartla görülmesi bekleniyor.
 - [ ] **7.5 Güvenlik durumu.** Son paketin doğrulama sonucu, reddedilen paket sayısı, son nonce sayacı.
   Çıktı: "değiştirilmiş paket gönder" testi arayüzde "reddedildi" olarak görünüyor.
 - [ ] **7.6 Faz testi ve demo provası.** Sunum senaryosu baştan sona arayüzden oynatılır (bağlan, telemetri, enjeksiyon, kurtarma).

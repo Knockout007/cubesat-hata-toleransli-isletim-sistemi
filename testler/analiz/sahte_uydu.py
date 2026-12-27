@@ -5,7 +5,6 @@ Batarya ve mod kuralı kartınkinin sadeleştirilmiş halidir. Bozuk davranış 
 
 import struct
 
-from araclar.senaryo.yorunge import GOLGE, YORUNGE_S
 from araclar.yer_istasyonu.cekirdek.muhur import UYDU_KIMLIGI, YER_KIMLIGI, Muhur, RedHatasi
 from araclar.yer_istasyonu.cekirdek.paket import Paket, PaketTuru, SifreliPaket, cerceve_coz, cerceve_yap
 from araclar.yer_istasyonu.cekirdek.tekrar_penceresi import DONEM_BIT, donem
@@ -31,7 +30,6 @@ class SahteUydu:
         suclu=None,
         zaaf=None,
         reset_ms=None,
-        kendi_yorungesi=False,
         sicaklik_c=None,
         derleme=None,
     ):
@@ -43,7 +41,6 @@ class SahteUydu:
         self._suclu = suclu  # Kurtarma satırında yanlış görev adı.
         self._zaaf = zaaf  # Kabul ettiği saldırı: "etiket", "tekrar" veya "donem".
         self._sonraki_reset = float("inf") if reset_ms is None else reset_ms  # Kart bu anda resetlenir.
-        self._kendi_yorungesi = kendi_yorungesi  # Komut beklemeden güneşe ve gölgeye girer.
         self._sicaklik_c = sicaklik_c  # Saniyeyi sıcaklığa çeviren fonksiyon. None: ölçüm paketi göndermez.
         self._derleme = derleme  # Hakem satırındaki dört rakam. None: hakem ve tarama satırı yazılmaz.
         self._ms = 0
@@ -110,8 +107,10 @@ class SahteUydu:
         match komut.tur:
             case PaketTuru.DURUM_ISTE:
                 self._durum_gonder()
-            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk == b"hata hardfault":
+            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata hardfault", b"hata denetleyici"):
                 self._reset_bitisi = self._ms + RESET_MS
+            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata dongu", b"hata bloke"):
+                self._yaz(f"[denetim] Led gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman {self._ms} ms")
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk[:3] in (b"seu", b"mbu"):
                 self._radyasyonu_ayarla(komut.yuk.decode())
             case PaketTuru.GUNESE_AL:
@@ -176,8 +175,6 @@ class SahteUydu:
                 continue
             self._kopyalari_kurtar()
             self._radyasyon_ver()
-            if self._kendi_yorungesi:
-                self._guneste = not GOLGE.icinde(self.saat() % YORUNGE_S)
             if self._ms % TUR_MS == 0:
                 self._oyla()
             if self._ms % 1000 == 250:
