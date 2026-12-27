@@ -62,6 +62,7 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/guvenlik/nonce_sayaci.cpp
     kaynak/guvenlik/paket_muhru.cpp
     kaynak/hata_tolerans/bellek_tarayici.cpp
+    kaynak/hata_tolerans/ecc_bellek.cpp
     kaynak/hata_tolerans/hamming_secded.cpp
     kaynak/hata_tolerans/reset_kaydi.cpp
     kaynak/hata_tolerans/task_denetleyici.cpp
@@ -122,6 +123,7 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
         kaynak/alt_sistemler/haberlesme/haberlesme_task.cpp
         kaynak/enjeksiyon/hata_enjektoru_task.cpp
         kaynak/enjeksiyon/hata_noktasi.cpp
+        kaynak/hata_tolerans/bellek_tarama_task.cpp
         kaynak/hata_tolerans/denetleyici_task.cpp
         kaynak/rtos/kaynak_sahipligi.cpp
         kaynak/rtos/log_task.cpp

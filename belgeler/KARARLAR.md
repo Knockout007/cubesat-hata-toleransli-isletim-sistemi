@@ -424,3 +424,18 @@
 - **Betiğin kendisi de denendi:** Etiketi, sayacı veya dönemi denetlemeyen üç zayıf sahte uydunun üçünde de tam beklenen saldırılar yakalandı.
 - **Sınırları:** Kanal gürültüsü (BER, G7) ölçülmez, zaman kalırsa eklenecek. Şifreleme süresi D6'dadır. Cevap süresine bilgisayarın ve USB'nin
   gecikmesi dahildir.
+
+### K-039 · Karttaki ECC'li bellek ve tarama görevi
+- **Karar:** Kartta 1024 kelimelik ECC'li bir bölge var. `BellekTaramaTask` 100 ms'de bir 11 kelimeye bakar, bölge yaklaşık 9,4 saniyede bir
+  baştan sona taranır (K-017'deki sınır 10 saniye).
+- **Neden sabit desen:** Uydunun gerçek verisi bu kadar yer tutmaz. Bölge, uydunun büyük veri belleğini temsil eder ve D2'nin ölçtüğü boydadır.
+  İçeriği sıra numarasından hesaplanır; böylece deneyde hangi kelimenin yanlış olduğu kesin bilinir.
+- **Kurtarılamayan kelime:** İki biti bozulan kelimeyi ECC düzeltemez. Görev kelimeyi verinin kaynağından yeniden yazar ve "kayıp" sayar.
+  Yazılmasaydı kelime sonsuza dek bozuk kalırdı. Gerçek uyduda kaynak Flash'taki kopya veya yer istasyonu olurdu.
+- **Tarama en düşük önceliktedir:** Birkaç yüz milisaniye gecikmesi zararsızdır. Zaman aşımı 7 saniyedir, üstündeki görevlerinkinden uzundur (K-022).
+- **Denetleyicinin sınırı 8'den 12 göreve çıktı:** Tarama göreviyle izlenen görev sayısı 9 oldu. Sınır aşılsaydı kart açılışta dururdu.
+- **Doğrulama:** Gerçek FreeRTOS üzerinde bir görev belleğe durmadan yazarken 4 tek bit ve 2 çift bit hatası üretildi. Dördü düzeltildi, ikisi kayıp
+  sayılıp yeniden yazıldı, yazan görevin verisi bozulmadı.
+- **Bedeli:** 9.520 bayt RAM (8.192 baytı bölgenin kendisi) ve 2.812 bayt Flash (`-O0`).
+- **Sınırı:** 32 bitlik kelime 7 kontrol bitiyle 39 bittir ama hizalama yüzünden 64 bit yer kaplar.
+- **Kartta doğrulanacak:** Taramanın işlemci yükü ve kritik bölgenin süresi (D6).

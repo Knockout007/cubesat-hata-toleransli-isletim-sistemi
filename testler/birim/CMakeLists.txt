@@ -22,6 +22,7 @@ add_executable(birim_testler
     test_crc16.cpp
     test_dogrula.cpp
     test_dogrula_ucus.cpp
+    test_ecc_bellek.cpp
     test_enjeksiyon_komutu.cpp
     test_guc_modu.cpp
     test_guc_yonetimi.cpp

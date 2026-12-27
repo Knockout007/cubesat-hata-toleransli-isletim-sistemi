@@ -41,7 +41,7 @@ flowchart TB
 | `GucOylayiciTask` | Yüksek | 500 ms | Gücü ölç, üç kararı oyla, modu uygula | Evet |
 | `HaberlesmeTask` | Orta | Olay tabanlı, telemetri 1 s | Komut al, durum ve ölçüm paketlerini gönder | Evet |
 | `FaydaliYukTask` | Orta | 1 s | Yük açıksa sensörü oku, ölçümü telemetri kuyruğuna koy | Evet |
-| `BellekTaramaTask` | Düşük | D2'ye göre | ECC'li bölgeyi tara, düzelt | Evet |
+| `BellekTaramaTask` | Düşük | 100 ms, tam tur 10 s | ECC'li bölgeyi tara, düzelt, kurtarılamayanı yeniden yaz (K-039) | Evet |
 | `HataEnjektoruTask` | Düşük | Komutla | Deney sırasında hata enjekte et (uçuş derlemesinde yok) | Hayır |
 
 `DenetleyiciTask`, karar mantığını tutan `TaskDenetleyici`'yi çalıştırır. Öncelik ve zaman aşımı kuralları K-022'de.

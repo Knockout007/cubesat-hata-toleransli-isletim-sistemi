@@ -46,7 +46,7 @@ struct KurtarmaOlayi
 class TaskDenetleyici final : public rtos::IKalpAtisiAlici
 {
   public:
-    static constexpr uint32_t MAKS_TASK = 8U;
+    static constexpr uint32_t MAKS_TASK = 12U; // Kartta 9 görev izlenir. Sığmayan görev açılışı durdurur.
     static constexpr uint32_t MAKS_DENEME = 3U;
     static constexpr uint32_t MAKS_ZAMAN_ASIMI_MS = 60'000U;
 

@@ -24,7 +24,11 @@
 #include "guvenlik/donem_defteri.hpp"
 #include "guvenlik/guvenli_kanal.hpp"
 #include "guvenlik/nonce_sayaci.hpp"
+#include "hata_tolerans/bellek_tarama_task.hpp"
+#include "hata_tolerans/bellek_tarayici.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
+#include "hata_tolerans/ecc_bellek.hpp"
+#include "hata_tolerans/hamming_secded.hpp"
 #include "hata_tolerans/reset_kaydi.hpp"
 #include "ortak/dogrula.hpp"
 #include "ortak/satir_yazici.hpp"
@@ -78,7 +82,11 @@ using kupuydu::guvenlik::DonemDefteri;
 using kupuydu::guvenlik::GuvenliKanal;
 using kupuydu::guvenlik::NonceSayaci;
 using kupuydu::hata_tolerans::AcilisDurumu;
+using kupuydu::hata_tolerans::BellekTaramaTask;
+using kupuydu::hata_tolerans::BellekTarayici;
 using kupuydu::hata_tolerans::DenetleyiciTask;
+using kupuydu::hata_tolerans::EccBellek;
+using kupuydu::hata_tolerans::KodKelimesi;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::hata_tolerans::ResetNedeni;
 using kupuydu::rtos::BaytKanali;
@@ -100,6 +108,7 @@ using kupuydu::telemetri::TelemetriKuyrugu;
 
 // Sayı büyüdükçe öncelik artar; 0 boşta görevinindir.
 constexpr UBaseType_t LOG_ONCELIGI = 1U;
+constexpr UBaseType_t BELLEK_TARAMA_ONCELIGI = 1U; // Tarama gecikebilir, öteki görevler bekletilmez.
 constexpr UBaseType_t DURUM_ONCELIGI = 2U;
 constexpr UBaseType_t HABERLESME_ONCELIGI = 2U;
 constexpr UBaseType_t FAYDALI_YUK_ONCELIGI = 2U;
@@ -116,6 +125,8 @@ constexpr uint32_t LED_ZAMAN_ASIMI_MS = 3U * LedTask::PERIYOT_MS;
 constexpr uint32_t FAYDALI_YUK_ZAMAN_ASIMI_MS = 3U * FaydaliYukTask::PERIYOT_MS;
 constexpr uint32_t HABERLESME_ZAMAN_ASIMI_MS = 3U * HaberlesmeTask::PERIYOT_MS;
 constexpr uint32_t DURUM_ZAMAN_ASIMI_MS = 3U * DurumTask::PERIYOT_MS;
+// Periyodu kısadır ama en düşük önceliktedir: üstündeki kilitlenen görevden sonra fark edilmeli (K-022).
+constexpr uint32_t BELLEK_TARAMA_ZAMAN_ASIMI_MS = DURUM_ZAMAN_ASIMI_MS + 1000U;
 static_assert(OYLAYICI_ZAMAN_ASIMI_MS < GUC_ZAMAN_ASIMI_MS);
 static_assert(OYLAYICI_ZAMAN_ASIMI_MS < LED_ZAMAN_ASIMI_MS);
 static_assert(GucTask::GIRDI_BEKLEME_MS < GUC_ZAMAN_ASIMI_MS);
@@ -134,6 +145,7 @@ constexpr uint32_t YIGIN_KELIME = 256U;
 TaskYigini<YIGIN_KELIME> s_logYigini;
 TaskYigini<YIGIN_KELIME> s_durumYigini;
 TaskYigini<YIGIN_KELIME> s_ledYigini;
+TaskYigini<YIGIN_KELIME> s_bellekTaramaYigini;
 TaskYigini<YIGIN_KELIME> s_denetleyiciYigini;
 std::array<TaskYigini<YIGIN_KELIME>, KararKanali::KOPYA_SAYISI> s_gucYiginlari;
 // Sensör okuyan görevlerde driver, I2C ve HAL iç içe çağrılır.
@@ -163,6 +175,19 @@ DonemDefteri s_donemDefteri(s_isaretBellegi);
 NonceSayaci s_nonceSayaci(s_donemDefteri);
 constexpr GuvenliKanal s_kanal(kupuydu::stm32f4::ANAHTAR); // Sabit olduğu için RAM'de değil Flash'ta durur.
 LogTask s_log(s_ortakUart, LOG_ONCELIGI, s_logYigini);
+
+// Kaybolan kelimenin yerine ne yazılacağını ve deneyde neyin doğru olduğunu bu desen belirler.
+uint32_t eccDeseni(uint32_t sira) noexcept
+{
+    return 0xC0DE0000U ^ (sira * 0x01010101U);
+}
+
+constexpr uint32_t ECC_KELIME_SAYISI = 1024U; // D2'nin ölçtüğü boy.
+std::array<KodKelimesi, ECC_KELIME_SAYISI> s_eccBolgesi{};
+EccBellek s_eccBellek(s_eccBolgesi.data(), ECC_KELIME_SAYISI, s_kritikBolge);
+BellekTarayici s_bellekTarayici(s_eccBolgesi.data(), ECC_KELIME_SAYISI, s_kritikBolge);
+BellekTaramaTask s_bellekTarama(BELLEK_TARAMA_ONCELIGI, s_bellekTaramaYigini, s_bellekTarayici, s_eccBellek,
+                                &eccDeseni, s_log);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
 TelemetriKuyrugu s_telemetriKuyrugu;
 FaydaliYukTask s_faydaliYuk(FAYDALI_YUK_ONCELIGI, s_faydaliYukYigini, s_guc, s_cevreSensoru,
@@ -316,6 +341,11 @@ extern "C" void uygulamayiBaslat(void)
     KUPUYDU_DOGRULA(s_faydaliYuk.baslat() == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_haberlesme, HABERLESME_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
     KUPUYDU_DOGRULA(s_haberlesme.baslat() == Sonuc::BASARILI);
+
+    // Güvenli modda da taranır; yoksa bellekte hatalar birikirdi.
+    s_bellekTarama.bellegiDoldur();
+    KUPUYDU_DOGRULA(s_denetleyici.izle(s_bellekTarama, BELLEK_TARAMA_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(s_bellekTarama.baslat() == Sonuc::BASARILI);
 
     // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi ve haberleşme açık, LED görevi
     // kapalıdır. Faydalı yük
