@@ -2,6 +2,7 @@
 
 import ctypes
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -18,8 +19,13 @@ from araclar.yer_istasyonu.gorunum.pencere import AnaPencere
 IKON = Path(__file__).with_name("ikon.svg")
 
 
-def calistir(hat: Hat, anahtar: bytes, baglanti: str) -> int:
-    """Pencere kapanana kadar sürer, sonra hattı kapatır. baglanti: pencerede yazacak port adı."""
+def calistir(
+    hat: Hat, anahtar: bytes, baglanti: str, acilinca: Callable[[AnaPencere], None] = lambda _: None
+) -> int:
+    """Pencere kapanana kadar sürer, sonra hattı kapatır. baglanti: pencerede yazacak port adı.
+
+    acilinca, görünen pencereyi alır; faz testi düğmelere oradan basar.
+    """
     uygulama = QApplication.instance() or QApplication([])
     _gorev_cubugunda_ayir()
     uygulama.setWindowIcon(QIcon(str(IKON)))
@@ -44,6 +50,7 @@ def calistir(hat: Hat, anahtar: bytes, baglanti: str) -> int:
     pencere.guvenlik.deneme_istendi.connect(okuyucu.saldir)
     okuyucu.start()
     pencere.show()
+    acilinca(pencere)
     try:
         return uygulama.exec()
     finally:

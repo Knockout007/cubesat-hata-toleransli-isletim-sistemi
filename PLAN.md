@@ -232,7 +232,8 @@ Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gi
   Çıktı: "değiştirilmiş paket gönder" testi arayüzde "reddedildi" olarak görünüyor.
   Durum: sahte uyduyla iki yönde de denendi (K-048). Gerçek kartla görülmesi bekleniyor.
 - [ ] **7.6 Faz testi ve demo provası.** Sunum senaryosu baştan sona arayüzden oynatılır (bağlan, telemetri, enjeksiyon, kurtarma).
-  Merge + `faz-7-tamam`.
+  Geçme ölçütü: `testler/entegrasyon/faz7_arayuz.py` kartta GEÇTİ yazıyor. Merge + `faz-7-tamam`.
+  Durum: betik yazıldı, prova sahte uyduyla baştan sona geçti; kartla prova ve merge kartı bekliyor.
 
 ## Faz 8 — Ek koruma mekanizmaları — zaman kalırsa
 

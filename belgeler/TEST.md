@@ -72,6 +72,7 @@ python -m testler.yer_istasyonu.sahte_arayuz
 | 3 | `testler/entegrasyon/faz3_alt_sistemler.py` | D4 maskeleme %100, D8 mod geçişleri doğru |
 | 4 | `testler/entegrasyon/faz4_guvenlik.py` | T2: tüm saldırılar reddedildi |
 | 5 | `testler/entegrasyon/faz5_kampanya.py` | DEGERLENDIRME §6'daki tüm grafikler üretildi |
+| 7 | `testler/entegrasyon/faz7_arayuz.py` | Demo akışının 11 adımı da ekranda beklenen sonucu verdi |
 
 Entegrasyon betikleri ilgili fazda yazılacak.
 
@@ -152,6 +153,30 @@ python -m araclar.analiz G9 T3
 
 Sonuçlar `olcumler/ham` altındaki `d9_ozet_*.csv` ve `d9_zaman_*.csv` dosyalarına yazılır; deneme koşusunun dosyalarını asıl koşu ezer. İki
 koşunun commit'i, seed'i veya süresi farklıysa betik geçmez.
+
+### Faz 7 testi ve demo provası
+
+Arayüzü açar, sunumdaki düğmelere sırayla kendisi basar ve her adımın sonucunu ekrandan okur; yaklaşık iki dakika sürer. Bir adım süresinde
+olmazsa durur ve `KALDI` yazar. Kartta hata enjeksiyonlu program yüklü, sensörler bağlı olmalıdır. Bir dakikadan sık yinelenmez: üst üste üç
+hızlı reset kartı güvenli moda alır (K-023).
+
+```bash
+python -m testler.entegrasyon.faz7_arayuz --sahte   # kart olmadan
+python -m testler.entegrasyon.faz7_arayuz
+```
+
+Sunumda aynı akış elle oynatılır:
+
+| Sıra | Sayfa | Yapılan | Görülen |
+|------|-------|---------|---------|
+| 1 | Telemetri | Arayüz açılır | Akım, gerilim, batarya ve sıcaklık akıyor |
+| 2 | Komutlar | Güç modu: Güvenli, sonra Normal | Mod kartının yazısı ve rengi değişiyor |
+| 3 | Komutlar | Yörünge senaryosu: Başlat | Uydu gölgeye giriyor, bellek hataları başlıyor |
+| 4 | Hata Toleransı | Beklenir | ECC ve TMR sayaçları artıyor |
+| 5 | Komutlar | Görev hatası: Güç kopyası kilitlenir | Watchdog kurtarma bir artıyor |
+| 6 | Komutlar | Görev hatası: HardFault | Reset bir artıyor, telemetri ve senaryo sürüyor |
+| 7 | Güvenlik | Karta gönder, Yer istasyonuna gönder | İki deneme de "reddedildi" |
+| 8 | Komutlar | Senaryonun bitmesi beklenir | "Tamamlandı" |
 
 ### Yörünge senaryosu (5.3)
 
