@@ -263,6 +263,7 @@ Branch: `faz-9-kanal` · Süre: yarım gün · Ne zaman: Faz 4'ten sonra (LoRa g
 - [x] **9.3 G7 grafiği.** Ölçülen paket başarı oranı ile teorik `(1 − BER)^bit_sayısı` eğrisi aynı grafikte.
   Çıktı: `olcumler/grafikler/G7.png`; DEGERLENDIRME §6'da G7 "olmazsa olmaz" tablosuna alınabilir.
 - [ ] **9.4 Faz testi.** Ölçüm ile teori aynı eğilimi gösteriyor; sapma varsa raporda nedeni yazılı. Merge + `faz-9-tamam`.
+  Durum: faz testi ve bütün PC testleri geçti, ölçüm teoriyle uyuşuyor. Merge, alttaki fazlar `main`'e girince yapılacak; onlar kartı bekliyor.
 
 ## Faz 10 — Otomatik test ve kod kalitesi — zaman kalırsa
 

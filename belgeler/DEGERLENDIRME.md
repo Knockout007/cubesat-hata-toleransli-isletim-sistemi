@@ -215,6 +215,8 @@ Ortam sütunu: **PC** = masaüstü simülasyonu (kart gerekmez), **Kart** = NUCL
 - Hatalar yazılımla enjekte edildi, gerçek radyasyon kullanılmadı. Enjektörün kendisi de sistemi biraz etkiler.
 - CPU register ve önbellek hataları kapsam dışı.
 - Hata oranı hızlandırıldı. Gerçek yörüngede SEU'lar çok daha seyrek, ama SAA ve güneş patlamaları burst etkisi yapar.
+- Telsiz kanalı yazılımla taklit edildi ve bitler birbirinden bağımsız bozuldu. Gerçek telsizde hatalar çoğu zaman öbek öbek gelir;
+  aynı BER'de kaybolan paket sayısı farklı olur. Yalnızca yere inen yön ölçüldü.
 - Batarya ve güneş paneli simüle edildi. Güç ölçümü gerçek, enerji bütçesi model.
 - Gerçek bir uyduda ne değişirdi: radyasyona dayanıklı (rad-tolerant) bileşen seçimi, donanım ECC'li bellek,
   çift işlemcili (lockstep) mimari, latch-up için akım sınırlayıcılı güç anahtarları.

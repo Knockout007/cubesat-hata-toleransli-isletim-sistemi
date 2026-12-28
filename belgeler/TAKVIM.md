@@ -14,7 +14,7 @@
 | 6–8 Oca | Faz 6 · Rapor ve sunum | Rapor, sunum, demo | Evet |
 | (6 Oca) | Faz 7 · PySide6 arayüzü (zaman kalırsa) | Canlı demo paneli | Evet |
 | Boşlukta | Faz 8 · Ek koruma mekanizmaları (zaman kalırsa) | Yığın, MPU, latch-up | Evet |
-| Boşlukta | Faz 9 · Kanal hatası analizi (zaman kalırsa) | G7 | Evet |
+| Boşlukta | Faz 9 · Kanal hatası analizi (zaman kalırsa) | G7 | Hayır |
 | Boşlukta | Faz 10 · Otomatik test ve kod kalitesi (zaman kalırsa) | CI, clang-tidy | Hayır |
 | Boşlukta | Faz 11 · LoRa (zaman kalırsa) | Kablosuz telemetri | Evet + ek malzeme |
 | Boşlukta | Faz 12 · QEMU (zaman kalırsa) | Kartsız test | Hayır |
