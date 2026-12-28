@@ -122,6 +122,7 @@ Kart gerekmez. Beş gürültü düzeyinin her birinde 1.000 telemetri paketi gö
 
 ```bash
 python -m testler.entegrasyon.faz9_kanal
+python -m araclar.analiz G7
 ```
 
 Her paketin sonucu `olcumler/ham/d7_ber_taramasi.csv` dosyasına yazılır.

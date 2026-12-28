@@ -8,7 +8,9 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
+from araclar.analiz.g7_ber import BerGrafigi, basari_oranlari
 from araclar.analiz.olcum_dosyasi import OlcumDosyasi
+from araclar.hata_enjeksiyonu.olcum_kaydi import DeneyKimligi, kaydet
 from araclar.senaryo import kanal_deneyi
 from araclar.senaryo.kanal_deneyi import BER_DEGERLERI, Gonderim, Sonuc, ozetle, tara, teorik_basari
 from testler.entegrasyon import faz9_kanal
@@ -84,6 +86,23 @@ class DegerlendirmeTesti(unittest.TestCase):
         self.assertEqual((olcum.meta["deney"], olcum.yapilandirma["paket"]), ("D7", "50"))
         self.assertEqual(len(olcum.satirlar), 50 * len(BER_DEGERLERI))
         self.assertEqual(olcum.satirlar[0]["ber"], "1e-06")
+
+
+class BerGrafigiTesti(unittest.TestCase):
+    def test_grafik_kayittan_uretilir(self):
+        gonderimler = list(tara(300, seed=1))
+        kimlik = DeneyKimligi("D7", "deneme", 1, {"paket": 300})
+        with tempfile.TemporaryDirectory() as gecici:
+            klasor = Path(gecici)
+            kaydet(klasor / BerGrafigi.kaynak, kimlik, "abc1234", gonderimler)
+            oranlar = basari_oranlari(OlcumDosyasi(klasor / BerGrafigi.kaynak))
+            self.assertTrue(BerGrafigi().uret(klasor, klasor).exists())
+        self.assertEqual(
+            [(ber, oran) for ber, oran, _ in oranlar], [(ozet.ber, ozet.oran) for ozet in ozetle(gonderimler)]
+        )
+
+    def test_betik_ve_grafik_ayni_dosyayi_kullanir(self):
+        self.assertEqual(faz9_kanal.CIKTI_DOSYASI, BerGrafigi.kaynak)
 
 
 if __name__ == "__main__":

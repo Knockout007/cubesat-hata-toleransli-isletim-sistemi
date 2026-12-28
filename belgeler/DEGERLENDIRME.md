@@ -203,7 +203,7 @@ Ortam sütunu: **PC** = masaüstü simülasyonu (kart gerekmez), **Kart** = NUCL
 | G4 | Görev TMR zaman çizelgesi | D4 | Olmazsa olmaz |
 | G5 | Watchdog kurtarma süreleri | D5 | Olmazsa olmaz |
 | G6a/b | Bellek ve CPU ek yükü | D6 | Olmazsa olmaz |
-| G7 | BER – paket başarısı | D7 | Zaman kalırsa (T2 olmazsa olmaz) |
+| G7 | BER – paket başarısı | D7 | Olmazsa olmaz |
 | G8 | Yörünge senaryosu güç profili | D8 | Olmazsa olmaz |
 | G9 | Korumasız vs korumalı kümülatif hata | D9 | Olmazsa olmaz |
 | T1 | İşlem başına çevrim sayıları | D6 | Olmazsa olmaz |

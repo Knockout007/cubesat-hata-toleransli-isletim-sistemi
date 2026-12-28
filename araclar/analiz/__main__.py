@@ -10,6 +10,7 @@ from araclar.analiz.g4_gorev_tmr import GorevTmrGrafigi
 from araclar.analiz.g5_watchdog import WatchdogGrafigi
 from araclar.analiz.g6a_bellek import BellekGrafigi
 from araclar.analiz.g6b_islemci import IslemciGrafigi
+from araclar.analiz.g7_ber import BerGrafigi
 from araclar.analiz.g8_yorunge import YorungeGrafigi
 from araclar.analiz.g9_kampanya import KampanyaGrafigi
 from araclar.analiz.grafik import Grafik
@@ -29,6 +30,7 @@ GRAFIKLER: tuple[Grafik, ...] = (
     WatchdogGrafigi(),
     BellekGrafigi(),
     IslemciGrafigi(),
+    BerGrafigi(),
     YorungeGrafigi(),
     KampanyaGrafigi(),
     CevrimTablosu(),
