@@ -582,3 +582,13 @@
   numarasıdır (K-036).
 - **Ölçüm için kullanılmaz:** Rapordaki sonuçlar D7'nin betiğinden gelir.
 - **Kartta doğrulanacak:** Karta gönderilen bozuk komutun gerçek kartta reddedilmesi.
+
+### K-049 · Gürültülü kanalın taklidi
+- **Hat sarılır, çekirdek değişmez:** `GurultuluHat` seri portun yerine takılır. Çerçeve ayırma, CRC ve şifre çözme gerçek hattaki kodun
+  aynısıdır; ölçülen, yer istasyonunun kendisidir.
+- **Bitler birbirinden bağımsız bozulur:** Teorik `(1 − BER)^bit_sayısı` eğrisi bunu varsayar. Gerçek telsizde hatalar çoğu zaman öbek öbek
+  gelir; bu fark raporun sınırlamalarına yazılır.
+- **Sıradaki hatanın yeri çekilir:** Her bit için ayrı zar atmak yerine kaç sağlam bit geçeceği geometrik dağılımdan seçilir. Sonuç aynıdır,
+  düşük BER'de çok daha hızlıdır.
+- **Hatanın yeri hattın başından sayılır:** Seri porttan her okumada farklı sayıda bayt gelir. Aynı seed yine de aynı bitleri bozar.
+- **Yalnızca yere inen yön bozulur:** G7 telemetrinin paket başarısını ölçer, karta giden komutlar olduğu gibi geçer.
