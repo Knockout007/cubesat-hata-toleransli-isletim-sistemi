@@ -258,9 +258,8 @@ Branch: `faz-9-kanal` · Süre: yarım gün · Ne zaman: Faz 4'ten sonra (LoRa g
 
 - [x] **9.1 Kanal hatası taklitçisi.** Yer istasyonu çekirdeğine, gelen baytlarda verilen BER oranıyla bit çeviren bir ara katman.
   Çıktı: BER ve seed parametreyle veriliyor, aynı seed aynı hatayı üretiyor. (bkz. KARARLAR K-049)
-- [ ] **9.2 D7 BER taraması.** BER = 10⁻⁶ … 10⁻² arasında 5 değer, her biri için 1.000 paket.
+- [x] **9.2 D7 BER taraması.** BER = 10⁻⁶ … 10⁻² arasında 5 değer, her biri için 1.000 paket.
   Çıktı: `olcumler/ham/d7_ber_*.csv`. (bkz. KARARLAR K-050)
-  Durum: tarama betiği ve testleri yazıldı; ölçüm, kod commit edildikten sonra alınacak.
 - [ ] **9.3 G7 grafiği.** Ölçülen paket başarı oranı ile teorik `(1 − BER)^bit_sayısı` eğrisi aynı grafikte.
   Çıktı: `olcumler/grafikler/G7.png`; DEGERLENDIRME §6'da G7 "olmazsa olmaz" tablosuna alınabilir.
 - [ ] **9.4 Faz testi.** Ölçüm ile teori aynı eğilimi gösteriyor; sapma varsa raporda nedeni yazılı. Merge + `faz-9-tamam`.
