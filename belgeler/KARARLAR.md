@@ -592,3 +592,15 @@
   düşük BER'de çok daha hızlıdır.
 - **Hatanın yeri hattın başından sayılır:** Seri porttan her okumada farklı sayıda bayt gelir. Aynı seed yine de aynı bitleri bozar.
 - **Yalnızca yere inen yön bozulur:** G7 telemetrinin paket başarısını ölçer, karta giden komutlar olduğu gibi geçer.
+
+### K-050 · D7 ölçüm yöntemi: BER taraması
+- **Paketleri bilgisayar üretir:** Kanal zaten yazılımla taklit edildiği için kart gerekmez. Biçim, şifreleme ve çözme gerçek telemetrininkidir;
+  anahtar deneye özeldir.
+- **Yalnızca DURUM paketi gönderilir:** En uzun telemetri paketidir, yani gürültüden en çok o etkilenir. Tek boy, teorik eğrinin de tek olmasını
+  sağlar. Hatta 640 bittir.
+- **Bit sayısına sınır baytları da girer:** 640 bitin her biri tek tek bozularak denendi; hangisi bozulursa bozulsun o paket kaybolur, komşuları ulaşır.
+- **Her paketin sonucu kaydedilir:** Kaç bitinin bozulduğu da yazılır. Böylece dokunulmamış paketin kaybolmadığı, bozulmuş paketin kabul
+  edilmediği paket paket denetlenir.
+- **Teoriyle uyuşma ölçütü:** Oran, teorik değerden şansa bağlı dalgalanmanın (standart sapma) dört katından az uzaklaşmalıdır.
+- **Sınırları:** Log satırları hatta yoktur ve hatalar bağımsızdır (K-049). Bozuk paketi yeniden isteme veya düzeltme de yoktur; ölçülen,
+  korumasız hattın kaybıdır.

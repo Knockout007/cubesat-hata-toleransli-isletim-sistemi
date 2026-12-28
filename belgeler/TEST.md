@@ -73,6 +73,7 @@ python -m testler.yer_istasyonu.sahte_arayuz
 | 4 | `testler/entegrasyon/faz4_guvenlik.py` | T2: tüm saldırılar reddedildi |
 | 5 | `testler/entegrasyon/faz5_kampanya.py` | DEGERLENDIRME §6'daki tüm grafikler üretildi |
 | 7 | `testler/entegrasyon/faz7_arayuz.py` | Demo akışının 11 adımı da ekranda beklenen sonucu verdi |
+| 9 | `testler/entegrasyon/faz9_kanal.py` | D7 BER taraması: paket başarısı teoriyle uyuşuyor, yanlış veri kabul edilmiyor |
 
 Entegrasyon betikleri ilgili fazda yazılacak.
 
@@ -114,6 +115,16 @@ python -m araclar.analiz T2
 
 Sonuçlar `olcumler/ham` altındaki `d7_saldirilar.csv` ve `d7_hat.csv` dosyalarına yazılır. Kısa denemeyi bir dakikadan sık yineleme: üst üste
 üç hızlı reset kartı güvenli moda alır (K-023).
+
+### Faz 9 testi (D7, BER taraması)
+
+Kart gerekmez. Beş gürültü düzeyinin her birinde 1.000 telemetri paketi gönderir; birkaç saniye sürer.
+
+```bash
+python -m testler.entegrasyon.faz9_kanal
+```
+
+Her paketin sonucu `olcumler/ham/d7_ber_taramasi.csv` dosyasına yazılır.
 
 ### Ek yük ölçümü (D6)
 

@@ -24,6 +24,7 @@ _DURUM = struct.Struct("<IBBHBIII6i")
 _FAYDALI_YUK = struct.Struct("<IBii")
 _CEVAP = struct.Struct("<QBB")
 
+DURUM_BOYU = _DURUM.size
 EN_UZUN_KODLU = _BASLIK.size + EN_UZUN_YUK + ETIKET_BOYU + _CRC.size + 1
 
 _GUNESTE_BITI = 0x01
