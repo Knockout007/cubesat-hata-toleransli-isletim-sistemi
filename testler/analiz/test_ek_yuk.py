@@ -35,11 +35,15 @@ Linker script and memory map
                 0x08000300       0x20 libkupuydu_rtos.a(denetleyici_task.cpp.obj)
 .data           0x20000000        0x8 load address 0x08000300
  .data.uwTick   0x20000000        0x8 kaynak/x/STM32_Drivers.dir/stm32f4xx_hal.c.obj
-.bss            0x20000008      0x260 load address 0x08000308
+.bss            0x20000008      0x500 load address 0x08000308
  .bss._ZN12_GLOBAL__N_112s_eccBolgesiE
                 0x20000008      0x200 kaynak/platform/stm32f4/CMakeFiles/kupuydu_ucus.dir/uygulama.cpp.obj
  .bss._ZN12_GLOBAL__N_114s_gucYiginlariE
-                0x20000208       0x60 kaynak/platform/stm32f4/CMakeFiles/kupuydu_ucus.dir/uygulama.cpp.obj
+                0x20000208      0x1e0 kaynak/platform/stm32f4/CMakeFiles/kupuydu_ucus.dir/uygulama.cpp.obj
+ .bss._ZN12_GLOBAL__N_112s_korunanGucE
+                0x200003e8      0x100 kaynak/platform/stm32f4/CMakeFiles/kupuydu_ucus.dir/uygulama.cpp.obj
+ .bss._ZN12_GLOBAL__N_115s_yiginIzleyiciE
+                0x200004e8       0x20 kaynak/platform/stm32f4/CMakeFiles/kupuydu_ucus.dir/uygulama.cpp.obj
 .debug_info     0x00000000    0x99999
 """
 
@@ -87,7 +91,7 @@ class HaritaTesti(unittest.TestCase):
 
     def test_toplamlar_bolum_boylarina_esit(self):
         self.assertEqual(sum(m.flash for m in self.moduller.values()), 0x100 + 0x30 + 0x8)
-        self.assertEqual(sum(m.ram for m in self.moduller.values()), 0x8 + 0x260)
+        self.assertEqual(sum(m.ram for m in self.moduller.values()), 0x8 + 0x500)
 
     def test_flash_kaynak_dosyaya_gore_ayrilir(self):
         self.assertEqual(self.moduller[harita.ECC].flash, 0x40)
@@ -102,7 +106,14 @@ class HaritaTesti(unittest.TestCase):
     def test_yedek_kopyalar_ek_yuk_sayilir(self):
         self.assertEqual(self.moduller[harita.ECC].ram, 0x100)
         self.assertEqual(self.moduller[harita.TMR].ram, 0x40)
-        self.assertEqual(self.moduller[harita.UYGULAMA].ram, 0x100 + 0x20)
+        self.assertEqual(self.moduller[harita.UYGULAMA].ram, 0x100 + 0x20 + (0x100 - 148))
+
+    def test_ek_koruma_nesnelerin_icinden_ayrilir(self):
+        self.assertEqual(self.moduller[harita.EK_KORUMA].ram, 3 * 128 + 148 + 0x20)
+
+    def test_korumasindan_kucuk_nesne_reddedilir(self):
+        with self.assertRaisesRegex(harita.HaritaHatasi, "s_gucYiginlari"):
+            harita.oku(HARITA.replace("0x1e0", "0x60"), "korumali")
 
     def test_map_olmayan_dosya_reddedilir(self):
         with self.assertRaises(harita.HaritaHatasi):

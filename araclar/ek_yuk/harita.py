@@ -13,6 +13,7 @@ from pathlib import Path
 ECC = "ECC ve bellek taraması"
 TMR = "TMR ve oylama"
 WATCHDOG = "Watchdog"
+EK_KORUMA = "Ek koruma"  # Yığın taşması, MPU ve aşırı akım (Faz 8).
 SIFRELEME = "Şifreleme"
 RTOS = "FreeRTOS"
 DONANIM = "Donanım sürücüleri (HAL)"
@@ -21,20 +22,21 @@ KUTUPHANE = "C kütüphanesi ve açılış"
 ENJEKSIYON = "Hata enjeksiyonu"
 OLCUM = "Ölçüm kodu"
 
-HATA_TOLERANSI = (ECC, TMR, WATCHDOG)  # Ek yükü hesaplanan mekanizmalar.
+HATA_TOLERANSI = (ECC, TMR, WATCHDOG, EK_KORUMA)  # Ek yükü hesaplanan mekanizmalar.
 UCUSTA_OLMAYAN = (OLCUM, ENJEKSIYON)
 
 DOSYALAR = {
     ECC: ("ecc_bellek", "hamming_secded", "bellek_tarayici", "bellek_tarama_task"),
     TMR: ("guc_oylayici_task", "karar_kanali"),
     WATCHDOG: ("denetleyici_task", "task_denetleyici", "reset_kaydi", "reset_driver", "stm32f4xx_hal_iwdg"),
+    EK_KORUMA: ("mpu_driver", "yigin_izleyici", "asiri_akim_korumasi"),
     SIFRELEME: (
         *("aes", "block_cipher", "constant_time", "gcm", "platform_util"),
         *("guvenli_kanal", "paket_muhru", "nonce_sayaci", "donem_defteri", "komut_suzgeci", "flash_driver"),
     ),
     ENJEKSIYON: (
         *("hata_enjektoru_task", "hata_noktasi", "hata_hedefi", "bit_hatasi_ureteci", "enjeksiyon_komutu"),
-        *("ecc_hakemi", "hakem_task"),
+        *("ecc_hakemi", "hakem_task", "latch_up_taklidi"),
     ),
     OLCUM: ("olcum_task",),
 }
@@ -59,14 +61,35 @@ NESNELER = {
     "s_iwdg": (WATCHDOG, 1),
     "s_resetKaydi": (WATCHDOG, 1),
     "s_yedekBellek": (WATCHDOG, 1),
+    "s_yiginIzleyici": (EK_KORUMA, 1),
+    "s_kritikVeriKilidi": (EK_KORUMA, 1),
+    "s_mpu": (EK_KORUMA, 1),
     "s_nonceSayaci": (SIFRELEME, 1),
     "s_donemDefteri": (SIFRELEME, 1),
     "s_isaretBellegi": (SIFRELEME, 1),
     "s_kanal": (SIFRELEME, 1),
     "s_hataNoktasi": (ENJEKSIYON, 1),
     "s_gucHataNoktalari": (ENJEKSIYON, 1),
+    "s_latchUp": (ENJEKSIYON, 1),
     "s_olcum": (OLCUM, 1),
     "s_olcumYigini": (OLCUM, 1),
+}
+
+# Nesnenin içindeki sabit boylu ek koruma; .map nesneyi bölmediği için boyu burada yazılıdır. Önce bu ayrılır, kalanı
+# yukarıdaki orana göre paylaştırılır. Yığınlarda rtos/task.hpp'deki YIGIN_KORUMA_KELIME'dir; ölçüm görevininki uçuşta
+# olmadığı için ayrılmaz. Güç biriminde 60 baytı aşırı akım kayıtları, 88 baytı MPU bölgesinin hizalama boşluğudur.
+YIGIN_KORUMASI = 128
+EK_KORUMA_BAYTI = {
+    "s_logYigini": YIGIN_KORUMASI,
+    "s_durumYigini": YIGIN_KORUMASI,
+    "s_ledYigini": YIGIN_KORUMASI,
+    "s_bellekTaramaYigini": YIGIN_KORUMASI,
+    "s_denetleyiciYigini": YIGIN_KORUMASI,
+    "s_gucYiginlari": 3 * YIGIN_KORUMASI,
+    "s_faydaliYukYigini": YIGIN_KORUMASI,
+    "s_oylayiciYigini": YIGIN_KORUMASI,
+    "s_haberlesmeYigini": YIGIN_KORUMASI,
+    "s_korunanGuc": 60 + 88,
 }
 
 FLASH_BASI, FLASH_SONU = 0x0800_0000, 0x0808_0000
@@ -167,13 +190,20 @@ def _parca(satir: str) -> Parca | None:
 
 
 def _paylastir(boylar: dict[str, float], parca: Parca) -> None:
-    nesne = NESNE_ADI.search(parca.ad)
-    if nesne and nesne[1] in NESNELER:
-        modul, oran = NESNELER[nesne[1]]
-        boylar[modul] += parca.boy * oran
-        boylar[UYGULAMA] += parca.boy * (1 - oran)
+    eslesme = NESNE_ADI.search(parca.ad)
+    nesne = eslesme[1] if eslesme else ""
+    koruma = EK_KORUMA_BAYTI.get(nesne, 0)
+    if koruma > parca.boy:
+        raise HaritaHatasi(f"{nesne} {parca.boy} bayt, içindeki korumadan ({koruma}) küçük")
+    kalan = parca.boy - koruma
+    if koruma:
+        boylar[EK_KORUMA] += koruma
+    if nesne in NESNELER:
+        modul, oran = NESNELER[nesne]
+        boylar[modul] += kalan * oran
+        boylar[UYGULAMA] += kalan * (1 - oran)
     else:
-        boylar[_modul(parca.kaynak)] += parca.boy
+        boylar[_modul(parca.kaynak)] += kalan
 
 
 def _modul(kaynak: str) -> str:

@@ -510,6 +510,9 @@
 - **Bellek:** Flash kaynak dosyaya, RAM nesneye göre paylaştırılır. Ek yük, koruma olmasaydı gerekmeyecek kısımdır: güç biriminin üç
   kopyasının ikisi, ECC'li kelimenin 8 baytının 4'ü, oylayıcının tamamı. İki derlemenin RAM'i aynı olduğundan (K-041) aradaki farktan
   bulunamaz. TMR'lı küçük değişkenlerin fazladan birkaç on baytı sayılmaz.
+- **Ek koruma ayrı modüldür:** Faz 8'in korumaları (K-051, K-052, K-053) grafikte "Ek koruma" adıyla durur ve hata toleransının toplamına
+  katılır. RAM'i yığınların altındaki 128 baytlık bölgeler, güç biriminin MPU için hizalanması, aşırı akım kayıtları ve yığın izleyicidir.
+  Denetleyici ve FreeRTOS gibi ortak dosyalara eklenen birkaç yüz baytlık kod o dosyaların modülünde kalır; Flash payı bu yüzden biraz az görünür.
 - **RAM sınırı iki türlü okunur:** Karttaki RAM'e ve programın kalanına oran ayrı verilir. DEGERLENDIRME'deki %30, karttaki RAM içindir;
   ikinci oran bundan yüksektir ve raporda gizlenmez.
 - **Akım:** Normal bağlantıda INA3221 yalnızca LED'lerin akımını görür, mikrodenetleyicininkini görmez. Bunun için karttaki JP6 (IDD)
