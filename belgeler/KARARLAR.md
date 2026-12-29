@@ -625,7 +625,7 @@
 - **Sınırları:** Denetim yalnızca görev değişiminde yapılır; o ana kadar korumayı aşan taşma komşuyu bozmuş olabilir. Büyük bir dizi korumanın
   üstünden atlayıp iz bırakmadan daha alta da yazabilir. Bunu yazılım göremez; bellek koruma birimi (K-052) yalnızca yazma kritik verilere
   veya programa denk gelirse görür.
-- **Bedeli:** Görev başına 128 bayt RAM ve saniyede bir kısa paket. D6 bellek ölçümü (G6a) bu koddan önce alındı, yeniden ölçülmelidir.
+- **Bedeli:** Görev başına 128 bayt RAM ve saniyede bir kısa paket. Faz 8'in bütün korumaları G6a'da "Ek koruma" satırındadır (K-043).
 - **Kartta doğrulanacak:** Kancanın gerçek görev değişiminde çalışması, `hata tasma` ile kurtarma süresi, görevlerin gerçek kalan yığını.
 
 ### K-052 · Bellek koruma birimi (MPU) ile salt okunur bölgeler

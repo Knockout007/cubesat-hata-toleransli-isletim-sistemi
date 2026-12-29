@@ -1,27 +1,29 @@
 # deney: D6
 # aciklama: Modullerin Flash ve RAM kullanimi
-# tarih: 2026-12-27T15:11:24
-# commit: 150b7fc
+# tarih: 2026-12-29T20:06:15
+# commit: 93ab6dd
 # seed: 0
 # yapilandirma: derleme=Release
 derleme,modul,flash,ram
-korumali,Alt sistemler ve haberleşme,11281,18380
-korumali,C kütüphanesi ve açılış,2469,1963
-korumali,Donanım sürücüleri (HAL),12001,48
-korumali,ECC ve bellek taraması,1228,5312
-korumali,FreeRTOS,7641,897
-korumali,Hata enjeksiyonu,6,32
-korumali,TMR ve oylama,1233,4960
-korumali,Watchdog,2046,1532
-korumali,Ölçüm kodu,2482,5720
-korumali,Şifreleme,6845,36
-korumasiz,Alt sistemler ve haberleşme,10791,18380
-korumasiz,C kütüphanesi ve açılış,2423,1963
-korumasiz,Donanım sürücüleri (HAL),12001,48
-korumasiz,ECC ve bellek taraması,933,5312
-korumasiz,FreeRTOS,7640,897
-korumasiz,Hata enjeksiyonu,6,32
-korumasiz,TMR ve oylama,1023,4960
-korumasiz,Watchdog,1613,1532
-korumasiz,Ölçüm kodu,2290,5720
-korumasiz,Şifreleme,6419,36
+korumali,Alt sistemler ve haberleşme,12236,18448
+korumali,C kütüphanesi ve açılış,2460,2051
+korumali,Donanım sürücüleri (HAL),11999,48
+korumali,ECC ve bellek taraması,1233,5316
+korumali,Ek koruma,701,1644
+korumali,FreeRTOS,8189,897
+korumali,Hata enjeksiyonu,6,48
+korumali,TMR ve oylama,1533,5008
+korumali,Watchdog,2513,1592
+korumali,Ölçüm kodu,2485,5856
+korumali,Şifreleme,6844,36
+korumasiz,Alt sistemler ve haberleşme,11643,18448
+korumasiz,C kütüphanesi ve açılış,2424,2051
+korumasiz,Donanım sürücüleri (HAL),11999,48
+korumasiz,ECC ve bellek taraması,934,5316
+korumasiz,Ek koruma,701,1644
+korumasiz,FreeRTOS,7921,897
+korumasiz,Hata enjeksiyonu,6,48
+korumasiz,TMR ve oylama,1327,5008
+korumasiz,Watchdog,1897,1592
+korumasiz,Ölçüm kodu,2293,5856
+korumasiz,Şifreleme,6418,36
