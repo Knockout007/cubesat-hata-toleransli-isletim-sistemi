@@ -9,6 +9,7 @@
 #include <vector>
 
 using kupuydu::Sonuc;
+using kupuydu::hata_tolerans::KurtarmaNedeni;
 using kupuydu::hata_tolerans::KurtarmaOlayi;
 using kupuydu::hata_tolerans::TaskDenetleyici;
 
@@ -258,11 +259,11 @@ TEST_F(TaskDenetleyiciTesti, YiginiTasanTaskAtisiSurerkenDeBaslatilir)
     const uint32_t tasan = taskEkle();
     m_denetleyici.kalpAtisi(saglikli, 100U);
     m_denetleyici.kalpAtisi(tasan, 100U);
-    m_denetleyici.tasmaBildir(tasan);
+    m_denetleyici.kurtarmaIste(tasan, KurtarmaNedeni::YIGIN_TASMASI);
 
     EXPECT_EQ(kontrol(100U), Sonuc::DUZELTILDI);
     EXPECT_EQ(m_baslatici.baslatilanlar, std::vector<uint32_t>{tasan});
-    EXPECT_TRUE(olay(0U).yiginTasmasi);
+    EXPECT_EQ(olay(0U).neden, KurtarmaNedeni::YIGIN_TASMASI);
     EXPECT_EQ(m_watchdog.beslemeSayisi, 0U);
 
     EXPECT_EQ(kontrol(200U), Sonuc::BASARILI); // Bildirim bir kez işlenir.
@@ -273,7 +274,7 @@ TEST_F(TaskDenetleyiciTesti, SusanTaskTasmaSayilmaz)
 {
     taskEkle();
     ASSERT_EQ(kontrol(600U), Sonuc::DUZELTILDI);
-    EXPECT_FALSE(olay(0U).yiginTasmasi);
+    EXPECT_EQ(olay(0U).neden, KurtarmaNedeni::SESSIZLIK);
 }
 
 // Bildirim silinseydi sonraki denetim görevi sağlıklı sayar ve bozuk bellekle çalışan kart beslenirdi.
@@ -282,10 +283,10 @@ TEST_F(TaskDenetleyiciTesti, HakkiBitenTasmadaWatchdogBirDahaBeslenmez)
     const uint32_t taskNo = taskEkle();
     for (uint32_t deneme = 1U; deneme <= TaskDenetleyici::MAKS_DENEME; ++deneme)
     {
-        m_denetleyici.tasmaBildir(taskNo);
+        m_denetleyici.kurtarmaIste(taskNo, KurtarmaNedeni::YIGIN_TASMASI);
         ASSERT_EQ(kontrol(deneme), Sonuc::DUZELTILDI);
     }
-    m_denetleyici.tasmaBildir(taskNo);
+    m_denetleyici.kurtarmaIste(taskNo, KurtarmaNedeni::YIGIN_TASMASI);
     for (uint32_t simdi = 10U; simdi < 15U; ++simdi)
     {
         m_denetleyici.kalpAtisi(taskNo, simdi);
@@ -297,6 +298,6 @@ TEST_F(TaskDenetleyiciTesti, HakkiBitenTasmadaWatchdogBirDahaBeslenmez)
 TEST_F(TaskDenetleyiciTesti, GecersizTasmaBildirimiYokSayilir)
 {
     taskEkle();
-    m_denetleyici.tasmaBildir(TaskDenetleyici::MAKS_TASK);
+    m_denetleyici.kurtarmaIste(TaskDenetleyici::MAKS_TASK, KurtarmaNedeni::YIGIN_TASMASI);
     EXPECT_EQ(kontrol(100U), Sonuc::BASARILI);
 }

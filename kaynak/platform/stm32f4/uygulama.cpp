@@ -32,6 +32,7 @@
 #include "hata_tolerans/ecc_bellek.hpp"
 #include "hata_tolerans/hamming_secded.hpp"
 #include "hata_tolerans/koruma.hpp"
+#include "hata_tolerans/korunan_bellek_kilidi.hpp"
 #include "hata_tolerans/reset_kaydi.hpp"
 #include "ortak/dogrula.hpp"
 #include "ortak/satir_yazici.hpp"
@@ -40,6 +41,8 @@
 #include "platform/stm32f4/gpio_driver.hpp"
 #include "platform/stm32f4/i2c_driver.hpp"
 #include "platform/stm32f4/iwdg_driver.hpp"
+#include "platform/stm32f4/mpu_bolgesi.hpp"
+#include "platform/stm32f4/mpu_driver.hpp"
 #include "platform/stm32f4/olcum_task.hpp"
 #include "platform/stm32f4/reset_driver.hpp"
 #include "platform/stm32f4/uart_driver.hpp"
@@ -83,6 +86,7 @@ using kupuydu::alt_sistemler::YukAnahtarlari;
 using kupuydu::driver::Bmp180Driver;
 using kupuydu::driver::Ina3221Driver;
 using kupuydu::enjeksiyon::HataNoktasi;
+using kupuydu::enjeksiyon::YasakBolge;
 using kupuydu::guvenlik::DonemDefteri;
 using kupuydu::guvenlik::GuvenliKanal;
 using kupuydu::guvenlik::NonceSayaci;
@@ -92,6 +96,7 @@ using kupuydu::hata_tolerans::BellekTarayici;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::EccBellek;
 using kupuydu::hata_tolerans::KodKelimesi;
+using kupuydu::hata_tolerans::KorunanBellekKilidi;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::hata_tolerans::ResetNedeni;
 using kupuydu::rtos::BaytKanali;
@@ -109,6 +114,8 @@ using kupuydu::stm32f4::GpioDriver;
 using kupuydu::stm32f4::I2cDriver;
 using kupuydu::stm32f4::IwdgDriver;
 using kupuydu::stm32f4::LedTask;
+using kupuydu::stm32f4::MpuDriver;
+using kupuydu::stm32f4::MpuHizali;
 using kupuydu::stm32f4::RtcYedekBellek;
 using kupuydu::stm32f4::UartDriver;
 using kupuydu::telemetri::TelemetriKuyrugu;
@@ -172,7 +179,12 @@ GpioDriver s_isiticiYuku(YUK_ISITICI_GPIO_Port, YUK_ISITICI_Pin);
 GpioDriver s_faydaliYukPini(YUK_FAYDALI_GPIO_Port, YUK_FAYDALI_Pin);
 YukAnahtarlari s_yukler(s_radyoYuku, s_isiticiYuku, s_faydaliYukPini);
 KritikBolge s_kritikBolge;
-GucYonetimi s_guc(s_gucOlcer, s_yukler, s_kritikBolge);
+constexpr MpuDriver s_mpu(sizeof(MpuHizali<GucYonetimi>));
+KorunanBellekKilidi s_kritikVeriKilidi(s_kritikBolge, s_mpu);
+// Güç kararının bütün verileri (mod, sınır, yük isteği, batarya) yalnızca bu kilit tutulurken yazılabilir
+// (K-052).
+MpuHizali<GucYonetimi> s_korunanGuc{GucYonetimi(s_gucOlcer, s_yukler, s_kritikVeriKilidi)};
+GucYonetimi& s_guc = s_korunanGuc.nesne;
 GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
 IwdgDriver s_iwdg;
 RtcYedekBellek s_yedekBellek;
@@ -200,7 +212,22 @@ TelemetriKuyrugu s_telemetriKuyrugu;
 YiginIzleyici s_yiginIzleyici;
 FaydaliYukTask s_faydaliYuk(FAYDALI_YUK_ONCELIGI, s_faydaliYukYigini, s_guc, s_cevreSensoru,
                             s_telemetriKuyrugu);
+
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+// Kelimeyi kendi değeriyle yazar: koruma çalışmıyorsa deney kartı bozmaz, yalnızca "engellenmedi" der.
+void yasakYaz(YasakBolge bolge) noexcept
+{
+    constexpr uint32_t KELIME_HIZASI = 3U; // Fonksiyon adresinin en alt biti komut kümesini gösterir.
+    const uint32_t adres = (bolge == YasakBolge::KOD) ? reinterpret_cast<uint32_t>(&uygulamayiBaslat)
+                                                      : reinterpret_cast<uint32_t>(&s_korunanGuc);
+    auto* const kelime = reinterpret_cast<volatile uint32_t*>(adres & ~KELIME_HIZASI);
+    const uint32_t deger = *kelime;
+    *kelime = deger;
+}
+HataNoktasi s_hataNoktasi(s_log, &yasakYaz);
+#else
 HataNoktasi s_hataNoktasi(s_log);
+#endif
 std::array<HataNoktasi, KararKanali::KOPYA_SAYISI> s_gucHataNoktalari{HataNoktasi(s_log), HataNoktasi(s_log),
                                                                       HataNoktasi(s_log)};
 KararKanali s_kararKanali;
@@ -232,7 +259,7 @@ void hardFaultUret() noexcept
 constexpr UBaseType_t ENJEKTOR_ONCELIGI = 1U;
 TaskYigini<YIGIN_KELIME> s_enjektorYigini;
 kupuydu::enjeksiyon::EccHedefi s_eccHedefi(s_eccBolgesi.data(), ECC_KELIME_SAYISI, s_kritikBolge);
-kupuydu::enjeksiyon::KritikDegiskenler s_kritikDegiskenler(s_guc, s_kritikBolge);
+kupuydu::enjeksiyon::KritikDegiskenler s_kritikDegiskenler(s_guc, s_kritikVeriKilidi);
 kupuydu::enjeksiyon::HataEnjektoruTask
     s_enjektor(ENJEKTOR_ONCELIGI, s_enjektorYigini, s_enjektorKanali, s_log,
                {s_hataNoktasi,
@@ -314,6 +341,14 @@ void i2cHattiniHazirla()
     static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
 }
 
+void bellegiKoru()
+{
+    const bool korunuyor = s_mpu.baslat(&s_korunanGuc) == Sonuc::BASARILI;
+    SatirYazici satir;
+    satir.metin(korunuyor ? "[acilis] bellek korumasi acik\r\n" : "[acilis] bellek korumasi acilamadi\r\n");
+    static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
+}
+
 // Başlayan her görevin kalan yığını telemetriye girer.
 void goreviBaslat(Task& task)
 {
@@ -367,6 +402,7 @@ extern "C" void uygulamayiBaslat(void)
     korumalariYaz();
     paketSayaciniBaslat();
     i2cHattiniHazirla();
+    bellegiKoru();
     if (acilis.guvenliMod)
     {
         s_guc.sinirla(GucModu::GUVENLI);
@@ -442,6 +478,23 @@ extern "C" void vApplicationStackOverflowHook(TaskHandle_t task, char* taskAdi)
     }
     // Komşu bellek bozulmuş olabilir veya görev tek başına başlatılamıyor; devam etmek güvenli değil.
     DogrulamaKaydi::bildir("yigin tasmasi", taskAdi, 0U);
+    DogrulamaKaydi::durdur();
+}
+
+extern "C" void bellekIhlaliniIsle(void)
+{
+    const kupuydu::stm32f4::BellekErisimHatasi hata = MpuDriver::hatayiAl();
+    // Zamanlayıcı durdurulmuşken görev değiştirilemez, ihlal eden görev aynı komutu yineler dururdu.
+    if (hata.gorevKurtarilabilir && (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) &&
+        s_denetleyici.bellekIhlaliOldu(xTaskGetCurrentTaskHandle(), {hata.adres, hata.komut}))
+    {
+        portYIELD_FROM_ISR(pdTRUE); // İşleyiciden göreve değil denetleyiciye dönülür.
+        return;
+    }
+    SatirYazici satir;
+    satir.metin("adres ").onaltilik(hata.adres).metin(", komut ").onaltilik(hata.komut);
+    // SatirYazici'nin boş yerleri sıfırdır, kısa satır güvenle metin sayılır.
+    DogrulamaKaydi::bildir("bellek ihlali", satir.veri(), 0U);
     DogrulamaKaydi::durdur();
 }
 

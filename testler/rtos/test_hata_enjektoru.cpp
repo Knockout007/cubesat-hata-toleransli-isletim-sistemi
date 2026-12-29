@@ -179,6 +179,14 @@ class HakemTask final : public Task
         komutVerVeBekle("hata tasma\n");
         bekle((s_hedef.baslatma == 4U) && (s_kurtarilamayanTasma == 0U),
               "Tasma komutundan sonra gorev bir kez yeniden baslatildi");
+        // Bu testte bellek koruması yok; durdurulması test_bellek_ihlali'nde.
+        komutVerVeBekle("hata yaz kod\n");
+        komutVerVeBekle("hata yaz kritik\n");
+        const std::string log = s_uart.metin();
+        bekle((gecisSayisi(log, "yazma_kod basladi") == 1U) &&
+                  (gecisSayisi(log, "yazma_kritik basladi") == 1U) &&
+                  (gecisSayisi(log, "yasak yazma engellenmedi") == 2U) && (s_hedef.baslatma == 4U),
+              "Yasak yazma komutlari hedef goreve ulasti");
         const uint32_t tur = s_hedef.tur;
         vTaskDelay(pdMS_TO_TICKS(KURTARMA_MS));
         bekle(s_hedef.tur > tur, "Gorev kurtarmadan sonra calismayi surduruyor");

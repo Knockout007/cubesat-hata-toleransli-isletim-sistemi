@@ -28,6 +28,10 @@ const char* kilitlenmeAdi(Kilitlenme tur) noexcept
         return "bloke";
     case Kilitlenme::TASMA:
         return "tasma";
+    case Kilitlenme::YAZMA_KOD:
+        return "yazma_kod";
+    case Kilitlenme::YAZMA_KRITIK:
+        return "yazma_kritik";
     default:
         return "bilinmeyen";
     }
@@ -72,6 +76,16 @@ Bozulma HataNoktasi::bozulmaAl() noexcept
 #endif
 }
 
+void HataNoktasi::yasakYaz(YasakBolge bolge) noexcept
+{
+    if (m_yasakYazici != nullptr)
+    {
+        m_yasakYazici(bolge);
+    }
+    // Buraya gelindiyse yazma durdurulmamıştır: deney başarısız sayılmalı, sessizce geçmemelidir.
+    static_cast<void>(m_log.yaz(SatirYazici().metin("[enjektor] yasak yazma engellenmedi")));
+}
+
 void HataNoktasi::uygula() noexcept
 {
 #if defined(KUPUYDU_HATA_ENJEKSIYONU)
@@ -89,6 +103,11 @@ void HataNoktasi::uygula() noexcept
                                     .metin(" basladi, zaman ")
                                     .sayi(rtos::Task::simdiMs())
                                     .metin(" ms")));
+    if ((istek == Kilitlenme::YAZMA_KOD) || (istek == Kilitlenme::YAZMA_KRITIK))
+    {
+        yasakYaz((istek == Kilitlenme::YAZMA_KOD) ? YasakBolge::KOD : YasakBolge::KRITIK_VERI);
+        return;
+    }
     if (istek == Kilitlenme::TASMA)
     {
         yiginiTasir();

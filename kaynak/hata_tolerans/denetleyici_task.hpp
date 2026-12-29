@@ -29,6 +29,13 @@
 namespace kupuydu::hata_tolerans
 {
 
+// Bellek koruma biriminin (MPU) durdurduğu erişim.
+struct BellekIhlali
+{
+    uint32_t adres; // Erişilmek istenen yer.
+    uint32_t komut; // Erişen komutun adresi.
+};
+
 class DenetleyiciTask final : public rtos::Task, private rtos::ITaskBaslatici
 {
   public:
@@ -56,10 +63,17 @@ class DenetleyiciTask final : public rtos::Task, private rtos::ITaskBaslatici
     // koruma bölgesini aşmış veya yazılım watchdog'u kapalı.
     [[nodiscard]] bool yiginTasti(TaskHandle_t task) noexcept;
 
+    // Korunan belleğe erişmek isteyen görevi kurtarmaya alır ve denetleyiciyi hemen uyandırır. Hatanın
+    // işleyicisinden çağrılır; işleyici görev değişimini de istemelidir, yoksa görev aynı komutu yineler.
+    // Dönüş: false ise kart resetlenmelidir: görev izlenmiyor veya yazılım watchdog'u kapalı.
+    [[nodiscard]] bool bellekIhlaliOldu(TaskHandle_t task, const BellekIhlali& ihlal) noexcept;
+
   private:
     void calis() noexcept override;
     [[nodiscard]] Sonuc yenidenBaslat(uint32_t taskNo) noexcept override;
     void kararliligiIzle(Sonuc sonuc) noexcept;
+    [[nodiscard]] uint32_t kurtarilabilirTask(TaskHandle_t task) const noexcept;
+    void nedeniYaz(const KurtarmaOlayi& olay) noexcept;
     void olaylariYaz(const TaskDenetleyici::Olaylar& olaylar) noexcept;
 
     rtos::LogTask& m_log;
@@ -67,6 +81,7 @@ class DenetleyiciTask final : public rtos::Task, private rtos::ITaskBaslatici
     const uint32_t m_kararliSureMs;
     TaskDenetleyici m_denetleyici;
     std::array<Task*, TaskDenetleyici::MAKS_TASK> m_tasklar{};
+    BellekIhlali m_sonIhlal{}; // Denetleyici hemen uyandığı için ikinci bir ihlal bunu okunmadan ezemez.
     uint32_t m_sonSorunMs = 0U;
     bool m_kararli = false;
 };

@@ -618,6 +618,32 @@
   D7 BER ölçümü (K-050) geçersiz kalırdı. Yer istasyonu konsolu yalnızca yığınının %10'undan azı kalan görevi gösterir, `--log` ile hepsini.
 - **Deney komutu:** `hata tasma`, `Led` görevinin yığınının altına ve korumanın yarısına yazar. Derinliği bellidir, sonuç yinelenebilir.
 - **Sınırları:** Denetim yalnızca görev değişiminde yapılır; o ana kadar korumayı aşan taşma komşuyu bozmuş olabilir. Büyük bir dizi korumanın
-  üstünden atlayıp iz bırakmadan daha alta da yazabilir. Bunu yazılım göremez, bellek koruma birimi (8.2) görür.
+  üstünden atlayıp iz bırakmadan daha alta da yazabilir. Bunu yazılım göremez; bellek koruma birimi (K-052) yalnızca yazma kritik verilere
+  veya programa denk gelirse görür.
 - **Bedeli:** Görev başına 128 bayt RAM ve saniyede bir kısa paket. D6 bellek ölçümü (G6a) bu koddan önce alındı, yeniden ölçülmelidir.
 - **Kartta doğrulanacak:** Kancanın gerçek görev değişiminde çalışması, `hata tasma` ile kurtarma süresi, görevlerin gerçek kalan yığını.
+
+### K-052 · Bellek koruma birimi (MPU) ile salt okunur bölgeler
+- **Karar:** Program ve güç biriminin bütün verileri yazmaya kapalı tutulur. Yasak yazma belleğe ulaşmaz, işlemci MemManage hatasına düşer ve
+  yalnızca o görev yeniden başlatılır.
+- **TMR varken neden?** TMR rastgele bit hatasını onarır. Bozuk bir pointer ise üç kopyayı birden ezebilir veya sınıfın kopyasız duran
+  adreslerini değiştirebilir. MPU bu yazmayı baştan durdurur.
+- **Korunan yerler:** 1) Flash'taki program. 2) Flash'ın 0 adresinden görünen kopyası; `nullptr`'a yazma böylece yakalanır. 3) `GucYonetimi`
+  nesnesi (128 bayt): mod, sınır, yük isteği, batarya ve ölçümler. Bu bölgeden komut da çalıştırılamaz.
+- **Yazma kapısı kilittir:** Güç birimi verisini zaten kilit altında yazıyordu. Ona, alınınca bölgeyi açan ve bırakılınca kapatan bir kilit
+  (`KorunanBellekKilidi`) verildi. Bölge yalnızca kesmeler kapalıyken açıktır.
+- **Kurtarma mı, reset mi?** MemManage'ın önceliği bilerek en düşüktür. Kritik bölgede, bir kesmede veya görevler başlamadan oluşan ihlal bu
+  yüzden HardFault'a yükselir ve kartı IWDG resetler: orada yarım kalmış ortak veri olabilir. İzlenmeyen görevin ihlalinde de kart resetlenir.
+- **Paket sayacının dönemleri açık kalır:** Flash'ın son 128 KB'ına çalışırken yazılır (K-036). Yeri linker betiğinde değişirse koruma açılmaz ve
+  açılış log'u bunu bildirir.
+- **Korunmayan kritik veriler:** Paket sayacı ve görev sağlık kayıtları. İlki bozulursa yeni dönem açılır (K-036), ikincisi görevin gereksiz
+  yeniden başlatılmasına yol açar; ikisi de güvenli yöndedir. Boot sayacı RAM'de değildir.
+- **Denenmeyen seçenek:** Çalışan görevin yığın korumasını da MPU'ya vermek. Bölge her görev değişiminde taşınmalı ve yığınlar hizalanmalıydı;
+  8.1'deki denetim yeterli görüldü.
+- **Deney komutları:** `hata yaz kod` ve `hata yaz kritik`. `Led` görevi kelimeyi kendi değeriyle yazar: koruma çalışmıyorsa kart bozulmaz,
+  log'a "yasak yazma engellenmedi" yazılır.
+- **PC testi:** MPU'nun yerini Windows'un sayfa koruması tutar; yazmayı donanım gerçekten durdurur. Kilitsiz yazan bir metot da burada yakalanır:
+  `guneseAl()`'ın kilidi silinince test kaldı.
+- **Sınırları:** Okuma engellenmez. Koruma, ihlalden önce korunmayan belleğe yapılmış yazmaları göremez. Kilitliyken yapılan yanlış yazma da geçer.
+- **Bedeli:** Her kilitlemede bölge açılıp kapanır; süresi ölçülmedi. D6 karşılaştırmasında MPU iki programda da açıktır, ek yükü o farkta görünmez.
+- **Kartta doğrulanacak:** MPU ayarlarının kendisi, MemManage işleyicisi, iki komutla kurtarma süresi. Bunlar PC'de çalıştırılamaz.

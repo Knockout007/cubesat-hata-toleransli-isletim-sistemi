@@ -25,6 +25,8 @@ enum class Komut : uint8_t
     DONGU,         // "hata dongu": hedef görev sonsuz döngüye girer.
     BLOKE,         // "hata bloke": hedef görev sonsuza dek bekler (deadlock).
     TASMA,         // "hata tasma": hedef görev yığınını taşırır.
+    YAZMA_KOD,     // "hata yaz kod": hedef görev programın durduğu belleğe yazar.
+    YAZMA_KRITIK,  // "hata yaz kritik": hedef görev kritik verilere kilitsiz yazar.
     HARDFAULT,     // "hata hardfault": işlemci geçersiz komut çalıştırır.
     DENETLEYICI,   // "hata denetleyici": yazılım watchdog'u durur.
     SAYAC_SIFIRLA, // "sayac sifirla": hızlı reset sayacı sıfırlanır.

@@ -23,8 +23,20 @@ enum class Kilitlenme : uint8_t
     YOK = 0,
     DONGU,
     BLOKE,
-    TASMA, // Görev yığınının altına yazar, sonra döngüde kalır.
+    TASMA,        // Görev yığınının altına yazar, sonra döngüde kalır.
+    YAZMA_KOD,    // Görev, programın durduğu belleğe yazar.
+    YAZMA_KRITIK, // Görev, kritik verilerin durduğu belleğe kilidi almadan yazar.
 };
+
+enum class YasakBolge : uint8_t
+{
+    KOD = 0,
+    KRITIK_VERI,
+};
+
+// Bölgeye tek bir yazma dener. Adresler karta özgü olduğu için platform verir. Koruma çalışıyorsa geri
+// dönmez.
+using YasakYazici = void (*)(YasakBolge bolge) noexcept;
 
 enum class Bozulma : uint8_t
 {
@@ -36,7 +48,10 @@ enum class Bozulma : uint8_t
 class HataNoktasi
 {
   public:
-    explicit HataNoktasi(rtos::LogTask& log) noexcept : m_log(log) {}
+    explicit HataNoktasi(rtos::LogTask& log, YasakYazici yasakYazici = nullptr) noexcept
+        : m_log(log), m_yasakYazici(yasakYazici)
+    {
+    }
 
     HataNoktasi(const HataNoktasi&) = delete;
     HataNoktasi& operator=(const HataNoktasi&) = delete;
@@ -50,11 +65,15 @@ class HataNoktasi
     // Bekleyen bozulma isteğini bir kez döndürür. Veriyi görevin kendisi bozar.
     [[nodiscard]] Bozulma bozulmaAl() noexcept;
 
-    // Görevin döngüsünden her turda çağrılır. Bekleyen kilitlenme isteği varsa geri dönmez.
+    // Görevin döngüsünden her turda çağrılır. Bekleyen kilitlenme isteği varsa geri dönmez;
+    // yasak yazma engellenmezse bunu log'a yazar ve döner.
     void uygula() noexcept;
 
   private:
+    void yasakYaz(YasakBolge bolge) noexcept;
+
     rtos::LogTask& m_log;
+    const YasakYazici m_yasakYazici;
     std::atomic<Kilitlenme> m_istek{Kilitlenme::YOK};
     std::atomic<Bozulma> m_bozulma{Bozulma::YOK};
 };

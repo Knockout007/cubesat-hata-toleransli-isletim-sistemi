@@ -14,6 +14,7 @@ endfunction()
 
 rtos_senaryosu(KilitlenenGorevKurtarilir test_denetleyici_task.cpp)
 rtos_senaryosu(KurtarmaBiterseWatchdogBeslenmez test_watchdog_besleme.cpp)
+rtos_senaryosu(BellekIhlaliKurtarilir test_bellek_ihlali.cpp)
 rtos_senaryosu(BellekTaranir test_bellek_tarama.cpp)
 rtos_senaryosu(FaydaliYukOlcumYapar test_faydali_yuk.cpp)
 rtos_senaryosu(GucKarariOylanir test_guc_oylama.cpp)

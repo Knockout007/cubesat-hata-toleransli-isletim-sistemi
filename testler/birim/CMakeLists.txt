@@ -35,7 +35,9 @@ add_executable(birim_testler
     test_kilit.cpp
     test_komut_suzgeci.cpp
     test_koruma.cpp
+    test_korunan_bellek_kilidi.cpp
     test_mbedtls.cpp
+    test_mpu_bolgesi.cpp
     test_nonce_sayaci.cpp
     test_oylayici.cpp
     test_paket.cpp

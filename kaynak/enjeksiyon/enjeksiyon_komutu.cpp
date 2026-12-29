@@ -25,6 +25,8 @@ constexpr KomutAdi KOMUTLAR[] = {
     {"hata dongu", Komut::DONGU},
     {"hata bloke", Komut::BLOKE},
     {"hata tasma", Komut::TASMA},
+    {"hata yaz kod", Komut::YAZMA_KOD},
+    {"hata yaz kritik", Komut::YAZMA_KRITIK},
     {"hata hardfault", Komut::HARDFAULT},
     {"hata denetleyici", Komut::DENETLEYICI},
     {"sayac sifirla", Komut::SAYAC_SIFIRLA},

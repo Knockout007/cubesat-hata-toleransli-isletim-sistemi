@@ -56,6 +56,12 @@ void HataEnjektoruTask::uygula(const KomutIstegi& istek) noexcept
     case Komut::TASMA:
         m_hedefler.gorev.iste(Kilitlenme::TASMA);
         break;
+    case Komut::YAZMA_KOD:
+        m_hedefler.gorev.iste(Kilitlenme::YAZMA_KOD);
+        break;
+    case Komut::YAZMA_KRITIK:
+        m_hedefler.gorev.iste(Kilitlenme::YAZMA_KRITIK);
+        break;
     case Komut::HARDFAULT:
         bildirVeBekle("hardfault basladi");
         m_hedefler.hardFaultUret();

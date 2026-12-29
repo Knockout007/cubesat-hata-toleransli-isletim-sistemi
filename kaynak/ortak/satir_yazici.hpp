@@ -53,6 +53,18 @@ class SatirYazici
         return *this;
     }
 
+    // Bellek adresleri için: 0x20000A40
+    SatirYazici& onaltilik(uint32_t deger) noexcept
+    {
+        metin("0x");
+        for (uint32_t kayma = 32U; kayma > 0U;)
+        {
+            kayma -= 4U;
+            karakter("0123456789ABCDEF"[(deger >> kayma) & 0xFU]);
+        }
+        return *this;
+    }
+
     SatirYazici& isaretliSayi(int32_t deger) noexcept
     {
         if (deger < 0)

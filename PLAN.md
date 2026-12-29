@@ -246,7 +246,9 @@ Branch: `faz-8-ek-koruma` · Süre: 1 gün · Ne zaman: Faz 5'ten sonra · Ek ma
   `hata tasma` komutuyla gerçek taşma ve görevlerin gerçek kalan yığını.
 - [ ] **8.2 MPU bölgeleri.** **MPU** (Memory Protection Unit) = işlemcinin belirli bellek bölgelerine yazmayı yasaklayan donanımı.
   Kritik veriler ve kod salt okunur bölgeye alınır.
-  Çıktı: yasak bölgeye yazma denemesi MemManage hatası üretiyor ve kurtarılıyor.
+  Çıktı: yasak bölgeye yazma denemesi MemManage hatası üretiyor ve kurtarılıyor. (bkz. KARARLAR K-052)
+  Durum: yazıldı, yasak yazmanın durdurulduğu ve görevin kurtarıldığı PC'de Windows'un sayfa korumasıyla test edildi, kart için derleniyor.
+  Kartı bekliyor: `hata yaz kod` ve `hata yaz kritik` komutlarıyla gerçek MPU ve MemManage hatası.
 - [ ] **8.3 Latch-up taklidi.** INA3221'in ilgili kanalındaki akım eşiği aşınca güç birimi ilgili yükü (LED) kapatır, bekler, tekrar açar.
   Çıktı: "aşırı akım" komutuyla tetiklenen olayda yük kapanıp açılıyor, olay telemetride görünüyor.
 - [ ] **8.4 Faz testi.** Üç mekanizma için 10'ar deneme, sonuçlar `olcumler/ham/` altına; DEGERLENDIRME §3 tablosunda

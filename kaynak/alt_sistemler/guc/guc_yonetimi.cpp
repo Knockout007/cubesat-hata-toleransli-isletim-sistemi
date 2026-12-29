@@ -93,6 +93,12 @@ bool GucYonetimi::faydaliYukIstendiMi() noexcept
     return istek == YukIstegi::ACIK;
 }
 
+void GucYonetimi::guneseAl(bool guneste) noexcept
+{
+    const KilitKoruyucu koruyucu(m_kilit);
+    m_guneste = guneste;
+}
+
 GucDurumu GucYonetimi::durum() noexcept
 {
     GucDurumu durum;

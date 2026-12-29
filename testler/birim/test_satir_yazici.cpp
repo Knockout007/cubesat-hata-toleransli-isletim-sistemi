@@ -57,3 +57,10 @@ TEST(SatirYazici, SigmayanMetinKesilir)
     EXPECT_EQ(satir.uzunluk(), SatirYazici::KAPASITE);
     EXPECT_EQ(icerik(satir).substr(0U, 5U), "bas a");
 }
+
+TEST(SatirYazici, AdresOnaltilikVeSekizBasamakYazilir)
+{
+    SatirYazici satir;
+    satir.onaltilik(0x20000A4FU).metin(" ").onaltilik(0U);
+    EXPECT_EQ(icerik(satir), "0x20000A4F 0x00000000");
+}

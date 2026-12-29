@@ -3,7 +3,8 @@
  * @brief   Güç birimi: yükleri ölçer, batarya hesabını tutar, güç moduna karar verir ve uygular.
  *
  * @details Bir tur üç ayrı adımdır: olc(), kararVer(girdi()), uygula(). Ayrı olmalarının nedeni görev
- *          TMR'ıdır: kararVer() üç görevde ayrı ayrı çalışır, oylanan karar tek yerde uygulanır (GucOylayiciTask).
+ *          TMR'ıdır: kararVer() üç görevde ayrı ayrı çalışır, oylanan karar tek yerde uygulanır
+ * (GucOylayiciTask).
  *
  * @gereksinim G-02, G-04, G-06
  * @bagimlilik alt_sistemler/guc, driver/i_guc_olcer.hpp, hata_tolerans/paylasilan_tmr.hpp
@@ -48,7 +49,8 @@ class GucYonetimi
     // Ölçüm alınamazsa yük başına varsayılan tüketim: 3,3 V, yaklaşık 6 mA'lik bir LED kolu.
     static constexpr int32_t VARSAYILAN_YUK_UW = 20'000;
 
-    // kilit: durumu paylaşan görevler arasında kullanılır (kartta rtos::KritikBolge).
+    // kilit: durumu paylaşan görevler arasında kullanılır. Kartta nesnenin tamamı yazmaya kapalı bellekte
+    // durur ve kilit onu açar (K-052): üyeler yalnızca kilit altında değiştirilmelidir.
     GucYonetimi(driver::IGucOlcer& olcer, YukAnahtarlari& yukler, IKilit& kilit) noexcept;
 
     GucYonetimi(const GucYonetimi&) = delete;
@@ -80,7 +82,7 @@ class GucYonetimi
     [[nodiscard]] bool faydaliYukAcikMi() noexcept;
 
     // Senaryo oynatıcı güneş/gölge geçişini buradan bildirir. Açılışta güneşte sayılır.
-    void guneseAl(bool guneste) noexcept { m_guneste = guneste; }
+    void guneseAl(bool guneste) noexcept;
 
     [[nodiscard]] GucDurumu durum() noexcept;
 

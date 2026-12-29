@@ -15,6 +15,7 @@ RESET_MS = 2000
 MODLAR = ("NORMAL", "DUSUK_GUC", "GUVENLI")
 KAPASITE_UJ = 1_800_000
 PANEL_UW = 100_000
+GOREV_HATALARI = (b"hata dongu", b"hata bloke", b"hata tasma", b"hata yaz kod", b"hata yaz kritik")  # Led görevi kurtarılır.
 
 
 class SahteUydu:
@@ -109,7 +110,7 @@ class SahteUydu:
                 self._durum_gonder()
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata hardfault", b"hata denetleyici"):
                 self._reset_bitisi = self._ms + RESET_MS
-            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata dongu", b"hata bloke", b"hata tasma"):
+            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in GOREV_HATALARI:
                 self._yaz(f"[denetim] Led gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman {self._ms} ms")
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk[:3] in (b"seu", b"mbu"):
                 self._radyasyonu_ayarla(komut.yuk.decode())

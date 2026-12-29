@@ -54,12 +54,12 @@ flowchart LR
     T2[HaberlesmeTask] -- kalp atışı --> TD
     T3[FaydaliYukTask] -- kalp atışı --> TD
     TD -- "hepsi sağlıklıysa besle" --> IWDG[(IWDG donanım watchdog)]
-    TD -- "bir görev sustu veya yığınını taşırdı" --> R1[Yalnızca o görevi yeniden başlat]
+    TD -- "bir görev sustu, yığınını taşırdı veya korunan belleğe yazdı" --> R1[Yalnızca o görevi yeniden başlat]
     IWDG -- "TaskDenetleyici de çökerse" --> R2[Tüm sistemi resetle]
 ```
 
 İki seviye neden? Tek bir görev kilitlendiğinde tüm sistemi resetlemek pahalıdır (diğer görevlerin işi de kesilir).
-Önce görevi kurtarmayı deneriz. Yığın taşması görevin koruma bölgesini aştıysa kart doğrudan resetlenir (K-051). Denetleyicinin kendisi çökerse donanım devreye girer. D5 bu ikisini karşılaştırır.
+Önce görevi kurtarmayı deneriz. Yığın taşması görevin koruma bölgesini aştıysa kart doğrudan resetlenir (K-051). Korunan belleğe yazma kritik bölgede veya kesmede olduysa da öyledir (K-052). Denetleyicinin kendisi çökerse donanım devreye girer. D5 bu ikisini karşılaştırır.
 
 Reset sonrası: reset nedeni ve boot sayacı reset'e dayanıklı bir alanda (RTC yedek register'ları) tutulur.
 Paket sayacının dönemi ayrıca Flash'ta işaretlenir, çünkü güç kesintisinde de kaybolmamalıdır (K-036).
@@ -71,6 +71,8 @@ Fazlarda güncellenecek. Şimdiki liste: güç modu, güç modu sınırı, fayda
 nonce sayacı. Batarya eşikleri değişmediği için Flash'ta durur (K-028).
 
 Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin paylaştığı değişken `PaylasilanTmr` ile tutulur (K-018).
+
+Güç biriminin değişkenleri ayrıca bellek koruma birimiyle (MPU) yazmaya kapalıdır; yalnızca kendi kilidi tutulurken açılır (K-052).
 
 ## 5. Telemetri paketi
 

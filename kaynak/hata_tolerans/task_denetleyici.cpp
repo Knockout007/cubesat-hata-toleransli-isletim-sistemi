@@ -39,11 +39,11 @@ void TaskDenetleyici::kalpAtisi(uint32_t taskNo, uint32_t simdiMs) noexcept
     }
 }
 
-void TaskDenetleyici::tasmaBildir(uint32_t taskNo) noexcept
+void TaskDenetleyici::kurtarmaIste(uint32_t taskNo, KurtarmaNedeni neden) noexcept
 {
     if (taskNo < MAKS_TASK)
     {
-        m_kayitlar[taskNo].tasti.store(true);
+        m_kayitlar[taskNo].istek.store(neden);
     }
 }
 
@@ -76,8 +76,8 @@ Sonuc TaskDenetleyici::taskKontrol(uint32_t taskNo, uint32_t simdiMs, Olaylar& o
 {
     Kayit& kayit = m_kayitlar[taskNo];
     const uint32_t sessizlikMs = sessizlik(kayit, simdiMs);
-    const bool tasti = kayit.tasti.load();
-    if (!tasti && (sessizlikMs <= kayit.zamanAsimiMs))
+    const KurtarmaNedeni istek = kayit.istek.load();
+    if ((istek == KurtarmaNedeni::SESSIZLIK) && (sessizlikMs <= kayit.zamanAsimiMs))
     {
         if ((simdiMs - kayit.sonBaslatmaMs) > (kayit.zamanAsimiMs * IYILESME_KATI))
         {
@@ -95,12 +95,12 @@ Sonuc TaskDenetleyici::taskKontrol(uint32_t taskNo, uint32_t simdiMs, Olaylar& o
     const Sonuc baslatma = m_baslatici.yenidenBaslat(taskNo);
     kayit.deneme.yaz(oncekiDeneme + 1U);
     // Buffer her görev için bir olay alır ve denetimin başında boşaltılır; dolması mümkün değildir.
-    static_cast<void>(olaylar.ekle({taskNo, sessizlikMs, oncekiDeneme + 1U, baslatma, tasti}));
+    static_cast<void>(olaylar.ekle({taskNo, sessizlikMs, oncekiDeneme + 1U, baslatma, istek}));
     if (baslatma != Sonuc::BASARILI)
     {
         return Sonuc::DUZELTILEMEDI;
     }
-    kayit.tasti.store(false);
+    kayit.istek.store(KurtarmaNedeni::SESSIZLIK);
     kayit.sonAtisMs.store(simdiMs);
     kayit.sonBaslatmaMs = simdiMs;
     return Sonuc::DUZELTILDI;

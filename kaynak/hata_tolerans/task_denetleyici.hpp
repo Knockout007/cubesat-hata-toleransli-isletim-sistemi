@@ -9,7 +9,8 @@
  *          Sınıf FreeRTOS'u ve saati bilmez; zaman parametreyle gelir. Bu yüzden kurtarma mantığının tamamı
  *          PC'de test edilir.
  *
- *          Yığınını taşıran görev kalp atışı sürse de susmuş gibi kurtarılır: belleği bozulmuştur (K-051).
+ *          Yığınını taşıran (K-051) veya korunan belleğe yazmaya çalışan (K-052) görev, kalp atışı sürse de
+ *          susmuş gibi kurtarılır.
  *
  *          Sınırlama: kalp atışı görevin döndüğünü gösterir, doğru hesap yaptığını göstermez. Yanlış sonucu
  *          görev TMR'ı yakalar.
@@ -34,18 +35,25 @@
 namespace kupuydu::hata_tolerans
 {
 
-// Bir görevin susması veya yığınını taşırması üzerine yapılan işlemin kaydı. Log'a ve D5 ölçümüne gider.
+enum class KurtarmaNedeni : uint8_t
+{
+    SESSIZLIK = 0,
+    YIGIN_TASMASI,
+    BELLEK_IHLALI, // Görev, bellek koruma biriminin (MPU) kapattığı yere erişmek istedi.
+};
+
+// Bir görevin kurtarılması için yapılan işlemin kaydı. Log'a ve D5 ölçümüne gider.
 struct KurtarmaOlayi
 {
     uint32_t taskNo;
     uint32_t sessizlikMs; // Son kalp atışından algılamaya kadar geçen süre.
     uint32_t deneme;      // Üst üste kaçıncı yeniden başlatma.
     Sonuc sonuc;          // BASARILI: yeniden başlatıldı. Diğerleri: başlatılamadı.
-    bool yiginTasmasi;    // false ise görev sustuğu için yeniden başlatıldı.
+    KurtarmaNedeni neden;
 };
 
 // kaydet() görevler başlamadan önce, kontrol() yalnızca denetleyici görevden çağrılır.
-// kalpAtisi() ve tasmaBildir() her yerden çağrılabilir.
+// kalpAtisi() ve kurtarmaIste() her yerden çağrılabilir.
 class TaskDenetleyici final : public rtos::IKalpAtisiAlici
 {
   public:
@@ -76,9 +84,9 @@ class TaskDenetleyici final : public rtos::IKalpAtisiAlici
     // göstermemelidir.
     void kalpAtisi(uint32_t taskNo, uint32_t simdiMs) noexcept override;
 
-    // Görevin yığınını taşırdığını bildirir. Görev bir sonraki kontrol()'de yeniden başlatılır;
-    // başlatılamazsa bildirim silinmez ve watchdog beslenmez.
-    void tasmaBildir(uint32_t taskNo) noexcept;
+    // Görevin kalp atışına bakılmadan kurtarılmasını ister. Görev bir sonraki kontrol()'de yeniden
+    // başlatılır; başlatılamazsa istek silinmez ve watchdog beslenmez.
+    void kurtarmaIste(uint32_t taskNo, KurtarmaNedeni neden) noexcept;
 
     // Tüm görevleri denetler, susanları yeniden başlatır ve herkes sağlıklıysa watchdog'u besler.
     // olaylar: bu denetimde yapılan kurtarmalar (önceki içeriği silinir).
@@ -93,7 +101,7 @@ class TaskDenetleyici final : public rtos::IKalpAtisiAlici
     {
         // atomic: görev yazarken denetleyici okur.
         std::atomic<uint32_t> sonAtisMs{0U};
-        std::atomic<bool> tasti{false};
+        std::atomic<KurtarmaNedeni> istek{KurtarmaNedeni::SESSIZLIK}; // SESSIZLIK: istek yok.
         uint32_t zamanAsimiMs = 0U;
         uint32_t sonBaslatmaMs = 0U;
         TmrDegisken<uint32_t> deneme{0U};

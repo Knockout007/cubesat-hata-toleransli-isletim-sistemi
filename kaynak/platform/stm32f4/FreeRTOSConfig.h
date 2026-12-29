@@ -74,3 +74,4 @@ extern "C"
 #define INCLUDE_uxTaskGetStackHighWaterMark 1
 #define INCLUDE_xTaskGetIdleTaskHandle 1
 #define INCLUDE_xTaskGetHandle 1 // Hata enjektörü denetleyiciyi adıyla bulur.
+#define INCLUDE_xTaskGetSchedulerState 1 // Bellek ihlali işleyicisi görev değiştirebilir mi diye sorar.

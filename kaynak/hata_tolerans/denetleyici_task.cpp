@@ -24,22 +24,42 @@ Sonuc DenetleyiciTask::izle(Task& task, uint32_t zamanAsimiMs) noexcept
     return sonuc;
 }
 
-bool DenetleyiciTask::yiginTasti(TaskHandle_t task) noexcept
+// Dönüş: görevin numarası; görev izlenmiyorsa veya yazılım watchdog'u kapalıysa MAKS_TASK.
+uint32_t DenetleyiciTask::kurtarilabilirTask(TaskHandle_t task) const noexcept
 {
     for (uint32_t taskNo = 0U; koruma::YAZILIM_WATCHDOG && (taskNo < m_tasklar.size()); ++taskNo)
     {
         if ((m_tasklar[taskNo] != nullptr) && m_tasklar[taskNo]->buMu(task))
         {
-            if (!m_tasklar[taskNo]->tasmaKorumadaKaldiMi())
-            {
-                return false;
-            }
-            m_denetleyici.tasmaBildir(taskNo);
-            uyandir();
-            return true;
+            return taskNo;
         }
     }
-    return false;
+    return TaskDenetleyici::MAKS_TASK;
+}
+
+bool DenetleyiciTask::yiginTasti(TaskHandle_t task) noexcept
+{
+    const uint32_t taskNo = kurtarilabilirTask(task);
+    if ((taskNo >= m_tasklar.size()) || !m_tasklar[taskNo]->tasmaKorumadaKaldiMi())
+    {
+        return false;
+    }
+    m_denetleyici.kurtarmaIste(taskNo, KurtarmaNedeni::YIGIN_TASMASI);
+    uyandir();
+    return true;
+}
+
+bool DenetleyiciTask::bellekIhlaliOldu(TaskHandle_t task, const BellekIhlali& ihlal) noexcept
+{
+    const uint32_t taskNo = kurtarilabilirTask(task);
+    if (taskNo >= m_tasklar.size())
+    {
+        return false;
+    }
+    m_sonIhlal = ihlal;
+    m_denetleyici.kurtarmaIste(taskNo, KurtarmaNedeni::BELLEK_IHLALI);
+    uyandir();
+    return true;
 }
 
 void DenetleyiciTask::calis() noexcept
@@ -90,6 +110,25 @@ Sonuc DenetleyiciTask::yenidenBaslat(uint32_t taskNo) noexcept
     return m_tasklar[taskNo]->yenidenBaslat();
 }
 
+void DenetleyiciTask::nedeniYaz(const KurtarmaOlayi& olay) noexcept
+{
+    SatirYazici satir;
+    satir.metin("[denetim] ").metin(m_tasklar[olay.taskNo]->ad());
+    switch (olay.neden)
+    {
+    case KurtarmaNedeni::YIGIN_TASMASI:
+        satir.metin(" yiginini tasirdi");
+        break;
+    case KurtarmaNedeni::BELLEK_IHLALI:
+        satir.metin(" korunan bellege eristi, adres ").onaltilik(m_sonIhlal.adres);
+        satir.metin(", komut ").onaltilik(m_sonIhlal.komut);
+        break;
+    default:
+        return; // Susan görevin süresi zaten kurtarma satırında yazar.
+    }
+    static_cast<void>(m_log.yaz(satir));
+}
+
 void DenetleyiciTask::olaylariYaz(const TaskDenetleyici::Olaylar& olaylar) noexcept
 {
     for (uint32_t sira = 0U; sira < olaylar.boyut(); ++sira)
@@ -99,13 +138,7 @@ void DenetleyiciTask::olaylariYaz(const TaskDenetleyici::Olaylar& olaylar) noexc
         {
             continue;
         }
-        if (olay.yiginTasmasi)
-        {
-            static_cast<void>(m_log.yaz(SatirYazici()
-                                            .metin("[denetim] ")
-                                            .metin(m_tasklar[olay.taskNo]->ad())
-                                            .metin(" yiginini tasirdi")));
-        }
+        nedeniYaz(olay);
         static_cast<void>(m_log.yaz(SatirYazici()
                                         .metin("[denetim] ")
                                         .metin(m_tasklar[olay.taskNo]->ad())

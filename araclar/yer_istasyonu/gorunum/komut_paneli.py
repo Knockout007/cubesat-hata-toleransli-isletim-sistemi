@@ -27,6 +27,8 @@ GOREV_HATALARI = (
     ("Led görevi: sonsuz döngü", "hata dongu", False),
     ("Led görevi: takılı bekleme", "hata bloke", False),
     ("Led görevi: yığın taşması", "hata tasma", False),
+    ("Led görevi: koda yazma", "hata yaz kod", False),
+    ("Led görevi: kritik veriye yazma", "hata yaz kritik", False),
     ("İşlemci: HardFault", "hata hardfault", False),
     ("Denetleyici durur", "hata denetleyici", False),
 )

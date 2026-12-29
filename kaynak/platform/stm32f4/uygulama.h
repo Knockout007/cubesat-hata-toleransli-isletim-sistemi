@@ -14,6 +14,9 @@ extern "C"
     // Donanım kurulduktan sonra bir kez çağrılır. Görevleri kurar, FreeRTOS'u başlatır ve geri dönmez.
     void uygulamayiBaslat(void);
 
+    // MemManage işleyicisi çağırır. Görev kurtarılabiliyorsa döner; yoksa programı durdurur, kartı IWDG resetler.
+    void bellekIhlaliniIsle(void);
+
 #ifdef __cplusplus
 }
 #endif
