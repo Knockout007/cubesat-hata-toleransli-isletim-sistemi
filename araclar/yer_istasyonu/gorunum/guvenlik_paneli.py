@@ -14,7 +14,13 @@ from araclar.yer_istasyonu.gorunum.kart import BEYAZ, KART_ARASI, KayitKarti, Ko
 from araclar.yer_istasyonu.gorunum.saldiri_denemesi import HatOzeti, Karar, Yon
 
 RET_ZEMINI = "#fbd9d6"
-PAKET_ADLARI = {p.Durum: "durum", p.FaydaliYukOlcumu: "ölçüm", p.Cevap: "komut cevabı", Anlasilmayan: "anlaşılmayan"}
+PAKET_ADLARI = {
+    p.Durum: "durum",
+    p.FaydaliYukOlcumu: "ölçüm",
+    p.Cevap: "komut cevabı",
+    p.YiginDurumu: "kalan yığın",
+    Anlasilmayan: "anlaşılmayan",
+}
 
 
 class DogrulamaKarti(SayacKarti):

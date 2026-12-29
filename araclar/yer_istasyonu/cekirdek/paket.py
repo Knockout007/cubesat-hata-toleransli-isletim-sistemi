@@ -23,6 +23,7 @@ _CRC = struct.Struct("<H")
 _DURUM = struct.Struct("<IBBHBIII6i")
 _FAYDALI_YUK = struct.Struct("<IBii")
 _CEVAP = struct.Struct("<QBB")
+_YIGIN = struct.Struct("<IHH")  # Ardından görevin adı gelir.
 
 DURUM_BOYU = _DURUM.size
 EN_UZUN_KODLU = _BASLIK.size + EN_UZUN_YUK + ETIKET_BOYU + _CRC.size + 1
@@ -35,6 +36,7 @@ class PaketTuru(IntEnum):
     DURUM = 0x01
     FAYDALI_YUK = 0x02
     CEVAP = 0x03
+    YIGIN = 0x04
     DURUM_ISTE = 0x81
     MOD_SINIRLA = 0x82
     FAYDALI_YUKU_AC = 0x83
@@ -117,7 +119,15 @@ class Cevap:
     sonuc: Sonuc
 
 
-Telemetri = Durum | FaydaliYukOlcumu | Cevap
+@dataclass(frozen=True)
+class YiginDurumu:
+    zaman_ms: int
+    gorev: str
+    kalan_bayt: int  # Görev başladığından beri görülen en küçük boş yer.
+    toplam_bayt: int
+
+
+Telemetri = Durum | FaydaliYukOlcumu | Cevap | YiginDurumu
 
 
 @dataclass(frozen=True)
@@ -191,6 +201,9 @@ def telemetriyi_coz(paket: Paket) -> Telemetri:
             case PaketTuru.CEVAP:
                 sayac, tur, sonuc = _CEVAP.unpack(paket.yuk)
                 return Cevap(sayac, tur, Sonuc(sonuc))
+            case PaketTuru.YIGIN:
+                zaman, kalan, toplam = _YIGIN.unpack_from(paket.yuk)
+                return YiginDurumu(zaman, paket.yuk[_YIGIN.size :].decode("ascii"), kalan, toplam)
     except (struct.error, ValueError) as neden:
         raise PaketHatasi(f"tür {paket.tur:#04x}, {len(paket.yuk)} bayt: {neden}") from neden
     raise PaketHatasi(f"bilinmeyen tür {paket.tur:#04x}")

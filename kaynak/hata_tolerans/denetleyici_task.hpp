@@ -50,6 +50,12 @@ class DenetleyiciTask final : public rtos::Task, private rtos::ITaskBaslatici
     // Dönüş: TaskDenetleyici::kaydet() ile aynı.
     [[nodiscard]] Sonuc izle(Task& task, uint32_t zamanAsimiMs) noexcept;
 
+    // Yığınını taşıran görevi kurtarmaya alır ve denetleyiciyi hemen uyandırır. FreeRTOS'un taşma kancasından
+    // çağrılır; denetleyici en öncelikli olduğu için taşan görev bir daha çalışmadan silinir.
+    // Dönüş: false ise yalnızca bu görevi başlatmak yetmez, kart resetlenmelidir: görev izlenmiyor, taşma
+    // koruma bölgesini aşmış veya yazılım watchdog'u kapalı.
+    [[nodiscard]] bool yiginTasti(TaskHandle_t task) noexcept;
+
   private:
     void calis() noexcept override;
     [[nodiscard]] Sonuc yenidenBaslat(uint32_t taskNo) noexcept override;

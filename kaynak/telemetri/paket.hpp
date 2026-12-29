@@ -31,6 +31,7 @@ enum class PaketTuru : uint8_t
     DURUM = 0x01,
     FAYDALI_YUK = 0x02,
     CEVAP = 0x03,
+    YIGIN = 0x04,
 
     DURUM_ISTE = 0x81,      // Yük yok.
     MOD_SINIRLA = 0x82,     // 1 bayt: GucModu. Mod bundan daha serbest olamaz.

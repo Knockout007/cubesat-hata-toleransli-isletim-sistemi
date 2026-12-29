@@ -109,7 +109,7 @@ class SahteUydu:
                 self._durum_gonder()
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata hardfault", b"hata denetleyici"):
                 self._reset_bitisi = self._ms + RESET_MS
-            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata dongu", b"hata bloke"):
+            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata dongu", b"hata bloke", b"hata tasma"):
                 self._yaz(f"[denetim] Led gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman {self._ms} ms")
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk[:3] in (b"seu", b"mbu"):
                 self._radyasyonu_ayarla(komut.yuk.decode())
@@ -180,6 +180,7 @@ class SahteUydu:
             if self._ms % 1000 == 250:
                 self._durum_gonder()
                 self._olcum_gonder()
+                self._yigin_gonder()
             if self._derleme is not None and self._kart_ms() % 1000 == 500:
                 self._hakem_yaz()
 
@@ -257,6 +258,10 @@ class SahteUydu:
         if self._sicaklik_c is not None:
             olcum = (self._ms, 0, round(self._sicaklik_c(self.saat()) * 10), 101_325)
             self._paket(PaketTuru.FAYDALI_YUK, struct.pack("<IBii", *olcum))
+
+    def _yigin_gonder(self) -> None:
+        ad = ("Led", "Haberlesme")[self._ms // 1000 % 2]
+        self._paket(PaketTuru.YIGIN, struct.pack("<IHH", self._ms, 600, 1024) + ad.encode())
 
     def _paket(self, tur: int, yuk: bytes) -> None:
         self._sayac += 1

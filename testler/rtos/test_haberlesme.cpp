@@ -21,6 +21,7 @@
 #include "rtos/kritik_bolge.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/paylasilan_uart.hpp"
+#include "rtos/yigin_izleyici.hpp"
 #include "telemetri/telemetri_kuyrugu.hpp"
 
 #include <algorithm>
@@ -48,6 +49,7 @@ using kupuydu::rtos::LogTask;
 using kupuydu::rtos::PaylasilanUart;
 using kupuydu::rtos::Task;
 using kupuydu::rtos::TaskYigini;
+using kupuydu::rtos::YiginIzleyici;
 using kupuydu::telemetri::Cerceve;
 using kupuydu::telemetri::cerceveYap;
 using kupuydu::telemetri::Paket;
@@ -137,10 +139,12 @@ YukAnahtarlari s_yukler(s_pinler[0], s_pinler[1], s_pinler[2]);
 KritikBolge s_kritikBolge;
 GucYonetimi s_guc(s_olcer, s_yukler, s_kritikBolge);
 TelemetriKuyrugu s_kuyruk;
+YiginIzleyici s_yiginlar;
 BaytKanali s_yerdenGelen;
 BaytKanali s_enjektor;
 HaberlesmeTask s_haberlesme(2U, s_haberlesmeYigini,
-                            {s_yerdenGelen, s_ortakUart, s_guc, s_kuyruk, KANAL, s_nonce, &s_enjektor});
+                            {s_yerdenGelen, s_ortakUart, s_guc, s_kuyruk, KANAL, s_nonce, s_yiginlar,
+                             &s_enjektor});
 
 class GurultuTask final : public Task
 {
@@ -171,11 +175,13 @@ class HakemTask final : public Task
     {
         uint32_t durum = 0U;
         uint32_t olcum = 0U;
+        uint32_t yigin = 0U;
         uint32_t cevap = 0U;
         uint32_t bozuk = 0U;
         uint32_t acilmayan = 0U;
         uint32_t sayacAtlamasi = 0U;
         Paket sonCevap;
+        Paket sonYigin;
         std::string metin;
     };
 
@@ -188,6 +194,10 @@ class HakemTask final : public Task
         olcumleriDene();
         const Ozet ozet = oku();
         bekle(ozet.durum >= 2U, "Durum paketi saniyede bir geliyor");
+        const kupuydu::telemetri::Yuk& yigin = ozet.sonYigin.yuk;
+        bekle((ozet.yigin >= 2U) && (yigin.boyut() == 18U) &&
+                  (std::string(yigin.veri() + 8U, yigin.veri() + 18U) == "Haberlesme"),
+              "Kalan yigin paketi gorevin adiyla geliyor");
         bekle((ozet.bozuk == 0U) && (ozet.sayacAtlamasi == 0U) && (ozet.acilmayan == 0U),
               "Log ile karisan veya kaybolan paket yok");
         bekle(satirlarSaglamMi(ozet.metin), "Log satirlari da bolunmedi");
@@ -241,6 +251,10 @@ class HakemTask final : public Task
             break;
         case PaketTuru::FAYDALI_YUK:
             ++ozet.olcum;
+            break;
+        case PaketTuru::YIGIN:
+            ++ozet.yigin;
+            ozet.sonYigin = paket;
             break;
         case PaketTuru::CEVAP:
             ++ozet.cevap;
@@ -458,6 +472,7 @@ int main()
 {
     bekle(s_nonce.yeniDonem(s_donem) == Sonuc::BASARILI, "Paket sayaci basladi");
     s_guc.uygula(GucModu::NORMAL);
+    bekle(s_yiginlar.ekle(s_haberlesme) == Sonuc::BASARILI, "Yigin izleniyor");
     s_log.kuyruguKur();
     s_kuyruk.kur();
     s_yerdenGelen.kur();

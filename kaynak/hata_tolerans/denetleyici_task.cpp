@@ -6,6 +6,7 @@
  */
 #include "hata_tolerans/denetleyici_task.hpp"
 
+#include "hata_tolerans/koruma.hpp"
 #include "ortak/satir_yazici.hpp"
 
 namespace kupuydu::hata_tolerans
@@ -23,6 +24,24 @@ Sonuc DenetleyiciTask::izle(Task& task, uint32_t zamanAsimiMs) noexcept
     return sonuc;
 }
 
+bool DenetleyiciTask::yiginTasti(TaskHandle_t task) noexcept
+{
+    for (uint32_t taskNo = 0U; koruma::YAZILIM_WATCHDOG && (taskNo < m_tasklar.size()); ++taskNo)
+    {
+        if ((m_tasklar[taskNo] != nullptr) && m_tasklar[taskNo]->buMu(task))
+        {
+            if (!m_tasklar[taskNo]->tasmaKorumadaKaldiMi())
+            {
+                return false;
+            }
+            m_denetleyici.tasmaBildir(taskNo);
+            uyandir();
+            return true;
+        }
+    }
+    return false;
+}
+
 void DenetleyiciTask::calis() noexcept
 {
     TickType_t sonUyanma = xTaskGetTickCount();
@@ -32,7 +51,7 @@ void DenetleyiciTask::calis() noexcept
     m_kararli = false;
     for (;;)
     {
-        periyotBekle(sonUyanma, PERIYOT_MS);
+        periyotVeyaUyanmaBekle(sonUyanma, PERIYOT_MS);
         const Sonuc sonuc = m_denetleyici.kontrol(simdiMs(), olaylar);
         olaylariYaz(olaylar);
         kararliligiIzle(sonuc);
@@ -79,6 +98,13 @@ void DenetleyiciTask::olaylariYaz(const TaskDenetleyici::Olaylar& olaylar) noexc
         if ((olaylar.oku(sira, olay) != Sonuc::BASARILI) || (olay.taskNo >= m_tasklar.size()))
         {
             continue;
+        }
+        if (olay.yiginTasmasi)
+        {
+            static_cast<void>(m_log.yaz(SatirYazici()
+                                            .metin("[denetim] ")
+                                            .metin(m_tasklar[olay.taskNo]->ad())
+                                            .metin(" yiginini tasirdi")));
         }
         static_cast<void>(m_log.yaz(SatirYazici()
                                         .metin("[denetim] ")

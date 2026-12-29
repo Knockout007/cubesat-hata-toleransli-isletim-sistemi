@@ -1,9 +1,9 @@
 /**
  * @file    hata_noktasi.hpp
- * @brief   Bir görevin döngüsüne konan ve istenince o görevi kilitleyen veya verisini bozan nokta.
+ * @brief   Bir görevin döngüsüne konan ve istenince o görevi kilitleyen, taşıran veya bozan nokta.
  *
- * @details Sonsuz döngü ve deadlock, görevin kendi içinde oluşmalıdır; dışarıdan taklit edilemez.
- *          KUPUYDU_HATA_ENJEKSIYONU kapalıysa (uçuş derlemesi) uygula() boştur, bozulmaAl() hep YOK döner.
+ * @details Sonsuz döngü, deadlock ve yığın taşması, görevin kendi içinde oluşmalıdır; dışarıdan taklit
+ * edilemez. KUPUYDU_HATA_ENJEKSIYONU kapalıysa (uçuş derlemesi) uygula() boştur, bozulmaAl() hep YOK döner.
  *
  * @gereksinim G-07
  * @bagimlilik rtos/log_task.hpp
@@ -23,6 +23,7 @@ enum class Kilitlenme : uint8_t
     YOK = 0,
     DONGU,
     BLOKE,
+    TASMA, // Görev yığınının altına yazar, sonra döngüde kalır.
 };
 
 enum class Bozulma : uint8_t

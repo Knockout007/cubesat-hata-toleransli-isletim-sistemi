@@ -230,7 +230,7 @@ class Kampanya:
         self._sure = max(self._sure, zaman)
         if isinstance(olay.icerik, LogSatiri):
             self._logu_isle(olay.icerik.metin)
-        elif isinstance(olay.icerik, p.Durum | p.FaydaliYukOlcumu | p.Cevap):
+        elif isinstance(olay.icerik, p.Telemetri):
             self._sayac.paket += 1
             if isinstance(olay.icerik, p.Durum):
                 self._sayac.kesinti.durum_geldi(zaman)

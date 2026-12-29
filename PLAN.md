@@ -241,7 +241,9 @@ Branch: `faz-8-ek-koruma` · Süre: 1 gün · Ne zaman: Faz 5'ten sonra · Ek ma
 
 - [ ] **8.1 Yığın taşması koruması.** FreeRTOS `configCHECK_FOR_STACK_OVERFLOW = 2` ve taşma kancası (hook); her görevin
   kalan yığını (`uxTaskGetStackHighWaterMark`) telemetriye eklenir.
-  Çıktı: bilerek taşırılan görev algılanıyor ve yeniden başlatılıyor.
+  Çıktı: bilerek taşırılan görev algılanıyor ve yeniden başlatılıyor. (bkz. KARARLAR K-051)
+  Durum: yazıldı, taşan görevin kurtarıldığı PC'de gerçek FreeRTOS çekirdeğiyle test edildi, kart için derleniyor. Kartı bekliyor:
+  `hata tasma` komutuyla gerçek taşma ve görevlerin gerçek kalan yığını.
 - [ ] **8.2 MPU bölgeleri.** **MPU** (Memory Protection Unit) = işlemcinin belirli bellek bölgelerine yazmayı yasaklayan donanımı.
   Kritik veriler ve kod salt okunur bölgeye alınır.
   Çıktı: yasak bölgeye yazma denemesi MemManage hatası üretiyor ve kurtarılıyor.

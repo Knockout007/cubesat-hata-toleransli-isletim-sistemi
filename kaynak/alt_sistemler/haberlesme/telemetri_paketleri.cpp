@@ -6,6 +6,8 @@
  */
 #include "alt_sistemler/haberlesme/telemetri_paketleri.hpp"
 
+#include <algorithm>
+
 namespace kupuydu::alt_sistemler
 {
 
@@ -66,6 +68,21 @@ telemetri::Yuk cevapYuku(const telemetri::Paket& komut, Sonuc sonuc) noexcept
     yaz<8U>(yuk, komut.sayac);
     yaz<1U>(yuk, static_cast<uint32_t>(komut.tur));
     yaz<1U>(yuk, static_cast<uint32_t>(sonuc));
+    return yuk;
+}
+
+telemetri::Yuk yiginYuku(uint32_t zamanMs, const rtos::YiginDurumu& yigin) noexcept
+{
+    constexpr uint32_t EN_COK_BAYT = 0xFFFFU;
+    constexpr uint32_t EN_UZUN_AD = 15U; // FreeRTOS da adın ilk 15 harfini saklar.
+    telemetri::Yuk yuk;
+    yaz<4U>(yuk, zamanMs);
+    yaz<2U>(yuk, std::min(yigin.kalanBayt, EN_COK_BAYT));
+    yaz<2U>(yuk, std::min(yigin.toplamBayt, EN_COK_BAYT));
+    for (uint32_t i = 0U; (i < EN_UZUN_AD) && (yigin.ad[i] != '\0'); ++i)
+    {
+        yaz<1U>(yuk, static_cast<uint8_t>(yigin.ad[i]));
+    }
     return yuk;
 }
 

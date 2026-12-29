@@ -24,6 +24,7 @@ struct KomutAdi
 constexpr KomutAdi KOMUTLAR[] = {
     {"hata dongu", Komut::DONGU},
     {"hata bloke", Komut::BLOKE},
+    {"hata tasma", Komut::TASMA},
     {"hata hardfault", Komut::HARDFAULT},
     {"hata denetleyici", Komut::DENETLEYICI},
     {"sayac sifirla", Komut::SAYAC_SIFIRLA},

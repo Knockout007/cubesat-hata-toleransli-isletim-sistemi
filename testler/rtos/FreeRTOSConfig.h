@@ -35,6 +35,8 @@ extern "C"
 #define configSUPPORT_DYNAMIC_ALLOCATION 0
 #define configKERNEL_PROVIDED_STATIC_MEMORY 1
 
+#define configCHECK_FOR_STACK_OVERFLOW 2
+#define configUSE_TRACE_FACILITY 1
 #define configASSERT(kosul)                                                                                  \
     if ((kosul) == 0)                                                                                        \
     {                                                                                                        \
@@ -46,4 +48,5 @@ extern "C"
 #define INCLUDE_vTaskSuspend 1
 #define INCLUDE_xTaskDelayUntil 1
 #define INCLUDE_xTaskGetCurrentTaskHandle 1
+#define INCLUDE_uxTaskGetStackHighWaterMark 1
 #define INCLUDE_xTaskGetHandle 1

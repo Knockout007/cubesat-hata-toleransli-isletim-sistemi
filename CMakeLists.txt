@@ -145,6 +145,7 @@ if(KUPUYDU_KART OR (KUPUYDU_TESTLER AND MINGW))
         kaynak/rtos/paylasilan_i2c.cpp
         kaynak/rtos/paylasilan_uart.cpp
         kaynak/rtos/task.cpp
+        kaynak/rtos/yigin_izleyici.cpp
         kaynak/telemetri/telemetri_kuyrugu.cpp
     )
     target_link_libraries(kupuydu_rtos PUBLIC kupuydu_cekirdek freertos_kernel PRIVATE kupuydu_ucus_kisitlari)

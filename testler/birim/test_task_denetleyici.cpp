@@ -251,3 +251,52 @@ TEST_F(TaskDenetleyiciTesti, GecersizKayitVeAtisReddedilir)
     EXPECT_EQ(kontrol(600U), Sonuc::DUZELTILDI); // Geçersiz atış kimseyi canlı göstermedi.
     EXPECT_EQ(m_olaylar.boyut(), TaskDenetleyici::MAKS_TASK);
 }
+
+TEST_F(TaskDenetleyiciTesti, YiginiTasanTaskAtisiSurerkenDeBaslatilir)
+{
+    const uint32_t saglikli = taskEkle();
+    const uint32_t tasan = taskEkle();
+    m_denetleyici.kalpAtisi(saglikli, 100U);
+    m_denetleyici.kalpAtisi(tasan, 100U);
+    m_denetleyici.tasmaBildir(tasan);
+
+    EXPECT_EQ(kontrol(100U), Sonuc::DUZELTILDI);
+    EXPECT_EQ(m_baslatici.baslatilanlar, std::vector<uint32_t>{tasan});
+    EXPECT_TRUE(olay(0U).yiginTasmasi);
+    EXPECT_EQ(m_watchdog.beslemeSayisi, 0U);
+
+    EXPECT_EQ(kontrol(200U), Sonuc::BASARILI); // Bildirim bir kez işlenir.
+    EXPECT_EQ(m_watchdog.beslemeSayisi, 1U);
+}
+
+TEST_F(TaskDenetleyiciTesti, SusanTaskTasmaSayilmaz)
+{
+    taskEkle();
+    ASSERT_EQ(kontrol(600U), Sonuc::DUZELTILDI);
+    EXPECT_FALSE(olay(0U).yiginTasmasi);
+}
+
+// Bildirim silinseydi sonraki denetim görevi sağlıklı sayar ve bozuk bellekle çalışan kart beslenirdi.
+TEST_F(TaskDenetleyiciTesti, HakkiBitenTasmadaWatchdogBirDahaBeslenmez)
+{
+    const uint32_t taskNo = taskEkle();
+    for (uint32_t deneme = 1U; deneme <= TaskDenetleyici::MAKS_DENEME; ++deneme)
+    {
+        m_denetleyici.tasmaBildir(taskNo);
+        ASSERT_EQ(kontrol(deneme), Sonuc::DUZELTILDI);
+    }
+    m_denetleyici.tasmaBildir(taskNo);
+    for (uint32_t simdi = 10U; simdi < 15U; ++simdi)
+    {
+        m_denetleyici.kalpAtisi(taskNo, simdi);
+        EXPECT_EQ(kontrol(simdi), Sonuc::DUZELTILEMEDI);
+    }
+    EXPECT_EQ(m_watchdog.beslemeSayisi, 0U);
+}
+
+TEST_F(TaskDenetleyiciTesti, GecersizTasmaBildirimiYokSayilir)
+{
+    taskEkle();
+    m_denetleyici.tasmaBildir(TaskDenetleyici::MAKS_TASK);
+    EXPECT_EQ(kontrol(100U), Sonuc::BASARILI);
+}

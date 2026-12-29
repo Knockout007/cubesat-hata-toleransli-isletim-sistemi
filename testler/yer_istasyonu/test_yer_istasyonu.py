@@ -189,6 +189,13 @@ class KonsolTesti(unittest.TestCase):
         beklenen = [(komut.tur, komut.yuk) for komut in map(konsol.komutu_coz, satirlar)]
         self.assertEqual([(paket.tur, paket.yuk) for paket in self.hat.gelen], beklenen)
 
+    def test_yalnizca_azalan_yigin_uyari_olarak_basilir(self):
+        bol = p.YiginDurumu(1000, "Led", 612, 1024)
+        az = p.YiginDurumu(1000, "Led", 100, 1024)
+        self.assertIsNone(konsol.olayi_yaz(mock.Mock(icerik=bol)))
+        self.assertEqual(konsol.olayi_yaz(mock.Mock(icerik=az)), "     1,0 s YIĞIN   Led: 100 / 1024 bayt boş")
+        self.assertIn("612 / 1024", konsol.olayi_yaz(mock.Mock(icerik=bol), hepsi=True))
+
     def test_yanlis_komut_gonderilmez(self):
         cikti = self.calistir("mod turbo", "")
         self.assertIn("bilinmeyen komut", cikti[0])

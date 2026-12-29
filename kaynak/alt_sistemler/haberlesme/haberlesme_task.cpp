@@ -30,6 +30,7 @@ void HaberlesmeTask::calis() noexcept
         sonGonderim += gecen;
         durumGonder();
         olcumleriGonder();
+        yiginGonder();
         kalpAtisi();
     }
 }
@@ -151,6 +152,15 @@ void HaberlesmeTask::olcumleriGonder() noexcept
     for (uint32_t i = 0U; (i < telemetri::TelemetriKuyrugu::BOY) && m_baglanti.kuyruk.al(kayit, 0U); ++i)
     {
         gonder(telemetri::PaketTuru::FAYDALI_YUK, faydaliYukYuku(kayit));
+    }
+}
+
+void HaberlesmeTask::yiginGonder() noexcept
+{
+    rtos::YiginDurumu yigin;
+    if (m_baglanti.yiginlar.siradaki(yigin) == Sonuc::BASARILI)
+    {
+        gonder(telemetri::PaketTuru::YIGIN, yiginYuku(simdiMs(), yigin));
     }
 }
 

@@ -7,7 +7,9 @@ function(rtos_senaryosu ad kaynak)
     target_link_libraries(${ad} PRIVATE kupuydu_rtos)
     target_link_options(${ad} PRIVATE -static)
     add_test(NAME Rtos.${ad} COMMAND ${ad})
-    set_tests_properties(Rtos.${ad} PROPERTIES TIMEOUT 60)
+    # RUN_SERIAL: Windows uyarlaması bütün programları aynı işlemci çekirdeğine bağlar; ctest -j ile birlikte
+    # çalışsalar birbirlerini aç bırakırlardı.
+    set_tests_properties(Rtos.${ad} PROPERTIES TIMEOUT 60 RUN_SERIAL TRUE)
 endfunction()
 
 rtos_senaryosu(KilitlenenGorevKurtarilir test_denetleyici_task.cpp)
@@ -19,3 +21,4 @@ rtos_senaryosu(HaberlesmeKomutAlirTelemetriGonderir test_haberlesme.cpp)
 rtos_senaryosu(HakemSaydiklariniYazar test_hakem.cpp)
 rtos_senaryosu(I2cHattiPaylasilir test_paylasilan_i2c.cpp)
 rtos_senaryosu(KomutlaHataUretilirVeKurtarilir test_hata_enjektoru.cpp)
+rtos_senaryosu(YiginTasmasiKurtarilir test_yigin_tasmasi.cpp)

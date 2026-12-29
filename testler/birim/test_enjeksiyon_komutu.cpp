@@ -40,6 +40,7 @@ TEST(KomutOkuyucu, TumKomutlarTaninir)
     KomutOkuyucu okuyucu;
     EXPECT_EQ(ver(okuyucu, "hata dongu\n"), Komut::DONGU);
     EXPECT_EQ(ver(okuyucu, "hata bloke\n"), Komut::BLOKE);
+    EXPECT_EQ(ver(okuyucu, "hata tasma\n"), Komut::TASMA);
     EXPECT_EQ(ver(okuyucu, "hata hardfault\n"), Komut::HARDFAULT);
     EXPECT_EQ(ver(okuyucu, "hata denetleyici\n"), Komut::DENETLEYICI);
     EXPECT_EQ(ver(okuyucu, "sayac sifirla\n"), Komut::SAYAC_SIFIRLA);

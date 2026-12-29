@@ -54,12 +54,12 @@ flowchart LR
     T2[HaberlesmeTask] -- kalp atışı --> TD
     T3[FaydaliYukTask] -- kalp atışı --> TD
     TD -- "hepsi sağlıklıysa besle" --> IWDG[(IWDG donanım watchdog)]
-    TD -- "bir görev sustu" --> R1[Yalnızca o görevi yeniden başlat]
+    TD -- "bir görev sustu veya yığınını taşırdı" --> R1[Yalnızca o görevi yeniden başlat]
     IWDG -- "TaskDenetleyici de çökerse" --> R2[Tüm sistemi resetle]
 ```
 
 İki seviye neden? Tek bir görev kilitlendiğinde tüm sistemi resetlemek pahalıdır (diğer görevlerin işi de kesilir).
-Önce görevi kurtarmayı deneriz. Denetleyicinin kendisi çökerse donanım devreye girer. D5 bu ikisini karşılaştırır.
+Önce görevi kurtarmayı deneriz. Yığın taşması görevin koruma bölgesini aştıysa kart doğrudan resetlenir (K-051). Denetleyicinin kendisi çökerse donanım devreye girer. D5 bu ikisini karşılaştırır.
 
 Reset sonrası: reset nedeni ve boot sayacı reset'e dayanıklı bir alanda (RTC yedek register'ları) tutulur.
 Paket sayacının dönemi ayrıca Flash'ta işaretlenir, çünkü güç kesintisinde de kaybolmamalıdır (K-036).
@@ -91,6 +91,7 @@ Sürüm 2, şifreli (K-037). Sınır baytı sıfırdır ve COBS sayesinde paketi
 | `0x01` DURUM | Yere | Zaman, güç modu, güneş ve faydalı yük bayrakları, doluluk, ölçüm sonucu, atılan kayıt, bozuk çerçeve, reddedilen paket, üç kanal |
 | `0x02` FAYDALI_YUK | Yere | Zaman, sonuç, sıcaklık, basınç |
 | `0x03` CEVAP | Yere | Komutun sayacı ve türü, sonuç |
+| `0x04` YIGIN | Yere | Zaman, bir görevin kalan ve toplam yığını (bayt), görevin adı |
 | `0x81` DURUM_ISTE | Uyduya | Yok |
 | `0x82` MOD_SINIRLA | Uyduya | Güç modu |
 | `0x83` FAYDALI_YUKU_AC | Uyduya | 0 veya 1 |

@@ -49,6 +49,7 @@
 #include "rtos/log_task.hpp"
 #include "rtos/paylasilan_i2c.hpp"
 #include "rtos/paylasilan_uart.hpp"
+#include "rtos/yigin_izleyici.hpp"
 #include "telemetri/paket.hpp"
 #include "telemetri/telemetri_kuyrugu.hpp"
 
@@ -99,7 +100,9 @@ using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::PaylasilanI2c;
 using kupuydu::rtos::PaylasilanUart;
+using kupuydu::rtos::Task;
 using kupuydu::rtos::TaskYigini;
+using kupuydu::rtos::YiginIzleyici;
 using kupuydu::stm32f4::DurumTask;
 using kupuydu::stm32f4::FlashIsaretBellegi;
 using kupuydu::stm32f4::GpioDriver;
@@ -194,6 +197,7 @@ BellekTaramaTask s_bellekTarama(BELLEK_TARAMA_ONCELIGI, s_bellekTaramaYigini, s_
                                 &eccDeseni, s_log);
 DurumTask s_durum(DURUM_ONCELIGI, s_durumYigini, s_log);
 TelemetriKuyrugu s_telemetriKuyrugu;
+YiginIzleyici s_yiginIzleyici;
 FaydaliYukTask s_faydaliYuk(FAYDALI_YUK_ONCELIGI, s_faydaliYukYigini, s_guc, s_cevreSensoru,
                             s_telemetriKuyrugu);
 HataNoktasi s_hataNoktasi(s_log);
@@ -212,12 +216,12 @@ DenetleyiciTask s_denetleyici(DENETLEYICI_ONCELIGI, s_denetleyiciYigini, s_iwdg,
 #if !defined(KUPUYDU_HATA_ENJEKSIYONU)
 HaberlesmeTask s_haberlesme(HABERLESME_ONCELIGI, s_haberlesmeYigini,
                             {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, s_kanal, s_nonceSayaci,
-                             nullptr});
+                             s_yiginIzleyici, nullptr});
 #else
 BaytKanali s_enjektorKanali;
 HaberlesmeTask s_haberlesme(HABERLESME_ONCELIGI, s_haberlesmeYigini,
                             {s_uart, s_ortakUart, s_guc, s_telemetriKuyrugu, s_kanal, s_nonceSayaci,
-                             &s_enjektorKanali});
+                             s_yiginIzleyici, &s_enjektorKanali});
 
 void hardFaultUret() noexcept
 {
@@ -310,17 +314,24 @@ void i2cHattiniHazirla()
     static_cast<void>(s_uart.gonder(reinterpret_cast<const uint8_t*>(satir.veri()), satir.uzunluk()));
 }
 
+// Başlayan her görevin kalan yığını telemetriye girer.
+void goreviBaslat(Task& task)
+{
+    KUPUYDU_DOGRULA(s_yiginIzleyici.ekle(task) == Sonuc::BASARILI);
+    KUPUYDU_DOGRULA(task.baslat() == Sonuc::BASARILI);
+}
+
 // Güç birimi güvenli modda da çalışır.
 void gucBiriminiBaslat()
 {
     s_kararKanali.kur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_gucOylayici, OYLAYICI_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_gucOylayici.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_gucOylayici);
     for (uint32_t i = 0U; i < KararKanali::CALISAN_KOPYA; ++i)
     {
         GucTask& kopya = s_gucKopyalari[i];
         KUPUYDU_DOGRULA(s_denetleyici.izle(kopya, GUC_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-        KUPUYDU_DOGRULA(kopya.baslat() == Sonuc::BASARILI);
+        goreviBaslat(kopya);
     }
 }
 
@@ -364,31 +375,31 @@ extern "C" void uygulamayiBaslat(void)
     s_log.kuyruguKur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_durum, DURUM_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
 
-    KUPUYDU_DOGRULA(s_log.baslat() == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_durum.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_log);
+    goreviBaslat(s_durum);
     s_uart.almayiBaslat();
 #if defined(KUPUYDU_HATA_ENJEKSIYONU)
     s_enjektorKanali.kur();
-    KUPUYDU_DOGRULA(s_enjektor.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_enjektor);
 #endif
 
 #if defined(KUPUYDU_OLCUM)
-    KUPUYDU_DOGRULA(s_olcum.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_olcum);
 #endif
 
     gucBiriminiBaslat();
     s_telemetriKuyrugu.kur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_faydaliYuk, FAYDALI_YUK_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_faydaliYuk.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_faydaliYuk);
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_haberlesme, HABERLESME_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_haberlesme.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_haberlesme);
 
     // Güvenli modda da taranır; yoksa bellekte hatalar birikirdi.
     s_bellekTarama.bellegiDoldur();
     KUPUYDU_DOGRULA(s_denetleyici.izle(s_bellekTarama, BELLEK_TARAMA_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-    KUPUYDU_DOGRULA(s_bellekTarama.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_bellekTarama);
 #if defined(KUPUYDU_HATA_ENJEKSIYONU)
-    KUPUYDU_DOGRULA(s_hakem.baslat() == Sonuc::BASARILI); // Doldurulmamış bölgeyi bozuk saymasın.
+    goreviBaslat(s_hakem); // Doldurulmamış bölgeyi bozuk saymasın.
 #endif
 
     // Güvenli modda yalnızca vazgeçilmez görevler çalışır: güç birimi ve haberleşme açık, LED görevi
@@ -397,9 +408,9 @@ extern "C" void uygulamayiBaslat(void)
     if (!acilis.guvenliMod)
     {
         KUPUYDU_DOGRULA(s_denetleyici.izle(s_led, LED_ZAMAN_ASIMI_MS) == Sonuc::BASARILI);
-        KUPUYDU_DOGRULA(s_led.baslat() == Sonuc::BASARILI);
+        goreviBaslat(s_led);
     }
-    KUPUYDU_DOGRULA(s_denetleyici.baslat() == Sonuc::BASARILI);
+    goreviBaslat(s_denetleyici);
 
     vTaskStartScheduler();
 
@@ -423,9 +434,13 @@ extern "C" void freertosDogrulamaHatasi(const char* dosya, uint32_t satir)
     DogrulamaKaydi::durdur();
 }
 
-extern "C" void vApplicationStackOverflowHook(TaskHandle_t, char* taskAdi)
+extern "C" void vApplicationStackOverflowHook(TaskHandle_t task, char* taskAdi)
 {
-    // Taşan yığın komşu belleği bozmuş olabilir; devam etmek güvenli değil.
+    if (s_denetleyici.yiginTasti(task))
+    {
+        return;
+    }
+    // Komşu bellek bozulmuş olabilir veya görev tek başına başlatılamıyor; devam etmek güvenli değil.
     DogrulamaKaydi::bildir("yigin tasmasi", taskAdi, 0U);
     DogrulamaKaydi::durdur();
 }

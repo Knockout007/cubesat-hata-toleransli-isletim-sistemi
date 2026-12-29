@@ -9,6 +9,9 @@
 #include "ortak/sonuc.hpp"
 #include "platform/masaustu/sahte_uart.hpp"
 
+#include <FreeRTOS.h>
+#include <task.h>
+
 #include <windows.h>
 
 #include <array>
@@ -81,6 +84,10 @@ inline uint32_t gecisSayisi(const std::string& metin, const std::string& aranan)
     std::_Exit((s_basarisiz == 0U) ? EXIT_SUCCESS : EXIT_FAILURE);
 }
 
+// Yığın taşması bekleyen senaryo kendi işleyicisini verir. Ötekilerde taşma testin hatasıdır.
+using TasmaIsleyici = void (*)(TaskHandle_t) noexcept;
+inline TasmaIsleyici s_tasmaIsleyici = nullptr;
+
 } // namespace rtos_test
 
 // Başlık her senaryo programında tek bir .cpp tarafından içerilir; tanım bu yüzden burada durabilir.
@@ -88,5 +95,17 @@ extern "C" void freertosDogrulamaHatasi(const char* dosya, uint32_t satir)
 {
     std::printf("configASSERT %s:%u\n", dosya, static_cast<unsigned>(satir));
     rtos_test::bekle(false, "FreeRTOS kendi denetiminde hata buldu");
+    rtos_test::programiBitir();
+}
+
+extern "C" void vApplicationStackOverflowHook(TaskHandle_t task, char* taskAdi)
+{
+    if (rtos_test::s_tasmaIsleyici != nullptr)
+    {
+        rtos_test::s_tasmaIsleyici(task);
+        return;
+    }
+    std::printf("yigin tasmasi: %s\n", taskAdi);
+    rtos_test::bekle(false, "Hicbir gorev yiginini tasirmadi");
     rtos_test::programiBitir();
 }

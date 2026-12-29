@@ -56,3 +56,17 @@ TEST(TelemetriPaketleri, CevapKomutuTanitir)
         baytlar(cevapYuku({PaketTuru::MOD_SINIRLA, 0x0102030405060708ULL, {}}, Sonuc::GECERSIZ_PARAMETRE)),
         (Baytlar{8, 7, 6, 5, 4, 3, 2, 1, 0x82, 3}));
 }
+
+TEST(TelemetriPaketleri, YiginGorevinAdiniTasir)
+{
+    EXPECT_EQ(baytlar(yiginYuku(1000U, {"Led", 612U, 1024U})),
+              (Baytlar{0xE8, 0x03, 0, 0, 0x64, 0x02, 0x00, 0x04, 'L', 'e', 'd'}));
+}
+
+TEST(TelemetriPaketleri, SigmayanYiginBilgisiKesilir)
+{
+    const Yuk yuk = yiginYuku(0U, {"OnBesHarftenUzunAd", 65'536U, 100'000U});
+    EXPECT_EQ(yuk.boyut(), 23U);
+    EXPECT_EQ(baytlar(yuk)[4], 0xFF);
+    EXPECT_EQ(baytlar(yuk)[7], 0xFF);
+}

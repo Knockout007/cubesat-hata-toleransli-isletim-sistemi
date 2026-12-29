@@ -1,14 +1,16 @@
 /**
  * @file    telemetri_paketleri.hpp
- * @brief   Uydunun gönderdiği üç paketin yüklerini hazırlar.
+ * @brief   Uydunun gönderdiği dört paketin yüklerini hazırlar.
  *
  * @gereksinim G-05
- * @bagimlilik telemetri/paket.hpp, telemetri/telemetri_kaydi.hpp, alt_sistemler/guc/guc_yonetimi.hpp
+ * @bagimlilik rtos/yigin_durumu.hpp, telemetri/paket.hpp, telemetri/telemetri_kaydi.hpp,
+ * alt_sistemler/guc/guc_yonetimi.hpp
  */
 #pragma once
 
 #include "alt_sistemler/guc/guc_yonetimi.hpp"
 #include "ortak/sonuc.hpp"
+#include "rtos/yigin_durumu.hpp"
 #include "telemetri/paket.hpp"
 #include "telemetri/telemetri_kaydi.hpp"
 
@@ -36,5 +38,9 @@ struct DurumBilgisi
 
 // | komutun sayacı 8 | komutun türü 1 | sonuç 1 |
 [[nodiscard]] telemetri::Yuk cevapYuku(const telemetri::Paket& komut, Sonuc sonuc) noexcept;
+
+// | zaman 4 | kalan bayt 2 | toplam bayt 2 | görev adı 1-15, sonlandırıcısız |
+// Ad gönderildiği için yer istasyonunun görev listesini bilmesi gerekmez.
+[[nodiscard]] telemetri::Yuk yiginYuku(uint32_t zamanMs, const rtos::YiginDurumu& yigin) noexcept;
 
 } // namespace kupuydu::alt_sistemler

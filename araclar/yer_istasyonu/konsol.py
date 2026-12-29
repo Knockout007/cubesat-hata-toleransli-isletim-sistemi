@@ -20,6 +20,8 @@ from araclar.yer_istasyonu.cekirdek.yer_istasyonu import (
     YerIstasyonu,
 )
 
+YIGIN_UYARI_ORANI = 0.1  # Yığınının bu kadarı bile boş kalmayan görev taşmaya yakındır.
+
 YARDIM = """Komutlar:
   durum                      durum paketini hemen iste
   mod normal|dusuk|guvenli   güç modunu sınırla (normal: sınırı kaldır)
@@ -53,7 +55,7 @@ def komutu_coz(satir: str) -> p.Komut:
 
 
 def olayi_yaz(olay: Olay, hepsi: bool = False) -> str | None:
-    """Olayın ekrandaki satırı. hepsi False ise sürekli tekrarlayan log satırlarında None."""
+    """Olayın ekrandaki satırı. hepsi False ise sürekli tekrarlayan log satırlarında ve bol yığını kalan görevlerde None."""
     match olay.icerik:
         case p.Durum() as durum:
             return _durumu_yaz(durum)
@@ -64,6 +66,10 @@ def olayi_yaz(olay: Olay, hepsi: bool = False) -> str | None:
             return f"{_saniye(olcum.zaman_ms)} ÖLÇÜM   {_ondalik(olcum.sicaklik_c)} °C, {hpa} hPa"
         case p.Cevap() as cevap:
             return f"{'':>10} CEVAP   {_tur_adi(cevap.komut_turu)}: {cevap.sonuc.name}"
+        case p.YiginDurumu() as yigin:
+            if not hepsi and yigin.kalan_bayt >= yigin.toplam_bayt * YIGIN_UYARI_ORANI:
+                return None
+            return f"{_saniye(yigin.zaman_ms)} YIĞIN   {yigin.gorev}: {yigin.kalan_bayt} / {yigin.toplam_bayt} bayt boş"
         case Anlasilmayan(neden):
             return f"{'':>10} PAKET   anlaşılamadı: {neden}"
         case Reddedilen(neden):
@@ -148,7 +154,7 @@ def _klavyeyi_oku(girdi: "queue.Queue[str]") -> None:
 def main() -> int:
     secenekler = argparse.ArgumentParser(description="Yer istasyonu konsolu")
     secenekler.add_argument("--port", help="ör. COM5; verilmezse ST-LINK portu aranır")
-    secenekler.add_argument("--log", action="store_true", help="sürekli tekrarlayan log satırlarını da göster")
+    secenekler.add_argument("--log", action="store_true", help="sürekli tekrarlayan log satırlarını ve kalan yığınları da göster")
     secim = secenekler.parse_args()
 
     # Eski Windows terminalleri Türkçe karakterleri gösteremeyebilir; program bu yüzden durmasın.

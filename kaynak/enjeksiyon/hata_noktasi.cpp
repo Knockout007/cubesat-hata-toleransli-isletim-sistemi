@@ -9,8 +9,48 @@
 #include "ortak/satir_yazici.hpp"
 #include "rtos/task.hpp"
 
+#include <cstddef>
+
 namespace kupuydu::enjeksiyon
 {
+
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+namespace
+{
+
+const char* kilitlenmeAdi(Kilitlenme tur) noexcept
+{
+    switch (tur)
+    {
+    case Kilitlenme::DONGU:
+        return "dongu";
+    case Kilitlenme::BLOKE:
+        return "bloke";
+    case Kilitlenme::TASMA:
+        return "tasma";
+    default:
+        return "bilinmeyen";
+    }
+}
+
+// Çağıran görevin yığınını koruma bölgesinin ortasına kadar taşırır. Fazla derin çağrı zinciri de aynı
+// yerlere yazardı; derinlik burada bellidir, böylece deney her seferinde aynı taşmayı üretir.
+void yiginiTasir() noexcept
+{
+    constexpr auto TASMA_KELIME = static_cast<std::ptrdiff_t>(rtos::YIGIN_KORUMA_KELIME / 2U);
+    constexpr std::ptrdiff_t DENETLENEN_KELIME = 4; // FreeRTOS yığının en altındaki 16 bayta bakar.
+    TaskStatus_t durum{};
+    vTaskGetInfo(nullptr, &durum, pdFALSE, eRunning);
+    volatile StackType_t* const taban = durum.pxStackBase; // volatile: derleyici yazmaları silmesin.
+    for (std::ptrdiff_t i = DENETLENEN_KELIME - 1; i >= -TASMA_KELIME; --i)
+    {
+        taban[i] = 0U;
+    }
+    taskYIELD(); // Denetim görev değişiminde yapılır.
+}
+
+} // namespace
+#endif
 
 Bozulma HataNoktasi::bozulmaAl() noexcept
 {
@@ -45,10 +85,14 @@ void HataNoktasi::uygula() noexcept
     // ölçülür.
     static_cast<void>(m_log.yaz(SatirYazici()
                                     .metin("[enjektor] ")
-                                    .metin((istek == Kilitlenme::DONGU) ? "dongu" : "bloke")
+                                    .metin(kilitlenmeAdi(istek))
                                     .metin(" basladi, zaman ")
                                     .sayi(rtos::Task::simdiMs())
                                     .metin(" ms")));
+    if (istek == Kilitlenme::TASMA)
+    {
+        yiginiTasir();
+    }
     volatile bool kilitli = true; // volatile: derleyici boş döngüyü silmesin.
     while (kilitli)
     {

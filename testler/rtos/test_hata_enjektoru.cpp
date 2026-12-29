@@ -98,6 +98,7 @@ class HedefTask final : public Task
 };
 
 std::atomic<uint32_t> s_hardFaultSayisi{0U};
+std::atomic<uint32_t> s_kurtarilamayanTasma{0U};
 
 void sahteHardFault() noexcept
 {
@@ -133,6 +134,14 @@ HataEnjektoruTask s_enjektor(1U, s_enjektorYigini, s_alici, s_log,
                               {&s_eccHedefi, &s_ikinciHedef},
                               &sahteHardFault});
 
+void tasmayiIsle(TaskHandle_t task) noexcept
+{
+    if (!s_denetleyici.yiginTasti(task))
+    {
+        s_kurtarilamayanTasma.fetch_add(1U);
+    }
+}
+
 void komutVerVeBekle(const char* komut)
 {
     s_alici.komutGonder(komut);
@@ -154,7 +163,7 @@ class HakemTask final : public Task
         std::printf("--- log ---\n%s-----------\n", log.c_str());
         bekle(gecisSayisi(log, "[enjektor] dongu basladi") == 1U, "Dongu log'a yazildi");
         bekle(gecisSayisi(log, "[enjektor] bloke basladi") == 1U, "Bloke log'a yazildi");
-        bekle(gecisSayisi(log, "Hedef gorevi yeniden baslatildi") == 2U, "Iki kurtarma log'a yazildi");
+        bekle(gecisSayisi(log, "Hedef gorevi yeniden baslatildi") == 3U, "Uc kurtarma log'a yazildi");
         bekle(gecisSayisi(log, "bilinmeyen komut") == 1U, "Yanlis komut bildirildi");
         rtos_test::programiBitir();
     }
@@ -167,6 +176,9 @@ class HakemTask final : public Task
         bekle(s_hedef.baslatma == 2U, "Dongu komutundan sonra gorev bir kez yeniden baslatildi");
         komutVerVeBekle("hata bloke\n");
         bekle(s_hedef.baslatma == 3U, "Bloke komutundan sonra gorev bir kez yeniden baslatildi");
+        komutVerVeBekle("hata tasma\n");
+        bekle((s_hedef.baslatma == 4U) && (s_kurtarilamayanTasma == 0U),
+              "Tasma komutundan sonra gorev bir kez yeniden baslatildi");
         const uint32_t tur = s_hedef.tur;
         vTaskDelay(pdMS_TO_TICKS(KURTARMA_MS));
         bekle(s_hedef.tur > tur, "Gorev kurtarmadan sonra calismayi surduruyor");
@@ -250,6 +262,7 @@ HakemTask s_hakem;
 
 int main()
 {
+    rtos_test::s_tasmaIsleyici = &tasmayiIsle;
     static_cast<void>(s_resetKaydi.acilisiKaydet(ResetNedeni::DONANIM_WATCHDOG));
     s_alici.kur();
     s_log.kuyruguKur();

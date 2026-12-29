@@ -69,8 +69,12 @@ class TelemetriTesti(unittest.TestCase):
         cevap = p.telemetriyi_coz(p.Paket(p.PaketTuru.CEVAP, 0, bytes.fromhex("08070605040302018203")))
         self.assertEqual(cevap, p.Cevap(0x0102030405060708, p.PaketTuru.MOD_SINIRLA, p.Sonuc.GECERSIZ_PARAMETRE))
 
+    def test_yigin(self):
+        yigin = p.telemetriyi_coz(p.Paket(p.PaketTuru.YIGIN, 0, bytes.fromhex("e8030000" "6402" "0004") + b"Led"))
+        self.assertEqual(yigin, p.YiginDurumu(1000, "Led", 612, 1024))
+
     def test_anlasilmayan_icerik(self):
-        for tur, yuk in ((0x01, b"kisa"), (0x03, bytes(8) + b"\x81\xff"), (0x7F, b"")):
+        for tur, yuk in ((0x01, b"kisa"), (0x03, bytes(8) + b"\x81\xff"), (0x04, bytes(7)), (0x04, bytes(8) + b"\xff"), (0x7F, b"")):
             with self.assertRaises(p.PaketHatasi):
                 p.telemetriyi_coz(p.Paket(tur, 0, yuk))
 

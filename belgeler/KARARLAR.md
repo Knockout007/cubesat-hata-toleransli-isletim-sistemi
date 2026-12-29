@@ -175,7 +175,8 @@
 ### K-021 · FreeRTOS kurulumu ve log
 - **Sürüm:** FreeRTOS-Kernel V11.3.3, git submodule olarak. Sürüm repoda sabittir, kendiliğinden değişmez.
 - **Dinamik bellek:** Çekirdeğin bellek yöneticisi derlemeye hiç katılmaz (K-010). Kart programında `malloc` bulunmadığı doğrulandı.
-- **Denetimler:** Yığın taşması denetimi ve `configASSERT` açık. İkisi de `DogrulamaKaydi`'na düşer ve programı durdurur.
+- **Denetimler:** Yığın taşması denetimi ve `configASSERT` açık. İkisi de `DogrulamaKaydi`'na düşer ve programı durdurur
+  (taşma için geçersiz, bkz. K-051).
 - **Süre ölçümü:** TIM5 mikrosaniye sayar. 71 dakikada bir başa döner; bu yüzden hep iki okumanın farkı kullanılır.
 - **Log:** Görevler satırı kuyruğa bırakır, seri porta tek görev (`LogTask`) yazar. Seri port kilitlenmez, yavaş yazma diğer
   görevleri bekletmez. Bedeli yaklaşık 2,8 KB RAM. Kuyruk dolarsa satır atılır ve sayılır.
@@ -604,3 +605,19 @@
 - **Teoriyle uyuşma ölçütü:** Oran, teorik değerden şansa bağlı dalgalanmanın (standart sapma) dört katından az uzaklaşmalıdır.
 - **Sınırları:** Log satırları hatta yoktur ve hatalar bağımsızdır (K-049). Bozuk paketi yeniden isteme veya düzeltme de yoktur; ölçülen,
   korumasız hattın kaybıdır.
+
+### K-051 · Yığınını taşıran görevin kurtarılması
+- **Karar:** Yığınını taşıran görev tek başına yeniden başlatılır. Bu yetmeyecekse kart eskisi gibi durur ve IWDG resetler.
+- **Koruma bölgesi:** Her yığının altında 128 baytlık boş bir bölge durur. Küçük bir taşma komşu görevin belleğine değil oraya yazar; yoksa
+  yalnızca taşan görevi başlatmak güvenli olmazdı. Bölgenin en alt 16 baytı bozulmuşsa taşma dışarı çıkmış sayılır ve kart resetlenir.
+- **Denetleyici hemen uyandırılır:** FreeRTOS taşmayı görev değişiminde fark eder ve bir kanca çağırır. Kanca en öncelikli görev olan
+  denetleyiciyi uyandırdığı için taşan görev bir daha çalışmadan silinir. 100 ms'lik denetim beklenseydi taşma bu sürede büyüyebilirdi.
+- **Kart reseti gereken durumlar:** İzlenmeyen görevin (log, enjektör, hakem, ölçüm) veya denetleyicinin taşması, korumayı aşan taşma ve yazılım
+  watchdog'u kapalı derleme. Üst üste üç denemeden sonra da IWDG beslenmez (K-019).
+- **Kalan yığın telemetride:** Saniyede bir görev, adıyla birlikte ayrı bir pakette (YIGIN) bildirilir. Durum paketi büyütülmedi: boyu değişseydi
+  D7 BER ölçümü (K-050) geçersiz kalırdı. Yer istasyonu konsolu yalnızca yığınının %10'undan azı kalan görevi gösterir, `--log` ile hepsini.
+- **Deney komutu:** `hata tasma`, `Led` görevinin yığınının altına ve korumanın yarısına yazar. Derinliği bellidir, sonuç yinelenebilir.
+- **Sınırları:** Denetim yalnızca görev değişiminde yapılır; o ana kadar korumayı aşan taşma komşuyu bozmuş olabilir. Büyük bir dizi korumanın
+  üstünden atlayıp iz bırakmadan daha alta da yazabilir. Bunu yazılım göremez, bellek koruma birimi (8.2) görür.
+- **Bedeli:** Görev başına 128 bayt RAM ve saniyede bir kısa paket. D6 bellek ölçümü (G6a) bu koddan önce alındı, yeniden ölçülmelidir.
+- **Kartta doğrulanacak:** Kancanın gerçek görev değişiminde çalışması, `hata tasma` ile kurtarma süresi, görevlerin gerçek kalan yığını.

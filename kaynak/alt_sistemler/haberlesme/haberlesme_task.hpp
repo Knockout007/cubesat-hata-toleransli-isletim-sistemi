@@ -2,9 +2,9 @@
  * @file    haberlesme_task.hpp
  * @brief   Yer istasyonuyla konuşan görev: komut alır, telemetri gönderir.
  *
- * @details Saniyede bir durum paketi ve telemetri kuyruğunda biriken ölçümler gider. Çözülebilen her komuta
- *          sonucunu bildiren bir CEVAP paketi döner. Bozuk çerçeveye ve sahte, eski veya tekrarlanmış komuta
- *          cevap verilmez, yalnızca sayılır: kimden geldikleri bilinemez.
+ * @details Saniyede bir durum paketi, telemetri kuyruğunda biriken ölçümler ve bir görevin kalan yığını
+ * gider. Çözülebilen her komuta sonucunu bildiren bir CEVAP paketi döner. Bozuk çerçeveye ve sahte, eski veya
+ * tekrarlanmış komuta cevap verilmez, yalnızca sayılır: kimden geldikleri bilinemez.
  *
  *          Bütün paketler şifrelidir (K-037). Sayaç alınamıyorsa paket gönderilmez; şifresiz yayına dönülmez.
  *
@@ -14,7 +14,7 @@
  * @gereksinim G-05, G-06, G-08
  * @bagimlilik alt_sistemler/haberlesme, alt_sistemler/guc/guc_yonetimi.hpp, telemetri/telemetri_kuyrugu.hpp,
  *             guvenlik/paket_muhru.hpp, guvenlik/komut_suzgeci.hpp,
- *             rtos/bayt_kanali.hpp, rtos/task.hpp
+ *             rtos/bayt_kanali.hpp, rtos/yigin_izleyici.hpp, rtos/task.hpp
  */
 #pragma once
 
@@ -28,6 +28,7 @@
 #include "guvenlik/paket_muhru.hpp"
 #include "rtos/bayt_kanali.hpp"
 #include "rtos/task.hpp"
+#include "rtos/yigin_izleyici.hpp"
 #include "telemetri/paket.hpp"
 #include "telemetri/telemetri_kuyrugu.hpp"
 
@@ -54,6 +55,7 @@ class HaberlesmeTask final : public rtos::Task
         telemetri::TelemetriKuyrugu& kuyruk;
         const guvenlik::GuvenliKanal& kanal;
         guvenlik::NonceSayaci& sayac;
+        rtos::YiginIzleyici& yiginlar;
         rtos::BaytKanali* enjektor; // Enjektör yoksa nullptr.
     };
 
@@ -77,6 +79,7 @@ class HaberlesmeTask final : public rtos::Task
     [[nodiscard]] Sonuc enjektoreVer(const telemetri::Yuk& metin) noexcept;
     void durumGonder() noexcept;
     void olcumleriGonder() noexcept;
+    void yiginGonder() noexcept;
     void gonder(telemetri::PaketTuru tur, const telemetri::Yuk& yuk) noexcept;
 
     const Baglantilar m_baglanti;

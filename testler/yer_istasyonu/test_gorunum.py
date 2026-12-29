@@ -276,7 +276,7 @@ class KomutPaneliTesti(unittest.TestCase):
             self.bas("Enjekte et")
         kopyali = ["hata girdi 2", "hata durum 2", "hata kopya 2"]
         self.assertEqual(
-            self.gonderilen(), [*kopyali, "hata dongu", "hata bloke", "hata hardfault", "hata denetleyici"]
+            self.gonderilen(), [*kopyali, "hata dongu", "hata bloke", "hata tasma", "hata hardfault", "hata denetleyici"]
         )
         self.assertFalse(self.panel.kopya.isEnabled())
 
