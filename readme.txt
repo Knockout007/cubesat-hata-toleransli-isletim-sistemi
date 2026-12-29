@@ -2,8 +2,8 @@ Küp Uydu için Hata Toleranslı Gömülü Yazılım
 
 Bu projede, alçak Dünya yörüngesinde (LEO) görev yapacak bir Küp Uydu için
 radyasyon kaynaklı hatalara dayanıklı bir uçuş yazılımı geliştirilmektedir.
-FreeRTOS tabanlı yazılımın, uydunun güç yönetimi, haberleşme ve faydalı yük
-birimlerini koordine etmesi amaçlanmaktadır.
+FreeRTOS (gerçek zamanlı işletim sistemi) tabanlı yazılım, uydunun güç
+yönetimi, haberleşme ve faydalı yük birimlerini koordine eder.
 
 Hatalara karşı koruma, özel donanım yerine yazılım teknikleriyle sağlanır.
 Her tekniğin etkisi ve maliyeti, korumasız bir sistemle karşılaştırmalı
@@ -38,19 +38,24 @@ Yöntem:
 
 Kritik değişkenler üç kopya halinde tutulur ve çoğunluğun değeri doğru kabul
 edilir (Triple Modular Redundancy, TMR). Aynı ilke, güç modu kararının üç
-ayrı görevde hesaplanıp oylanmasıyla görev düzeyinde de uygulanacaktır.
+ayrı görevde hesaplanıp oylanmasıyla görev düzeyinde de uygulanır.
 
 Bellekteki 32 bitlik her veri, 7 kontrol bitiyle saklanır (Hamming SECDED).
 Bu kod tek bitlik hataları düzeltir, iki bitlik hataları algılar. Korunan
 bellek 10 saniyede bir taranarak hataların birikmesi önlenir.
 
-Kilitlenen görevler iki seviyeli bir watchdog yapısıyla ele alınır. Yazılım
-watchdog'u önce yalnızca yanıt vermeyen görevi yeniden başlatır. Bu yeterli
-olmazsa donanım watchdog'u kartı resetler. Hata resetleri art arda gelirse
-sistem güvenli modda açılır.
+Kilitlenen görevler iki seviyeli bir watchdog (gözetim zamanlayıcısı)
+yapısıyla ele alınır. Yazılım watchdog'u önce yalnızca yanıt vermeyen görevi
+yeniden başlatır. Bu yeterli olmazsa donanım watchdog'u kartı resetler. Hata
+resetleri art arda gelirse sistem güvenli modda açılır.
 
-Telemetri paketleri AES-128-GCM ile şifrelenecek; değiştirilmiş, tekrar
-gönderilmiş veya yanlış anahtarla üretilmiş paketler reddedilecektir.
+Telemetri paketleri, veriyi hem şifreleyen hem doğrulayan AES-128-GCM ile
+korunur; değiştirilmiş, tekrar gönderilmiş veya yanlış anahtarla üretilmiş
+paketler reddedilir.
+
+Yığınını taşıran veya korunan belleğe yazan görev algılanıp yeniden
+başlatılır. Aşırı akım çeken yükün gücü kesilir ve bir süre sonra yeniden
+verilir.
 
 Radyasyonun yazılıma görünen etkileri hata enjeksiyonuyla taklit edilir.
 Korumalı ve korumasız yapılar aynı koşullar altında karşılaştırılır.
@@ -58,24 +63,21 @@ Korumalı ve korumasız yapılar aynı koşullar altında karşılaştırılır.
 
 Mevcut durum:
 
-Hata tolerans çekirdeği tamamlanmıştır: TMR, oylayıcı, hata düzeltme kodu,
-bellek tarayıcı ve CRC-16 modülleri yazılmış ve test edilmiştir. Masaüstü
-simülatörüyle ilk üç deney yapılmıştır.
+Hata tolerans çekirdeği, iki seviyeli watchdog, alt sistemler, görev
+düzeyinde TMR, şifreli telemetri, hata enjeksiyonu, yörünge senaryosu ve ek
+koruma mekanizmaları yazılmıştır. Yer istasyonunun komut satırı programı ve
+masaüstü arayüzü de hazırdır.
 
-FreeRTOS ve watchdog aşaması sürmektedir. Kilitlenen görevin yazılım
-watchdog'u ile kurtarılması, FreeRTOS'un bilgisayar uyarlamasında test
-edilmiştir. Donanım watchdog'u ve reset kaydı yazılmıştır, kart üzerinde
-doğrulanmaları beklenmektedir. Alt sistemler, görev düzeyinde TMR, şifreli
-telemetri ve yörünge senaryosu sonraki aşamalarda geliştirilecektir.
-
-Bugüne kadarki tüm test ve ölçümler bilgisayarda yapılmıştır. Yazılım henüz
-gerçek kart üzerinde denenmemiştir.
+Bu bölümler bilgisayarda birim testleriyle, FreeRTOS'un bilgisayar
+uyarlamasıyla ve sahte bir uyduyla denenmiştir. Yazılım kart için
+derlenmektedir, ancak henüz gerçek kart üzerinde çalıştırılmamıştır. Donanım
+watchdog'u, sensörler, zamanlama ve enerji ölçümleri kartı beklemektedir.
 
 
 İlk sonuçlar:
 
-Sonuçlar masaüstü simülasyonlarından alınmıştır. Hata oranları, gerçek
-yörüngeye göre bilinçli olarak hızlandırılmıştır.
+Aşağıdaki sonuçlar masaüstü simülasyonlarından alınmıştır. Hata oranları,
+gerçek yörüngeye göre bilinçli olarak hızlandırılmıştır.
 
 Hata düzeltme kodu, 390.000 tek bitlik hatanın tamamını düzeltmiş, 7.410.000
 iki bitlik hatanın tamamını algılamıştır. Üç bitlik hataların yaklaşık
@@ -98,8 +100,8 @@ Donanım ve yazılım:
 
 Hedef kart NUCLEO-F446RE'dir (STM32F446RE, ARM Cortex-M4F). Uçuş yazılımı
 C++17, analiz araçları Python ile yazılmaktadır. Güç ölçümü için INA3221,
-faydalı yük olarak BMP180 sıcaklık ve basınç sensörü kullanılacaktır. Yer
-istasyonu görevini, karta USB ile bağlanan bir bilgisayar üstlenecektir.
+faydalı yük olarak BMP180 sıcaklık ve basınç sensörü kullanılır. Yer
+istasyonu görevini, karta USB ile bağlanan bir bilgisayar üstlenir.
 
 
 Kurulum ve çalıştırma:
@@ -107,6 +109,10 @@ Kurulum ve çalıştırma:
 Git, GCC, CMake, Ninja ve Python 3 gereklidir. Windows için adım adım
 kurulum belgeler/KURULUM.md dosyasında anlatılmıştır. Aşağıdaki komutlar
 proje klasöründe çalıştırılır ve kart gerektirmez.
+
+Dış kütüphaneler (bir kez):
+
+    git submodule update --init
 
 Birim testleri:
 
@@ -125,20 +131,24 @@ Grafikler:
     python -m pip install -r araclar/requirements.txt
     python -m araclar.analiz
 
+Yer istasyonu arayüzü (sahte uyduyla; değerleri uydurmadır):
+
+    python -m testler.yer_istasyonu.sahte_arayuz
+
 
 Klasörler:
 
     kaynak                uçuş yazılımı ve masaüstü simülatörü.
-    testler               birim, analiz ve entegrasyon testleri.
-    araclar               Python araçları.
+    testler               birim, FreeRTOS, yer istasyonu ve kart testleri.
+    araclar               yer istasyonu, senaryo ve analiz araçları.
     olcumler/ham          deneylerin ham verileri.
     olcumler/grafikler    ham veriden üretilen grafikler.
     belgeler              mimari, kararlar, test ve kurulum belgeleri.
     rapor                 bitirme raporu ve şekiller.
     ucuncu_parti          dış kütüphaneler.
 
-Bazı klasörler sonraki aşamalar için ayrılmıştır ve şu anda boştur. Ayrıntılı
-yol haritası PLAN.md dosyasındadır.
+rapor klasörü rapor aşaması için ayrılmıştır ve şu anda boştur. Ayrıntılı yol
+haritası PLAN.md dosyasındadır.
 
 
 Sınırlamalar:
@@ -147,6 +157,6 @@ Hatalar yazılımla üretilmektedir, gerçek radyasyon testi yapılmayacaktır.
 İşlemci yazmaçlarındaki anlık hatalar ve radyasyonun yol açtığı kalıcı hasar
 kapsam dışıdır. Tek işlemci kullanıldığı için görev düzeyindeki yedeklilik
 fiziksel değil, zamansal ve mantıksaldır. Batarya ve güneş paneli simüle
-edilecektir.
+edilir.
 
 Bu çalışma bir prototiptir, uçuşa hazır bir ürün değildir.

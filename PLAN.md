@@ -1,13 +1,21 @@
 # PLAN — Küp Uydu için Hata Toleranslı Gömülü Yazılım
 
-> Kısa tutulan yol haritası. Kararların gerekçesi `belgeler/KARARLAR.md`, tarihler `belgeler/TAKVIM.md`,
-> ölçümler `belgeler/DEGERLENDIRME.md` içinde. Tamamlanan adımın kutusunu `[x]` yap.
+> Projenin yol haritasıdır. Kararların gerekçeleri `belgeler/KARARLAR.md`, ölçüm planı `belgeler/DEGERLENDIRME.md`
+> dosyasındadır. Tamamlanan adımlar `[x]` ile işaretlenir; "Durum" satırı, kartı bekleyen adımların hangi aşamada olduğunu gösterir.
 
-**Hedef kart:** NUCLEO-F446RE (STM32F4, Cortex-M4F) · **Dil:** C++17 (gömülü alt küme) · **RTOS:** FreeRTOS
+**Hedef kart:** NUCLEO-F446RE (STM32F4, Cortex-M4F) · **Dil:** C++17 (gömülü alt küme) · **RTOS** (gerçek zamanlı işletim sistemi): FreeRTOS
 
-**Öncelik:** Faz 0–6 olmazsa olmaz, sonrası zaman kalırsa.
+**Öncelik:** Faz 0–6 zorunludur ("olmazsa olmaz"), sonraki fazlar isteğe bağlıdır ("zaman kalırsa").
 
-**Adım biçimi:** her adımın altında *ne yapılacağı* ve *çıktısı* yazar. Ayrıntılı gerekçe ilgili belgede.
+**Adım biçimi:** Her adımda *yapılacak iş* ve beklenen *çıktı* belirtilir. Ayrıntılı gerekçe ilgili belgededir.
+
+**Risk yönetimi:** Bir faz gecikirse önce isteğe bağlı fazlardan vazgeçilir, zorunlu maddeler korunur. En kapsamlı faz Faz 3'tür;
+gecikme bununla giderilemezse G8 grafiğinin ayrıntıları azaltılır.
+
+**Kart gereksinimi:** Faz 0, 1, 9, 10 ve 12 kart olmadan tamamlanabilir. Diğer fazların ölçümleri kart gerektirir; Faz 11 ek malzeme de ister.
+
+**Faz sonu kontrolü:** Faz testi geçer (`belgeler/TEST.md`), bu dosyadaki kutular güncellenir, yeni kararlar KARARLAR.md'ye yazılır,
+fazın yöntem notu ve grafikleri rapor için ayrılır, ardından merge, etiket ve push yapılır.
 
 ---
 
@@ -20,7 +28,7 @@ cubesat-hata-toleransli-isletim-sistemi/
 ├── CMakeLists.txt           ← kök derleme dosyası
 ├── CMakePresets.json        ← PC, kart ve ölçüm ön ayarları
 ├── .vscode/                 ← önerilen eklentiler ve ayarlar
-├── belgeler/                ← KOD_STANDART, KARARLAR, TAKVIM, MIMARI, TEST, SOZLUK, DEGERLENDIRME, KURULUM, MALZEME_LISTESI
+├── belgeler/                ← KOD_STANDART, KARARLAR, MIMARI, TEST, DEGERLENDIRME, KURULUM
 ├── kaynak/                  ← tüm uçuş yazılımı
 │   ├── ortak/               ← Sonuc türü, ortak tipler, yardımcılar (donanımdan bağımsız)
 │   ├── hata_tolerans/       ← TMR, ECC (Hamming), BellekTarayici (scrubbing), Oylayici
@@ -57,22 +65,25 @@ cubesat-hata-toleransli-isletim-sistemi/
 
 ## Faz 0 — Kurulum ve iskelet
 
-Branch: doğrudan `main` (ilk commit) · Tarih: 20–21 Ara
+Branch: doğrudan `main` (ilk commit)
 
-- [x] **0.1 Araçları kur.** Git, VS Code, MSYS2 (gcc, CMake, Ninja, gdb), Python.
+- [x] **0.1 Araçların kurulumu.** Git, VS Code, MSYS2 (gcc, CMake, Ninja, gdb), Python.
   Çıktı: `gcc`, `cmake`, `ninja`, `python` komutları sürüm yazıyor. (`belgeler/KURULUM.md`)
-- [x] **0.2 Malzemeleri sipariş et.** Kart, INA3221, BMP180, breadboard, kablo, LED, direnç, lojik analizör.
-  Çıktı: sipariş verildi, tahmini teslim tarihi TAKVIM.md'ye not edildi. (`belgeler/MALZEME_LISTESI.md`)
-- [x] **0.3 Repoyu oluştur.** GitHub'da boş repo, iskeleti yerleştir, ilk commit + push.
+- [x] **0.2 Malzemelerin siparişi.** Kart, INA3221, BMP180, breadboard, kablo, LED, direnç, lojik analizör.
+  Çıktı: sipariş verildi, parça listesi yazıldı. (`belgeler/KURULUM.md`)
+- [x] **0.3 Reponun oluşturulması.** GitHub'da boş repo açılır, proje iskeleti yerleştirilir, ilk commit ve push yapılır.
   Çıktı: GitHub'da `main` branch'i ve tüm belgeler görünüyor.
-- [x] **0.4 VS Code'u hazırla.** Önerilen eklentileri yükle, CMake ön ayarı olarak `masaustu-test` seç.
+- [x] **0.4 VS Code'un hazırlanması.** Önerilen eklentiler yüklenir, CMake ön ayarı olarak `masaustu-test` seçilir.
   Çıktı: `sonuc.hpp` açıldığında IntelliSense hata göstermiyor.
 - [x] **0.5 Faz testi.** `cmake --preset masaustu-test`, `cmake --build ...`, `ctest ...`
   Geçme ölçütü: `100% tests passed` (4 test). Etiket: `faz-0-tamam`.
 
 ## Faz 1 — Hata tolerans çekirdeği (yalnızca PC)
 
-Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
+**TMR** (Triple Modular Redundancy) = bir değerin üç kopyada tutulup çoğunluğun doğru kabul edilmesi. **ECC** (Error Correcting Code) =
+veriye eklenen kontrol bitleriyle hataların algılanması ve düzeltilmesi. **Scrubbing** = belleğin düzenli taranıp hataların birikmeden onarılması.
+
+Branch: `faz-1-cekirdek` · Deneyler: D1, D2, D3
 
 - [x] **1.1 Ortak tipler.** `Sonuc` türüne ek olarak `KUPUYDU_DOGRULA` makrosu ve sabit boyutlu yardımcılar.
   Çıktı: `kaynak/ortak/` + testleri.
@@ -95,13 +106,16 @@ Branch: `faz-1-cekirdek` · Tarih: 22–25 Ara · Deneyler: D1, D2, D3
 
 ## Faz 2 — Kartta FreeRTOS ve Watchdog
 
-Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
+**Watchdog** = belirli süre içinde yenilenmezse sistemi kurtaran veya resetleyen zamanlayıcı. **IWDG** (Independent Watchdog), STM32'nin
+kendi saatiyle çalışan donanım watchdog'udur. **Kalp atışı**, görevin çalıştığını bildirdiği düzenli işarettir.
 
-- [ ] **2.1 Kart araçlarını kur.** Derleyici, yükleyici ve hata ayıklayıcı (K-003), STM32CubeMX, ST-LINK driver, STM32 ve Cortex-Debug eklentileri.
+Branch: `faz-2-rtos-watchdog` · Deney: D5
+
+- [ ] **2.1 Kart araçlarının kurulumu.** Derleyici, yükleyici ve hata ayıklayıcı (K-003), STM32CubeMX, ST-LINK driver, STM32 ve Cortex-Debug eklentileri.
   Çıktı: kart takılınca Windows'ta "STLink Virtual COM Port" görünüyor.
-- [x] **2.2 CubeMX projesi.** Saat, UART2 (sanal COM), LED, IWDG, RTC (yedek register'lar için) ayarla; CMake projesi üret.
+- [x] **2.2 CubeMX projesi.** Saat, UART2 (sanal COM), LED, IWDG, RTC (yedek register'lar için) ayarlanır; CMake projesi üretilir.
   Çıktı: `kaynak/platform/stm32f4/` altında üretilen kod, `stm32` ön ayarı CMakePresets.json'da.
-- [ ] **2.3 İlk ışık.** LED yakıp söndür, UART'tan "merhaba" bas, VS Code'dan breakpoint ile durdur.
+- [ ] **2.3 İlk çalıştırma.** LED yakılıp söndürülür, UART'tan "merhaba" yazdırılır, program VS Code'dan breakpoint ile durdurulur.
   Çıktı: derle, yükle, hata ayıkla zinciri çalışıyor.
   Durum: kod ve ayarlar hazır, kartta denenecek.
 - [ ] **2.4 FreeRTOS (statik bellek).** `configSUPPORT_DYNAMIC_ALLOCATION = 0`, iki deneme görevi.
@@ -119,7 +133,7 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
 - [ ] **2.8 Reset kaydı.** Reset nedeni ve boot sayacı RTC yedek register'larında; N hızlı reset sonrası güvenli mod.
   Çıktı: her açılışta log'da reset nedeni ve sayaç.
   Durum: RTC register'larına bağlandı, açılışta log'a yazılıyor; mantığı PC'de test edildi. Kartta doğrulanacak.
-- [ ] **2.9 İlk hata enjektörü.** UART komutuyla: görevi sonsuz döngüye sok, bloke et, HardFault üret.
+- [ ] **2.9 İlk hata enjektörü.** UART komutuyla görev sonsuz döngüye sokulur, bloke edilir veya HardFault üretilir.
   Ek: denetleyiciyi durduran komut (2.7'nin kart doğrulaması).
   Ek: hızlı reset sayacını sıfırlayan komut. Yoksa 2.10'daki 30 donanım reseti kartı üçüncüsünde güvenli moda sokar.
   Çıktı: üç hata türü komutla tetiklenebiliyor.
@@ -130,7 +144,7 @@ Branch: `faz-2-rtos-watchdog` · Tarih: 26–29 Ara · Deney: D5
 
 ## Faz 3 — Alt sistemler ve görev TMR
 
-Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
+Branch: `faz-3-alt-sistemler` · Deneyler: D4, D8
 
 - [ ] **3.1 Driver arayüzleri.** `II2c`, `IGpio`, `IUart` ve STM32 HAL ile gerçeklemeleri; PC için sahte sürümleri.
   Çıktı: aynı arayüz kartta ve PC testinde kullanılıyor.
@@ -160,9 +174,12 @@ Branch: `faz-3-alt-sistemler` · Tarih: 30 Ara–2 Oca · Deneyler: D4, D8
 
 ## Faz 4 — Şifreli telemetri
 
-Branch: `faz-4-guvenlik` · Tarih: 2–3 Oca · Deney: D7
+**AES-GCM** = veriyi hem şifreleyen hem de değiştirilip değiştirilmediğini doğrulayan yöntem. **Nonce** = her pakette yalnızca bir kez
+kullanılan sayı. **Replay** = kaydedilmiş geçerli bir paketin yeniden gönderilmesiyle yapılan saldırı.
 
-- [x] **4.1 mbedTLS ekle.** `ucuncu_parti/` altına submodule; yalnızca AES ve GCM açık bir yapılandırma dosyası.
+Branch: `faz-4-guvenlik` · Deney: D7
+
+- [x] **4.1 mbedTLS'in eklenmesi.** `ucuncu_parti/` altına submodule; yalnızca AES ve GCM açık bir yapılandırma dosyası.
   Çıktı: Flash artışı ölçüldü ve not edildi (D6 için). (bkz. KARARLAR K-034)
 - [x] **4.2 `GuvenliKanal`.** Şifrele/çöz; nonce = cihaz kimliği + sayaç; başlık AAD olarak doğrulanır.
   Çıktı: NIST GCM test vektörleriyle PC'de birim testli. (bkz. KARARLAR K-035)
@@ -179,9 +196,12 @@ Branch: `faz-4-guvenlik` · Tarih: 2–3 Oca · Deney: D7
 
 ## Faz 5 — Hata enjeksiyonu kampanyası ve ölçümler
 
-Branch: `faz-5-olcumler` · Tarih: 4–6 Oca · Deneyler: D6, D9
+**SEU** ve **MBU** = tek bir parçacığın bellekte sırasıyla bir ve birden çok biti değiştirmesi. **SAA** (Güney Atlantik Anomalisi) =
+radyasyonun yoğun olduğu bölge. **Seed** = rastgele dizinin başlangıç değeri; aynı seed aynı hataları üretir.
 
-- [ ] **5.1 Enjektörü tamamla.** SEU/MBU bit çevirme; hedef bölge, oran ve seed komutla verilir; her enjeksiyon log'lanır.
+Branch: `faz-5-olcumler` · Deneyler: D6, D9
+
+- [ ] **5.1 Enjektörün tamamlanması.** SEU/MBU bit çevirme; hedef bölge, oran ve seed komutla verilir; her enjeksiyon log'lanır.
   Çıktı: aynı seed ile iki koşu aynı enjeksiyon dizisini üretiyor.
   Durum: enjektörün hedefi olacak ECC'li bölge, tarama görevi ve bit çeviren enjektör yazıldı (K-039, K-040). Çıktı PC'de gerçek FreeRTOS ile sağlandı, kart bekliyor.
 - [ ] **5.2 Koruma anahtarları.** TMR, ECC/scrubbing ve yazılım watchdog'u derleme bayrağıyla kapatılabilir.
@@ -196,26 +216,26 @@ Branch: `faz-5-olcumler` · Tarih: 4–6 Oca · Deneyler: D6, D9
 - [ ] **5.5 D9 kampanyası.** Aynı seed ile korumasız ve korumalı, en az 1'er saat.
   Çıktı: G9, T3.
   Durum: kampanya betiği, karttaki hakem görevi, G9 ve T3 hazır, sahte uyduyla denendi (K-044). İki koşu kart bekliyor.
-- [ ] **5.6 Tüm grafikleri yeniden üret.** Tek komutla `olcumler/grafikler/` baştan oluşturuluyor.
+- [ ] **5.6 Tüm grafiklerin yeniden üretilmesi.** Tek komutla `olcumler/grafikler/` baştan oluşturuluyor.
   Çıktı: DEGERLENDIRME §6 tablosundaki tüm kalemler mevcut.
 - [ ] **5.7 Faz testi.** Her CSV'de meta veri (commit, seed, yapılandırma) var, başarı ölçütleri kontrol edildi.
   Merge + `faz-5-tamam`.
 
 ## Faz 6 — Rapor ve sunum
 
-Branch: `faz-6-rapor` · Tarih: 6–8 Oca
+Branch: `faz-6-rapor`
 
 - [ ] **6.1 Rapor iskeleti.** Giriş, literatür (radyasyon etkileri, TMR, ECC), mimari, yöntem, sonuçlar, sınırlamalar.
 - [ ] **6.2 Sonuçlar bölümü.** Her grafik için: ne gösteriyor, beklentiyle örtüşüyor mu, neden.
-- [ ] **6.3 Sınırlamalar.** DEGERLENDIRME §7'deki notları genişlet.
-- [ ] **6.4 Sunum ve canlı demo.** Kartta hata enjekte et, yer istasyonunda kurtarmayı canlı göster.
+- [ ] **6.3 Sınırlamalar.** DEGERLENDIRME §7'deki notlar genişletilir.
+- [ ] **6.4 Sunum ve canlı demo.** Kartta hata enjekte edilir, kurtarma yer istasyonunda canlı gösterilir.
 - [ ] **6.5 Teslim.** Son merge, `v1.0` etiketi, readme.txt güncel.
 
 ## Faz 7 — Yer istasyonu arayüzü (PySide6) — zaman kalırsa
 
-Branch: `faz-7-arayuz` · Tarih: Faz 5 bittiyse 6 Oca · Amaç: sunumda canlı demo
+Branch: `faz-7-arayuz` · Ne zaman: Faz 5'ten sonra · Amaç: sunumda canlı demo
 
-Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gibi kullanılır, üstüne yalnızca pencere giydirilir.
+Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gibi kullanılır, üzerine yalnızca pencere katmanı eklenir.
 
 - [x] **7.1 Arka plan okuyucu.** Seri portu tek bir arka plan iş parçacığı (thread) okur, paketleri Qt'nin olay kuyruğuna koyar.
   Pencere yalnızca kuyruktan alır. Çıktı: pencere meşgulken de bağlantı kopmuyor, paket kaybolmuyor. (bkz. KARARLAR K-014)
@@ -225,7 +245,7 @@ Bu faz yeni bir veri işi içermez: Faz 3–4'te yazılan `cekirdek/` olduğu gi
 - [x] **7.3 Hata tolerans paneli.** ECC düzeltme sayacı, TMR uyuşmazlık sayacı, watchdog kurtarma ve reset sayısı.
   Çıktı: sayaçlar telemetriyle birlikte artıyor.
   Durum: sahte uyduyla denendi (K-046). Gerçek kartla görülmesi bekleniyor.
-- [x] **7.4 Komut ve enjeksiyon kontrolleri.** Mod değiştir, "hata enjekte et" (tür, bit sayısı, seed), senaryoyu başlat.
+- [x] **7.4 Komut ve enjeksiyon kontrolleri.** Mod değiştirme, hata enjeksiyonu (tür, bit sayısı, seed), senaryo başlatma.
   Çıktı: butona basınca kart komutu alıyor, sayaç artışı grafikte görünüyor.
   Durum: sahte uyduyla denendi (K-047). Gerçek kartla görülmesi bekleniyor.
 - [x] **7.5 Güvenlik durumu.** Son paketin doğrulama sonucu, reddedilen paket sayısı, son nonce sayacı.
@@ -249,7 +269,8 @@ Branch: `faz-8-ek-koruma` · Süre: 1 gün · Ne zaman: Faz 5'ten sonra · Ek ma
   Çıktı: yasak bölgeye yazma denemesi MemManage hatası üretiyor ve kurtarılıyor. (bkz. KARARLAR K-052)
   Durum: yazıldı, yasak yazmanın durdurulduğu ve görevin kurtarıldığı PC'de Windows'un sayfa korumasıyla test edildi, kart için derleniyor.
   Kartı bekliyor: `hata yaz kod` ve `hata yaz kritik` komutlarıyla gerçek MPU ve MemManage hatası.
-- [ ] **8.3 Latch-up taklidi.** INA3221'in ilgili kanalındaki akım eşiği aşınca güç birimi ilgili yükü (LED) kapatır, bekler, tekrar açar.
+- [ ] **8.3 Latch-up taklidi.** **Latch-up** (SEL) = parçacık çarpan devrenin, gücü kesilene kadar aşırı akım çekmesi.
+  INA3221'in ilgili kanalındaki akım eşiği aşınca güç birimi ilgili yükü (LED) kapatır, bekler, tekrar açar.
   Çıktı: "aşırı akım" komutuyla tetiklenen olayda yük kapanıp açılıyor, olay telemetride görünüyor. (bkz. KARARLAR K-053)
   Durum: yazıldı, yükün kesilip yeniden açıldığı ve olayın telemetriyle geldiği PC'de test edildi, kart için derleniyor. Kartı bekliyor:
   `hata akim 2` komutuyla LED'in sönüp yanması ve yüklerin INA3221 ile ölçülen gerçek akımı.
@@ -264,7 +285,7 @@ Branch: `faz-8-ek-koruma` · Süre: 1 gün · Ne zaman: Faz 5'ten sonra · Ek ma
 
 Branch: `faz-9-kanal` · Süre: yarım gün · Ne zaman: Faz 4'ten sonra (LoRa gerekmez)
 
-**BER** (Bit Error Rate) = kanalda bitlerin ne oranda bozulduğu. Telsiz hattının ne kadar "gürültülü" olduğunun ölçüsü.
+**BER** (Bit Error Rate) = kanalda bitlerin ne oranda bozulduğu. Telsiz hattındaki gürültünün etkisini gösterir.
 
 - [x] **9.1 Kanal hatası taklitçisi.** Yer istasyonu çekirdeğine, gelen baytlarda verilen BER oranıyla bit çeviren bir ara katman.
   Çıktı: BER ve seed parametreyle veriliyor, aynı seed aynı hatayı üretiyor. (bkz. KARARLAR K-049)
@@ -274,33 +295,37 @@ Branch: `faz-9-kanal` · Süre: yarım gün · Ne zaman: Faz 4'ten sonra (LoRa g
   Çıktı: `olcumler/grafikler/G7.png`; DEGERLENDIRME §6'da G7 "olmazsa olmaz" tablosuna alınabilir.
 - [ ] **9.4 Faz testi.** Ölçüm ile teori aynı eğilimi gösteriyor; sapma varsa raporda nedeni yazılı. Merge + `faz-9-tamam`.
   Durum: faz testi ve bütün PC testleri geçti, ölçüm teoriyle uyuşuyor. Merge, alttaki fazlar `main`'e girince yapılacak; onlar kartı bekliyor.
+- [x] **9.5 Belge düzenleme.** Plan tarihleri ve yalnızca geliştirme sürecine ait belgeler çıkarılır; kalan belgeler resmî, akademik ve
+  lisans düzeyinde anlaşılır bir dille gözden geçirilir.
+  Çıktı: belgeler güncel durumu anlatıyor, terimler ilk geçtiği yerde açıklanıyor, sayılar ve kararlar değişmedi.
+  Durum: tamamlandı. Dosyalar üst üste açılmış branch'lerde ayrışmasın diye `faz-8-ek-koruma` branch'inde yapıldı.
 
 ## Faz 10 — Otomatik test ve kod kalitesi — zaman kalırsa
 
 Branch: `faz-10-ci` · Süre: yarım gün · Ne zaman: Faz 1 bittikten sonra herhangi bir boşlukta (kart gerekmez)
 
-**CI (Continuous Integration)** = her push'ta GitHub'ın testleri senin yerine otomatik çalıştırması. Raporda "kod kalitesi" kanıtı olur.
+**CI (Continuous Integration)** = her push'ta testlerin GitHub tarafından otomatik çalıştırılması. Raporda kod kalitesinin kanıtı olarak kullanılır.
 
-- [ ] **10.1 GitHub Actions iş akışı.** `.github/workflows/birim_testler.yml`: Ubuntu üzerinde `masaustu-test` ön ayarını derle ve `ctest` çalıştır.
+- [ ] **10.1 GitHub Actions iş akışı.** `.github/workflows/birim_testler.yml`: Ubuntu üzerinde `masaustu-test` ön ayarı derlenir ve `ctest` çalıştırılır.
   Çıktı: GitHub'da her commit'in yanında yeşil tik veya kırmızı çarpı görünüyor.
 - [ ] **10.2 clang-tidy.** `.clang-tidy` dosyası (KOD_STANDART kurallarına uygun kontroller) ve CI'da çalıştırma.
   Çıktı: yasaklı yapılar (`new`, `malloc`, düz `enum` vb.) otomatik yakalanıyor.
 - [ ] **10.3 Rozet.** README'ye test durumu rozeti.
   Çıktı: README açılınca testlerin son durumu görünüyor.
-- [ ] **10.4 Faz testi.** Bilerek bozulan bir testle push et, CI'ın kırmızıya döndüğünü gör, düzelt.
+- [ ] **10.4 Faz testi.** Bilerek bozulan bir testle push yapılır, CI'ın kırmızıya döndüğü görülür, test düzeltilir.
   Merge + `faz-10-tamam`.
 
 ## Faz 11 — Kablosuz haberleşme (LoRa) — zaman kalırsa
 
-Branch: `faz-11-lora` · Süre: 1,5 gün · Ne zaman: Faz 5'ten sonra · **Ek malzeme gerekir** (MALZEME_LISTESI "Zaman kalırsa" bölümü)
+Branch: `faz-11-lora` · Süre: 1,5 gün · Ne zaman: Faz 5'ten sonra · **Ek malzeme gerekir:** iki SX1278 (Ra-02, 433 MHz) modülü ve anteni, bir CP2102 dönüştürücü
 
 **LoRa** = uzun mesafe, düşük hızlı ve düşük güçlü bir telsiz teknolojisi. Gerçek küp uydularda da kullanılıyor.
 
 - [ ] **11.1 Kablolama ve SPI driver.** SX1278 modülü karta SPI ile bağlanır; `ISpi` arayüzü ve HAL gerçeklemesi.
   Çıktı: modülün sürüm register'ı okunabiliyor.
-- [ ] **11.2 `ILoraRadyo` arayüzü ve SX1278 driver'ı.** Gönder, al, frekans ve güç ayarı.
+- [ ] **11.2 `ILoraRadyo` arayüzü ve SX1278 driver'ı.** Gönderme, alma, frekans ve güç ayarı.
   Çıktı: iki modül arasında ham paket gidip geliyor.
-- [ ] **11.3 Haberleşme katmanını bağla.** `Haberlesme` sınıfı `IUart` yerine `ILoraRadyo` ile de çalışır; paket formatı ve şifreleme değişmez.
+- [ ] **11.3 Haberleşme katmanının bağlanması.** `Haberlesme` sınıfı `IUart` yerine `ILoraRadyo` ile de çalışır; paket formatı ve şifreleme değişmez.
   Çıktı: aynı telemetri kablosuz geliyor ve yer istasyonunda çözülüyor.
 - [ ] **11.4 Yer istasyonu tarafı.** İkinci LoRa modülü CP2102 ile PC'ye bağlanır; `cekirdek/` yalnızca port adını değiştirir.
   Çıktı: PySide6 arayüzü (Faz 7 yapıldıysa) kablosuz veriyi gösteriyor.
@@ -311,13 +336,13 @@ Branch: `faz-11-lora` · Süre: 1,5 gün · Ne zaman: Faz 5'ten sonra · **Ek ma
 
 Branch: `faz-12-qemu` · Süre: 1–2 gün · Ne zaman: en son, diğer her şey bittiyse
 
-**QEMU** = bilgisayarda bir işlemciyi taklit eden program. Kart olmadan gömülü kodu çalıştırmayı sağlar. Bizim kartı birebir
-taklit etmediği için ayrı bir platform portu gerekiyor; en sona bu yüzden kaldı (bkz. KARARLAR K-005).
+**QEMU** = bilgisayarda bir işlemciyi taklit eden program. Gömülü kodun kart olmadan çalıştırılmasını sağlar. Kullanılan kartı
+birebir taklit etmediği için ayrı bir platform uyarlaması (port) gerekir; bu nedenle son sıraya alınmıştır (bkz. KARARLAR K-005).
 
-- [ ] **12.1 QEMU kurulumu ve hedef seçimi.** QEMU'nun desteklediği bir Cortex-M kartı seçilir (FreeRTOS demosu `mps2-an385` için var; bizim işlemcimize yakın Cortex-M4 için `mps2-an386`).
+- [ ] **12.1 QEMU kurulumu ve hedef seçimi.** QEMU'nun desteklediği bir Cortex-M kartı seçilir (FreeRTOS demosu `mps2-an385` için var; kullanılan işlemciye yakın Cortex-M4 için `mps2-an386`).
   Çıktı: FreeRTOS'un resmî QEMU demosu çalışıyor.
 - [ ] **12.2 `platform/qemu/` portu.** UART ve zamanlayıcı için ince bir platform katmanı; çekirdek ve alt sistemler değişmez.
-  Çıktı: uygulamamız QEMU'da açılıp telemetri basıyor (sensörler sahte).
-- [ ] **12.3 CI'a ekle.** Faz 10 yapıldıysa, QEMU testi GitHub Actions'ta da çalışır.
+  Çıktı: uygulama QEMU'da açılıp telemetri basıyor (sensörler sahte).
+- [ ] **12.3 CI'a eklenmesi.** Faz 10 yapıldıysa, QEMU testi GitHub Actions'ta da çalışır.
   Çıktı: her push'ta kartsız entegrasyon testi.
 - [ ] **12.4 Faz testi.** Watchdog ve TMR senaryolarından biri QEMU'da da geçiyor. Merge + `faz-12-tamam`.

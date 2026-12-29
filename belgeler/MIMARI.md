@@ -1,7 +1,7 @@
 # Mimari
 
-> Modüllerin nasıl bir araya geldiğini anlatır. Ayrıntılar fazlar ilerledikçe dolacak; şimdilik iskelet ve ilkeler.
-> Diyagramlar Mermaid ile yazıldı, VS Code'da "Markdown Preview Mermaid Support" eklentisiyle görünür.
+> Yazılımın katmanlarını, görevlerini, koruma düzenini ve paket biçimini tanımlar. Kararların gerekçeleri KARARLAR.md dosyasındadır.
+> Diyagramlar Mermaid ile yazılmıştır; GitHub'da doğrudan, VS Code'da "Markdown Preview Mermaid Support" eklentisiyle görünür.
 
 ## 1. Katmanlar
 
@@ -29,22 +29,25 @@ flowchart TB
     Uygulama --> Servis --> Soyutlama --> Platform
 ```
 
-**Kural:** Ok yalnızca aşağı doğru. Üst katman alt katmanı bilir, alt katman üst katmanı bilmez.
-*Neden:* `hata_tolerans` ve `alt_sistemler` içindeki kod STM32'yi hiç bilmediği için PC'de olduğu gibi derlenip test edilir.
+**Kural:** Bağımlılık yalnızca aşağı yönlüdür: üst katman alt katmanı kullanır, alt katman üst katmanı bilmez.
+*Neden:* `hata_tolerans` ve `alt_sistemler` içindeki kod STM32'ye bağımlı olmadığı için PC'de değiştirilmeden derlenip test edilir.
 
-## 2. Görevler (taslak)
+## 2. Görevler
+
+Görev (task), FreeRTOS'un önceliğine göre çalıştırdığı bağımsız iş parçacığıdır. TMR (Triple Modular Redundancy), aynı işin üç kez
+yapılıp çoğunluğun doğru kabul edilmesidir. Kalp atışı, görevin çalıştığını denetleyiciye bildirdiği işarettir.
 
 | Task | Öncelik | Periyot | Görevi | Kalp atışı |
 |------|:-------:|:-------:|--------|:----------:|
-| `DenetleyiciTask` | En yüksek | 100 ms | Kalp atışlarını kontrol et, IWDG'yi besle | Hayır |
-| `GucTask` ×3 (TMR) | Yüksek | 500 ms | Aynı ölçümden mod kararı ver (üç kopya) | Evet |
-| `GucOylayiciTask` | Yüksek | 500 ms | Gücü ölç, üç kararı oyla, modu uygula | Evet |
-| `HaberlesmeTask` | Orta | Olay tabanlı, telemetri 1 s | Komut al, durum ve ölçüm paketlerini gönder | Evet |
-| `FaydaliYukTask` | Orta | 1 s | Yük açıksa sensörü oku, ölçümü telemetri kuyruğuna koy | Evet |
-| `BellekTaramaTask` | Düşük | 100 ms, tam tur 10 s | ECC'li bölgeyi tara, düzelt, kurtarılamayanı yeniden yaz (K-039) | Evet |
-| `HataEnjektoruTask` | Düşük | Komutla | Deney sırasında hata enjekte et (uçuş derlemesinde yok) | Hayır |
+| `DenetleyiciTask` | En yüksek | 100 ms | Kalp atışlarını denetler, IWDG'yi (donanım watchdog'u) besler | Hayır |
+| `GucTask` ×3 (TMR) | Yüksek | 500 ms | Aynı ölçümden mod kararı verir (üç kopya) | Evet |
+| `GucOylayiciTask` | Yüksek | 500 ms | Gücü ölçer, üç kararı oylar, modu uygular | Evet |
+| `HaberlesmeTask` | Orta | Olay tabanlı, telemetri 1 s | Komutları alır, durum ve ölçüm paketlerini gönderir | Evet |
+| `FaydaliYukTask` | Orta | 1 s | Yük açıksa sensörü okur, ölçümü telemetri kuyruğuna koyar | Evet |
+| `BellekTaramaTask` | Düşük | 100 ms, tam tur 10 s | ECC'li (hata düzeltme kodlu) bölgeyi tarar ve düzeltir, kurtarılamayan kelimeyi yeniden yazar (K-039) | Evet |
+| `HataEnjektoruTask` | Düşük | Komutla | Deney sırasında hata enjekte eder (uçuş derlemesinde yoktur) | Hayır |
 
-`DenetleyiciTask`, karar mantığını tutan `TaskDenetleyici`'yi çalıştırır. Öncelik ve zaman aşımı kuralları K-022'de.
+`DenetleyiciTask`, karar mantığını tutan `TaskDenetleyici`'yi çalıştırır. Öncelik ve zaman aşımı kuralları K-022'dedir.
 
 ## 3. Watchdog hiyerarşisi
 
@@ -58,17 +61,19 @@ flowchart LR
     IWDG -- "TaskDenetleyici de çökerse" --> R2[Tüm sistemi resetle]
 ```
 
-İki seviye neden? Tek bir görev kilitlendiğinde tüm sistemi resetlemek pahalıdır (diğer görevlerin işi de kesilir).
-Önce görevi kurtarmayı deneriz. Yığın taşması görevin koruma bölgesini aştıysa kart doğrudan resetlenir (K-051). Korunan belleğe yazma kritik bölgede veya kesmede olduysa da öyledir (K-052). Denetleyicinin kendisi çökerse donanım devreye girer. D5 bu ikisini karşılaştırır.
+Tek bir görev kilitlendiğinde bütün sistemi resetlemek, sağlıklı görevlerin işini de keser. Bu nedenle koruma iki seviyelidir ve
+önce yalnızca ilgili görev kurtarılır. Yığın taşması görevin koruma bölgesini aştıysa kart doğrudan resetlenir (K-051).
+Korunan belleğe yazma kritik bölgede veya kesmede olduysa da kart resetlenir (K-052).
+Denetleyicinin kendisi çökerse donanım watchdog'u devreye girer. İki seviye D5 deneyinde karşılaştırılır.
 
-Reset sonrası: reset nedeni ve boot sayacı reset'e dayanıklı bir alanda (RTC yedek register'ları) tutulur.
+Reset sonrasında kullanılmak üzere reset nedeni ve boot sayacı reset'e dayanıklı bir alanda (RTC yedek register'ları) tutulur.
 Paket sayacının dönemi ayrıca Flash'ta işaretlenir, çünkü güç kesintisinde de kaybolmamalıdır (K-036).
-Kısa sürede N kez reset olursa sistem **güvenli moda** açılır (yalnızca güç ve haberleşme). Sınırlar K-019'da.
+Kısa sürede N kez reset olursa sistem **güvenli modda** açılır (yalnızca güç ve haberleşme). Sınırlar K-019'dadır.
 
-## 4. Kritik değişkenler (TMR ile korunacak)
+## 4. Kritik değişkenler
 
-Fazlarda güncellenecek. Şimdiki liste: güç modu, güç modu sınırı, faydalı yük isteği, batarya enerjisi, boot sayacı, görev sağlık bayrakları, telemetri
-nonce sayacı. Batarya eşikleri değişmediği için Flash'ta durur (K-028).
+TMR ile korunan değişkenler: güç modu, güç modu sınırı, faydalı yük isteği, batarya enerjisi, boot sayacı, görev sağlık bayrakları, telemetri
+nonce sayacı (her pakette bir kez kullanılan sayı). Batarya eşikleri değişmediği için Flash'ta durur (K-028).
 
 Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin paylaştığı değişken `PaylasilanTmr` ile tutulur (K-018).
 
@@ -78,14 +83,14 @@ Aşırı akım çeken yükü güç birimi keser, bekler ve yeniden açar; bu kar
 
 ## 5. Telemetri paketi
 
-Sürüm 2, şifreli (K-037). Sınır baytı sıfırdır ve COBS sayesinde paketin içinde hiç geçmez:
+Sürüm 2, şifreli (K-037). Sınır baytı sıfırdır; COBS (paketin içindeki sıfırları kaldıran kodlama) sayesinde paketin içinde hiç geçmez:
 
 ```
 | 00 | COBS( sürüm 1B | tür 1B | cihaz 4B | sayaç 8B | şifreli yük 0-64B | etiket 16B | CRC16 2B ) | 00 |
               başlık: şifresiz, etiketle korunur        nonce = cihaz + sayaç = 12 bayt
 ```
 
-- **Başlık** şifrelenmez ama GCM'in "ek doğrulanmış veri" (AAD) alanına verilir: okunabilir, değiştirilemez.
+- **Başlık** şifrelenmez ama AES-GCM'in (veriyi şifreleyen ve doğrulayan yöntem) "ek doğrulanmış veri" (AAD) alanına verilir: okunabilir, değiştirilemez.
 - **Cihaz** gönderenin kimliğidir: uydu 1, yer istasyonu 2. Her uç yalnızca karşı ucun paketini açar.
 - **CRC** hattaki gürültüyü, **etiket** kasıtlı değişikliği yakalar. Telemetride ikisi ayrı sayılır (bozuk ve reddedilen).
 - **Komutların yükü** uydunun şimdiki dönemiyle (4B) başlar; aşağıdaki tabloda gösterilmez.

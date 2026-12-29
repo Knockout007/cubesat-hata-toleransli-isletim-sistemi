@@ -1,14 +1,14 @@
 # Kod Standardı
 
-> Bu standardın tek amacı var: **altı ay sonra koda bakan kişi (sen dahil) neyin neden yapıldığını anlasın**
-> ve gömülü sistemde sürpriz yaşanmasın. Her kuralın yanında kısa bir "neden" var.
+> Bu standart, kodu sonradan inceleyen kişinin neyin neden yapıldığını anlayabilmesini ve gömülü sistemin öngörülebilir
+> davranmasını amaçlar. Kuralların yanında kısa gerekçeleri verilmiştir.
 
 ---
 
 ## 1. Dil ve derleyici ayarları
 
 - **C++17**, gömülü alt küme. Derleyici bayrakları: `-fno-exceptions -fno-rtti -Wall -Wextra -Wpedantic -Werror`.
-- FreeRTOS ve STM32 HAL **C** olarak kalır. Biz onları ince C++ sınıflarıyla sararız (`kaynak/rtos/`, `kaynak/platform/`).
+- FreeRTOS ve STM32 HAL **C** olarak kalır; ince C++ sınıflarıyla sarılır (`kaynak/rtos/`, `kaynak/platform/`).
 
 | Kullanılmaz | Neden | Yerine |
 |-------------|-------|--------|
@@ -19,22 +19,22 @@
 | Özyineleme (recursion) | Yığın (stack) kullanımı önceden hesaplanamaz | Döngü |
 | `#define` ile sabit | Türü yoktur, hata ayıklayıcıda görünmez | `constexpr` |
 
-**C# ile farkı (kafanda tut):** Garbage collector yok. Bir nesneyi kim oluşturduysa ömründen o sorumlu.
-Biz bunu kolaylaştırmak için tüm büyük nesneleri **program başında bir kez, statik olarak** oluşturuyoruz.
+**Nesne ömrü:** C++'ta kullanılmayan belleği kendiliğinden toplayan bir mekanizma (garbage collector) yoktur; nesnenin ömründen onu
+oluşturan kod sorumludur. Bunu kolaylaştırmak için büyük nesneler **program başında bir kez, statik olarak** oluşturulur.
 
 ---
 
 ## 2. İsimlendirme
 
-**Türkçe yazıyoruz ama yalnızca ASCII harflerle:** `ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u`.
-*Neden:* Derleyici UTF-8 isimleri kabul etse de linker haritası, hata ayıklayıcı ve bazı araçlar bozuluyor.
+**İsimler Türkçedir ve yalnızca ASCII harflerle yazılır:** `ç→c, ğ→g, ı→i, ö→o, ş→s, ü→u`.
+*Neden:* Derleyici UTF-8 isimleri kabul etse de linker haritası, hata ayıklayıcı ve bazı araçlar bu isimleri doğru göstermez.
 Yorumlar ve belgeler tam Türkçe karakterli yazılır (dosyalar UTF-8).
 
 | Öğe | Kural | Örnek |
 |-----|-------|-------|
 | Klasör ve dosya | `kucuk_harf_alt_cizgi` | `hata_tolerans/tmr_degisken.hpp` |
 | Sınıf, struct, enum | `PascalCase` | `GucYonetimi`, `TmrDegisken`, `enum class GucModu` |
-| Arayüz (saf sanal sınıf) | `I` + `PascalCase` (C#'taki gibi) | `ISensor`, `IUart` |
+| Arayüz (saf sanal sınıf) | `I` + `PascalCase` | `ISensor`, `IUart` |
 | Metot ve fonksiyon | `camelCase` | `oku()`, `modDegistir()` |
 | Yerel değişken, parametre | `camelCase` | `olculenAkim` |
 | Üye değişken | `m_` + `camelCase` | `m_kopyalar` |
@@ -44,7 +44,7 @@ Yorumlar ve belgeler tam Türkçe karakterli yazılır (dosyalar UTF-8).
 
 ### Yerelleştirilmeyen terimler
 
-Yerleşik İngilizce terimleri çevirmiyoruz, çevirince komik ve anlaşılmaz oluyor:
+Yerleşik İngilizce terimler, çevirileri anlaşılırlığı azalttığı için olduğu gibi kullanılır:
 `task, driver, buffer, watchdog, mutex, queue, callback, ISR, log, scrub, hash, nonce, payload` (ama "faydalı yük"
 klasör adında kalır), `HAL, GPIO, UART, I2C, SPI, DMA, TMR, ECC, CRC`.
 Örnek: `GucTask`, `UartDriver`, `RingBuffer`, `TaskDenetleyici`.
@@ -53,8 +53,8 @@ klasör adında kalır), `HAL, GPIO, UART, I2C, SPI, DMA, TMR, ECC, CRC`.
 
 ## 3. Dosya başlığı (docstring) — her dosyada zorunlu
 
-Her `.hpp` ve `.cpp` dosyası Doxygen uyumlu bir başlıkla başlar. *Neden:* Dosyayı açan kişi ilk 15 satırda
-"bu ne, neden var, neye bağlı" sorularının cevabını almalı. Doxygen ileride bundan otomatik belge üretebilir.
+Her `.hpp` ve `.cpp` dosyası Doxygen uyumlu bir başlıkla başlar. *Neden:* Dosyanın ne olduğu,
+neden var olduğu ve neye bağlı olduğu ilk satırlarda görülmelidir. Doxygen bu başlıklardan otomatik belge üretebilir.
 
 ```cpp
 /**
@@ -72,7 +72,7 @@ Her `.hpp` ve `.cpp` dosyası Doxygen uyumlu bir başlıkla başlar. *Neden:* Do
 
 ## 4. Fonksiyon açıklamaları — satır içi yorum
 
-Fonksiyonlar, bildirimlerinin hemen üstünde `//` yorumlarıyla açıklanır. İçeriği şu sırayla yaz:
+Fonksiyonlar, bildirimlerinin hemen üstünde `//` yorumlarıyla açıklanır. İçerik şu sırayla yazılır:
 **ne yapar → parametreler (gerekirse) → ne döner → dikkat edilecek nokta.**
 
 ```cpp
@@ -95,16 +95,16 @@ Fonksiyon **gövdesinde** ise yalnızca "neden"i açıklayan yorum yazılır, "n
 
 ## 5. Nesne yönelimli tasarım kuralları
 
-C++ ile C#'a en yakın şekilde OOP yapıyoruz, ama gömülü sistemin sınırları içinde.
+Kod, gömülü sistemin sınırları içinde nesne yönelimli (OOP) olarak tasarlanır.
 
-1. **Arayüzle programla.** Donanıma dokunan her şeyin bir arayüzü var (`IUart`, `II2c`, `ISensor`).
+1. **Arayüzle programlama.** Donanıma erişen her bileşenin bir arayüzü vardır (`IUart`, `II2c`, `ISensor`).
    *Neden:* Kartta gerçek driver, PC'de sahte (mock) driver takılır. Aynı iş mantığı iki yerde de test edilir.
-2. **Bağımlılıkları kurucudan ver** (dependency injection). Sınıf ihtiyaç duyduğu nesneyi kendisi yaratmaz:
+2. **Bağımlılıklar kurucudan verilir** (dependency injection). Sınıf ihtiyaç duyduğu nesneyi kendisi yaratmaz:
    ```cpp
-   GucYonetimi guc(ina3221Driver, yukAnahtarlari);   // C#'taki constructor injection ile aynı fikir
+   GucYonetimi guc(ina3221Driver, yukAnahtarlari);
    ```
 3. **Kalıtım derinliği en fazla 2.** `ISensor → Bmp180Driver` yeterli. Derin hiyerarşi gömülüde takibi zorlaştırır.
-4. **Sanal fonksiyon serbest, ama sıcak döngüde dikkatli ol.** Her sanal çağrı bir dolaylı atlamadır. Saniyede
+4. **Sanal fonksiyon kullanılabilir, sık çalışan döngülerde dikkat edilir.** Her sanal çağrı bir dolaylı atlamadır. Saniyede
    binlerce kez çağrılan küçük fonksiyonlarda (ör. TMR okuma) şablon (`template`) tercih edilir.
 5. **Donanım temsil eden sınıflar kopyalanamaz.** Aynı UART'ı iki nesne yönetemez:
    ```cpp
@@ -113,15 +113,15 @@ C++ ile C#'a en yakın şekilde OOP yapıyoruz, ama gömülü sistemin sınırla
    ```
 6. **Kapsülleme:** Üye değişkenler `private`. Dışarıya yalnızca gereken metotlar açılır.
 7. **`const` doğruluğu:** Nesneyi değiştirmeyen her metot `const`. Değiştirilmeyen her parametre `const&`.
-8. **`enum class` kullan**, düz `enum` değil. *Neden:* İsimler çakışmaz, yanlışlıkla `int`'e dönüşmez.
-9. **Bir sınıf, bir sorumluluk.** Bir sınıfı tek cümleyle anlatamıyorsan bölünmelidir.
+8. **Düz `enum` yerine `enum class` kullanılır.** *Neden:* İsimler çakışmaz, yanlışlıkla `int`'e dönüşmez.
+9. **Bir sınıf, bir sorumluluk.** Tek cümleyle anlatılamayan sınıf bölünmelidir.
 
 ---
 
 ## 6. Hata yönetimi
 
 - Başarısız olabilecek her fonksiyon `Sonuc` döner ve `[[nodiscard]]` ile işaretlenir.
-  *Neden:* Derleyici, dönüş değeri kontrol edilmezse uyarı verir (bizde `-Werror` ile hata olur).
+  *Neden:* Derleyici, dönüş değeri kontrol edilmezse uyarı verir (`-Werror` nedeniyle hataya dönüşür).
 - Asıl veri, çıktı parametresiyle (`T& cikti`) döndürülür.
 - Kurtarılamaz durumda (`DUZELTILEMEDI`, beklenmeyen durum) sistem **güvenli moda** geçer, sessizce devam etmez.
 - `assert` yerine `KUPUYDU_DOGRULA(kosul)` makrosu kullanılır: geliştirmede durdurur, uçuş derlemesinde hata sayacını artırıp loglar.
@@ -129,12 +129,12 @@ C++ ile C#'a en yakın şekilde OOP yapıyoruz, ama gömülü sistemin sınırla
 ## 7. Gömülü sisteme özgü kurallar
 
 - **Sabit genişlikli tipler:** `int` yerine `int32_t`, `uint8_t` vb. *Neden:* `int`'in boyutu platforma göre değişir.
-- **`volatile`:** ISR ile görev arasında paylaşılan değişkenlerde zorunlu. Ama `volatile` senkronizasyon sağlamaz,
-  paylaşımlı veriyi kritik bölge veya kuyrukla koru.
-- **ISR kısa olur:** ISR içinde yalnızca veriyi al, bayrağı kaldır, görevi uyandır. İşlem görevde yapılır.
-- **Her `switch` bir `default` içerir**, `enum class` üzerinde bile. *Neden:* Bit hatası enum'u geçersiz bir değere çevirebilir!
+- **`volatile`:** ISR ile görev arasında paylaşılan değişkenlerde zorunludur. `volatile` senkronizasyon sağlamaz;
+  paylaşılan veri kritik bölge veya kuyrukla korunur.
+- **ISR (kesme fonksiyonu) kısa tutulur:** ISR içinde yalnızca veri alınır, bayrak kaldırılır ve görev uyandırılır. İşlem görevde yapılır.
+- **Her `switch` bir `default` içerir**, `enum class` üzerinde bile. *Neden:* Bir bit hatası enum'u geçersiz bir değere çevirebilir.
 - **Her döngünün üst sınırı bellidir.** "Donanım hazır olana kadar bekle" döngülerinde zaman aşımı zorunlu.
-- **Kritik değişkenler `TmrDegisken` içinde tutulur.** Hangi değişkenlerin kritik olduğu MIMARI.md'de listelenir.
+- **Kritik değişkenler `TmrDegisken` içinde (üç kopyalı) tutulur.** Hangi değişkenlerin kritik olduğu MIMARI.md'de listelenir.
 - **Fonksiyon uzunluğu:** Hedef 40 satır, üst sınır 60. Aşan fonksiyon bölünür.
 - **Sihirli sayı yok.** `if (gerilim < 3300)` değil, `if (gerilimMv < KRITIK_GERILIM_MV)`.
 
@@ -184,8 +184,8 @@ Gereksinim: G-02
 
 ---
 
-## 11. Eklemeyi önerdiğim maddeler (henüz kural değil, sen karar ver)
+## 11. Önerilen ek maddeler (henüz kural değildir)
 
-- [ ] **clang-tidy** ile otomatik statik analiz (Faz 1 sonunda eklemek kolay, raporda "kod kalitesi" kanıtı olur)
+- [ ] **clang-tidy** ile otomatik statik analiz (Faz 10; raporda kod kalitesinin kanıtı olarak kullanılabilir)
 - [ ] **Kod gözden geçirme listesi:** merge öncesi 5 maddelik kontrol (testler, docstring, `[[nodiscard]]`, sihirli sayı, `default`)
-- [ ] **Yığın kullanımı ölçümü:** her görev için `uxTaskGetStackHighWaterMark` ile kalan yığını raporlamak
+- [ ] **Yığın kullanımı ölçümü:** her görevin kalan yığını `uxTaskGetStackHighWaterMark` ile raporlanır (yazıldı, K-051; kartta ölçülecek)

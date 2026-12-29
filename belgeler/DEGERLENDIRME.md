@@ -1,23 +1,23 @@
 # Değerlendirme Kriterleri ve Ölçüm Planı
 
-> Bu belge projenin **neyle "başarılı" sayılacağını** tanımlar. Kod yazmadan önce yazıldı, çünkü
-> neyi ölçeceğini bilmeden yazılan kod ölçülemez çıkar. Her faz bu belgedeki bir deneye veri üretir.
+> Bu belge, projenin hangi ölçütlere göre başarılı sayılacağını tanımlar. Ölçülecek büyüklükler kodun yapısını
+> etkilediği için uygulamadan önce hazırlanmıştır. Fazların ölçümleri bu belgedeki deneylere veri üretir.
 
 ---
 
-## 1. Bir değerlendirici bu projeye nasıl bakar?
+## 1. Değerlendirme yaklaşımı
 
-Hata toleransı iddiası, kanıtı olmadan bir şey ifade etmez. "Sistemim TMR kullanıyor" demek yetmez,
-asıl soru "TMR olmadan 100 hatadan kaçı sistemi bozuyordu, TMR ile kaçı bozuyor ve bunun bedeli ne?"
-sorusudur. Ben değerlendirici olsam dört soru sorardım:
+Hata toleransı iddiası ölçümle desteklenmelidir. Bir sistemin TMR (Triple Modular Redundancy: üç kopya ve çoğunluk oyu)
+kullandığını belirtmek yeterli değildir; aynı hatalar altında TMR'lı ve TMR'sız sistemin kaç kez bozulduğu ve korumanın
+bedeli gösterilmelidir. Değerlendirme dört soruya dayanır:
 
-1. **Çalışıyor mu?** Proje tanımındaki her madde bir demo veya testle gösterilmiş mi?
+1. **Çalışıyor mu?** Proje tanımındaki her madde bir gösterim veya testle kanıtlanmış mı?
 2. **Ne kadar iyi çalışıyor?** Hata toleransı *sayılarla*, *korumasız bir referansla karşılaştırılarak* gösterilmiş mi?
 3. **Bedeli ne?** Her mekanizmanın bellek, işlemci süresi ve enerji maliyeti ölçülmüş mü?
-4. **Güvenebilir miyim?** Deneyler tekrarlanabilir mi (seed, commit, yapılandırma kayıtlı mı)? Sınırlamalar dürüstçe yazılmış mı?
+4. **Sonuçlar güvenilir mi?** Deneyler tekrarlanabilir mi (seed, commit, yapılandırma kayıtlı mı)? Sınırlamalar açıkça belirtilmiş mi?
 
-Bu dört sorudan aşağıdaki puanlama tablosu çıkıyor. Hocanın resmî bir kuralı yok, bu tablo bizim
-iç pusulamız: raporu yazarken "hangi bölüm zayıf kaldı?" sorusunu buna bakarak cevaplayacağız.
+Aşağıdaki tablo bu sorulardan türetilmiştir. Resmî bir puanlama değildir; raporun eksik kalan bölümlerini belirlemek için
+kullanılan bir iç değerlendirme aracıdır.
 
 | # | Kriter | Ağırlık | Neye bakılır |
 |---|--------|:------:|--------------|
@@ -26,17 +26,17 @@ iç pusulamız: raporu yazarken "hangi bölüm zayıf kaldı?" sorusunu buna bak
 | K3 | Ek yük (maliyet) analizi | 15 | D6: Flash/RAM, CPU çevrimi, CPU yükü, akım |
 | K4 | Test ve tekrarlanabilirlik | 15 | Birim test kapsamı, faz testleri, her ölçümün seed + commit kaydı |
 | K5 | Mühendislik kalitesi | 10 | KOD_STANDART'a uyum, mimari tutarlılık, belgeler |
-| K6 | Eleştirel değerlendirme | 10 | Sınırlamalar, tehdit modeli dışı kalanlar, "gerçek uyduda ne değişirdi" |
+| K6 | Eleştirel değerlendirme | 10 | Sınırlamalar, tehdit modeli dışı kalanlar, gerçek uyduda gereken değişiklikler |
 
-**Mentör notu:** K2 tek başına %30. Raporun kalbi "korumasız vs korumalı" grafikleri olacak. Bu yüzden
-her mekanizmayı **kapatılabilir** yazıyoruz (derleme bayrağı veya çalışma zamanı ayarı). Aynı kodu aynı
-hata dizisiyle (aynı seed) bir kez korumalı, bir kez korumasız çalıştırınca adil bir karşılaştırma elde ederiz.
+En yüksek ağırlık K2'dedir (%30); raporun temelini korumalı ve korumasız sistemi karşılaştıran grafikler oluşturur. Bu nedenle
+koruma mekanizmaları **kapatılabilir** biçimde yazılmıştır (derleme bayrağı veya çalışma zamanı ayarı). Aynı kod, aynı hata dizisiyle
+(aynı seed, yani rastgele dizinin aynı başlangıç değeri) korumalı ve korumasız çalıştırılarak adil bir karşılaştırma elde edilir.
 
 ---
 
 ## 2. Gereksinim izlenebilirlik tablosu (K1)
 
-Proje tanımındaki her cümle bir gereksinim. Her birinin kanıtı aşağıdaki deney veya testte.
+Proje tanımındaki her madde bir gereksinim olarak ele alınmıştır. Her gereksinimin kanıtı, tabloda belirtilen deney veya testtir.
 
 | Kod | Gereksinim (proje tanımından) | Kanıt | Faz |
 |-----|-------------------------------|-------|:---:|
@@ -52,17 +52,17 @@ Proje tanımındaki her cümle bir gereksinim. Her birinin kanıtı aşağıdaki
 
 ---
 
-## 3. Hata modeli: neyi taklit ediyoruz?
+## 3. Hata modeli
 
-Gerçek radyasyonla test yapamayacağız (parçacık hızlandırıcı gerekir). Bunun yerine radyasyonun
-**yazılıma görünen etkisini** taklit ediyoruz. Literatürde buna SWIFI (Software-Implemented Fault
-Injection) denir ve bitirme/yüksek lisans düzeyinde kabul gören bir yöntemdir.
+Gerçek radyasyon testi parçacık hızlandırıcı gerektirdiği için proje kapsamında değildir. Bunun yerine radyasyonun
+**yazılıma görünen etkisi** taklit edilir. Literatürde SWIFI (Software-Implemented Fault Injection, yazılımla hata
+enjeksiyonu) olarak adlandırılan bu yöntem, bitirme ve yüksek lisans düzeyindeki çalışmalarda kabul görmektedir.
 
-| Radyasyon etkisi | Yazılımdaki görünümü | Nasıl taklit ediyoruz | Kapsamda mı |
+| Radyasyon etkisi | Yazılımdaki görünümü | Taklit yöntemi | Kapsamda mı |
 |------------------|----------------------|-----------------------|:-----------:|
 | SEU (Single Event Upset) | RAM'de tek bit değişimi | Enjektör rastgele adreste 1 bit çevirir | Evet |
 | MBU (Multiple Bit Upset) | Aynı kelimede 2+ bit değişimi | Enjektör aynı kelimede k bit çevirir | Evet |
-| SEFI (Functional Interrupt) | Görev kilitlenir, sonsuz döngü, HardFault | Komutla görevi kilitle / geçersiz adrese eriş | Evet |
+| SEFI (Functional Interrupt) | Görev kilitlenir, sonsuz döngü, HardFault | Komutla görev kilitlenir veya geçersiz adrese erişilir | Evet |
 | Haberleşme hatası | Pakette bit hatası | Yer istasyonu tarafında BER ile bit çevirme | Evet |
 | SEL (Latch-up) | Aşırı akım, güç kesmeden geçmez | INA3221 ile aşırı akım algılama (zaman kalırsa) | Kısmen |
 | CPU register / pipeline hatası | Anlık yanlış hesap | Kapsam dışı (SWIFI ile güvenilir taklit edilemez) | Hayır |
@@ -71,40 +71,39 @@ Injection) denir ve bitirme/yüksek lisans düzeyinde kabul gören bir yöntemdi
 ### Hızlandırılmış hata oranı
 
 Gerçek LEO'da ticari SRAM için SEU oranı **bit başına günde kabaca 10⁻⁸–10⁻⁶ mertebesindedir**
-ve Güney Atlantik Anomalisi (SAA) geçişlerinde belirgin şekilde artar. Raporda bu aralığı yazarken
-kullandığımız kaynağı mutlaka göstereceğiz (rapor yazımında kaynak tarayacağız). Bu oranla bir hata
-görmek için aylarca beklemek gerekir. Bu yüzden oranı bir **hızlandırma katsayısı** (ör. 10⁶–10⁸) ile
-çarpıyoruz ve bunu raporda açıkça belirtiyoruz. Önemli olan mutlak oran değil, korumalı ile korumasız
-sistemin **aynı oran altında** karşılaştırılmasıdır.
+ve Güney Atlantik Anomalisi (SAA) geçişlerinde belirgin şekilde artar. Bu aralığın kaynağı raporda
+gösterilecektir. Gerçek oranla tek bir hata görmek aylarca sürebileceği için oran, bir **hızlandırma katsayısı**
+(ör. 10⁶–10⁸) ile çarpılır ve bu durum raporda açıkça belirtilir. Belirleyici olan mutlak oran değil, korumalı ile
+korumasız sistemin **aynı oran altında** karşılaştırılmasıdır.
 
 ---
 
 ## 4. Deneyler
 
-Her deneyin kalıbı aynı: **soru → düzenek → değişkenler → çıktı → başarı ölçütü**.
+Her deney aynı düzende tanımlanır: **soru → düzenek → değişkenler → çıktı → başarı ölçütü**.
 Ortam sütunu: **PC** = masaüstü simülasyonu (kart gerekmez), **Kart** = NUCLEO üzerinde.
 
 ### D1. ECC doğruluğu (PC) — olmazsa olmaz
 
-- **Soru:** Hamming SECDED kodlayıcımız iddia ettiği şeyi yapıyor mu?
+- **Soru:** Hamming SECDED (tek bit hatasını düzelten, çift bit hatasını algılayan kod) kodlayıcısı beklenen sonucu veriyor mu?
 - **Düzenek:** 32 bit veri + 7 bit kontrol = 39 bitlik kod kelimesi. Rastgele 10.000 veri kelimesi.
   Her kelime için: **tüm** tek bit hataları (39 konum), **tüm** çift bit hataları (741 çift), 3 bitlik
   hatalardan rastgele 1.000 örnek.
 - **Çıktı:** Her hata sayısı için sınıflandırma: *düzeltildi / algılandı / yanlış düzeltildi / fark edilmedi*.
 - **Grafik G1:** Yığılmış sütun grafiği (x: çevrilen bit sayısı 1, 2, 3; y: yüzde).
-- **Başarı:** 1 bit → %100 düzeltme. 2 bit → %100 algılama. 3 bit → yanlış düzeltme oranını **dürüstçe raporla**
-  (SECDED bunu garanti etmez, bu bir sınırlama ve scrubbing'in neden gerektiğini açıklar).
+- **Başarı:** 1 bit → %100 düzeltme. 2 bit → %100 algılama. 3 bit → yanlış düzeltme oranı **açıkça raporlanır**
+  (SECDED bu durumu kapsamaz; bu sınırlama, scrubbing'in neden gerektiğini de açıklar).
 
 ### D2. Scrubbing aralığının etkisi (PC, Monte Carlo) — olmazsa olmaz
 
-- **Soru:** ECC'li belleği ne sıklıkla taramalıyız?
-- **Neden önemli:** ECC tek hatayı düzeltir ama hatayı belleğe geri yazmazsan aynı kelimeye ikinci bir
-  hata düştüğünde düzeltilemez olur. Scrubbing (periyodik tarama + düzeltip geri yazma) bunu önler.
+- **Soru:** ECC'li (hata düzeltme kodlu) bellek ne sıklıkla taranmalıdır?
+- **Neden önemli:** ECC tek hatayı düzeltir; ancak düzeltilen değer belleğe geri yazılmazsa aynı kelimeye düşen
+  ikinci hata düzeltilemez. Scrubbing (periyodik tarama + düzeltip geri yazma) bunu önler.
 - **Düzenek:** M kelimelik bellek, λ hata/bit/s oranı, T tarama aralığı. Her (λ, T) için 1.000 koşu.
 - **Çıktı:** Birim sürede düzeltilemeyen hata olasılığı.
 - **Grafik G2:** Log-log çizgi grafiği (x: tarama aralığı T, y: düzeltilemeyen hata oranı), 3 farklı λ için
   3 çizgi. Üzerine analitik yaklaşım eğrisi bindirilir (simülasyon teoriyle örtüşüyor mu?).
-- **Başarı:** Simülasyon ile analitik eğri aynı eğilimi gösterir. Kartta kullanacağımız T değeri bu grafikten seçilir
+- **Başarı:** Simülasyon ile analitik eğri aynı eğilimi gösterir. Kartta kullanılacak T değeri bu grafikten seçilir
   ve KARARLAR.md'ye gerekçesiyle yazılır.
 
 ### D3. Veri TMR etkinliği (PC + Kart) — olmazsa olmaz
@@ -129,7 +128,7 @@ Ortam sütunu: **PC** = masaüstü simülasyonu (kart gerekmez), **Kart** = NUCL
 
 ### D5. Watchdog kurtarma (Kart) — olmazsa olmaz
 
-- **Soru:** Bir görev kilitlendiğinde sistem ne kadar sürede fark edip normale döner?
+- **Soru:** Bir görev kilitlendiğinde sistem durumu ne kadar sürede algılayıp normale döner?
 - **Düzenek:** Her hata türü için en az 30 deneme: (1) görev sonsuz döngü, (2) görev bloklanır (deadlock), (3) HardFault.
   İki seviyeli koruma karşılaştırılır: **yazılım watchdog** (TaskDenetleyici yalnızca o görevi yeniden başlatır) ve
   **donanım watchdog** (IWDG tüm sistemi resetler).
@@ -140,21 +139,21 @@ Ortam sütunu: **PC** = masaüstü simülasyonu (kart gerekmez), **Kart** = NUCL
 
 ### D6. Ek yük analizi (Kart) — olmazsa olmaz
 
-- **Soru:** Her koruma mekanizmasının bedeli ne?
+- **Soru:** Her koruma mekanizmasının bedeli nedir?
 - **Düzenek ve çıktılar:**
   - **Bellek:** Her modülün Flash/RAM kullanımı (`arm-none-eabi-size` ve `.map` dosyasından). → **Grafik G6a** (yatay sütun)
   - **Süre:** DWT çevrim sayacı ile işlem başına çevrim: TMR okuma/yazma, ECC kodlama/çözme, tüm bölgeyi tarama,
     64 baytlık paketi AES-GCM ile şifreleme. Her biri 1.000 tekrar, ortalama ± std. → **Tablo T1**
   - **CPU yükü:** FreeRTOS run-time stats ile mekanizmalar kapalı ve açıkken görev başına CPU yüzdesi. → **Grafik G6b** (yığılmış sütun)
   - **Akım:** INA3221 ile mekanizmalar kapalı/açık ortalama akım. Sensörün adımı 0,1 Ω şöntle yaklaşık 0,4 mA'dir;
-    fark bundan küçükse "ölçüm sınırının altında" diye yazarız.
-- **Başarı:** Toplam koruma ek yükü CPU'nun %20'sinin altında ve RAM'in %30'unun altında. Aşarsa nedenini tartışırız.
+    fark bundan küçükse sonuç "ölçüm sınırının altında" olarak verilir.
+- **Başarı:** Toplam koruma ek yükü CPU'nun %20'sinin altında ve RAM'in %30'unun altında. Sınır aşılırsa nedeni raporda tartışılır.
 
 ### D7. Haberleşme ve şifreleme (Kart + PC) — olmazsa olmaz
 
-- **Soru:** Telemetri gizli mi, değiştirilemez mi, tekrar oynatılamaz mı? Kanal hatalarına karşı ne kadar dayanıklı?
+- **Soru:** Telemetri gizli mi, değiştirilmeye ve tekrar gönderilmeye karşı korumalı mı? Kanal hatalarına ne kadar dayanıklı?
 - **Düzenek:** Yer istasyonu en az 1.000 paket alır. Ayrıca sahte saldırılar: şifreli metinde/etikette/başlıkta bit
-  değiştirme, eski paketi tekrar gönderme (replay), yanlış anahtar. Kanal hatası için BER = 10⁻⁶ … 10⁻² aralığında bit çevirme.
+  değiştirme, eski paketi tekrar gönderme (replay), yanlış anahtar. Kanal hatası için BER (bit hata oranı) = 10⁻⁶ … 10⁻² aralığında bit çevirme.
 - **Çıktı:** Reddetme oranları, paket kayıp oranı, şifreleme/çözme süresi, uçtan uca gecikme.
 - **Grafik G7:** Çizgi grafiği (x: BER, y: paket başarı oranı), üzerine teorik `(1 − BER)^bit_sayısı` eğrisi.
 - **Tablo T2:** Saldırı türü / denenen / reddedilen.
@@ -173,24 +172,24 @@ Ortam sütunu: **PC** = masaüstü simülasyonu (kart gerekmez), **Kart** = NUCL
 
 ### D9. Bütünleşik kampanya: "Yörüngede bir gün" (Kart) — olmazsa olmaz, raporun ana sonucu
 
-- **Soru:** Tüm mekanizmalar birlikte, yörünge senaryosu altında sistemi ayakta tutuyor mu?
+- **Soru:** Mekanizmalar birlikte kullanıldığında sistem yörünge senaryosu boyunca hizmet vermeyi sürdürüyor mu?
 - **Düzenek:** Yörünge senaryosu tekrar tekrar oynatılırken hızlandırılmış SEU enjeksiyonu yapılır (SAA'da oran artar),
   aralara SEFI eklenir. Aynı seed ile **iki koşu**: korumasız yapı ve korumalı yapı. Her koşu en az 1 saat.
 - **Çıktı (Tablo T3):** Toplam enjeksiyon, ECC ile düzeltilen, TMR ile maskelenen, watchdog kurtarması, reset sayısı,
   SDC, kullanılabilirlik (%), telemetri paket başarısı.
-- **Grafik G9:** Kümülatif "sistem hatası" sayısı – zaman, iki çizgi (korumasız / korumalı). Raporun kapak grafiği bu.
+- **Grafik G9:** Kümülatif "sistem hatası" sayısı – zaman, iki çizgi (korumasız / korumalı). Raporun ana grafiğidir.
 - **Başarı:** Korumalı yapıda SDC = 0 veya korumasıza göre en az 10× az. Kullanılabilirlik ≥ %99.
 
 ---
 
-## 5. Ölçüm disiplini (K4)
+## 5. Ölçüm kuralları (K4)
 
 - **Her ham veri dosyası** `olcumler/ham/` altında CSV olarak tutulur. İlk satırlar `#` ile başlayan meta veridir:
   deney kodu, tarih, git commit kısa hash'i, seed, yapılandırma (hangi mekanizmalar açık).
 - **Grafikler elle çizilmez.** `araclar/analiz/` altındaki betikler ham veriden `olcumler/grafikler/` klasörüne üretir.
   Böylece deney tekrarlanınca grafik de tek komutla yenilenir.
 - **İstatistik:** Süreler için ortalama ± standart sapma ve medyan. Oranlar için %95 güven aralığı (Wilson aralığı).
-  "%100" yazarken deneme sayısını da yazarız (ör. "741/741").
+  "%100" sonucu, deneme sayısıyla birlikte verilir (ör. "741/741").
 - **Adil karşılaştırma:** Korumalı ve korumasız koşular aynı seed, aynı süre, aynı senaryoyla yapılır.
 
 ## 6. Grafik ve tablo listesi (rapora girecekler)
@@ -210,13 +209,13 @@ Ortam sütunu: **PC** = masaüstü simülasyonu (kart gerekmez), **Kart** = NUCL
 | T2 | Saldırı türü – reddetme | D7 | Olmazsa olmaz |
 | T3 | Kampanya özeti | D9 | Olmazsa olmaz |
 
-## 7. Raporun "Sınırlamalar" bölümüne şimdiden not (K6)
+## 7. Sınırlamalar (K6)
 
 - Hatalar yazılımla enjekte edildi, gerçek radyasyon kullanılmadı. Enjektörün kendisi de sistemi biraz etkiler.
 - CPU register ve önbellek hataları kapsam dışı.
-- Hata oranı hızlandırıldı. Gerçek yörüngede SEU'lar çok daha seyrek, ama SAA ve güneş patlamaları burst etkisi yapar.
+- Hata oranı hızlandırıldı. Gerçek yörüngede SEU'lar çok daha seyrek, ancak SAA ve güneş patlamaları kısa sürede yoğun hataya yol açar.
 - Telsiz kanalı yazılımla taklit edildi ve bitler birbirinden bağımsız bozuldu. Gerçek telsizde hatalar çoğu zaman öbek öbek gelir;
   aynı BER'de kaybolan paket sayısı farklı olur. Yalnızca yere inen yön ölçüldü.
-- Batarya ve güneş paneli simüle edildi. Güç ölçümü gerçek, enerji bütçesi model.
-- Gerçek bir uyduda ne değişirdi: radyasyona dayanıklı (rad-tolerant) bileşen seçimi, donanım ECC'li bellek,
+- Batarya ve güneş paneli simüle edildi. Güç ölçümü gerçektir, enerji bütçesi modeldir.
+- Gerçek bir uyduda gerekecek değişiklikler: radyasyona dayanıklı (rad-tolerant) bileşen seçimi, donanım ECC'li bellek,
   çift işlemcili (lockstep) mimari, latch-up için akım sınırlayıcılı güç anahtarları.

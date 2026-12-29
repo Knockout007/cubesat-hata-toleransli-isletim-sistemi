@@ -1,31 +1,33 @@
 # Kararlar
 
 > Her önemli teknik kararın kaydı. Biçim: **karar → neden → vazgeçilen seçenekler → sonuç**.
-> Bir karar değişirse eskisi silinmez, "Geçersiz, bkz. K-0xx" diye işaretlenir. *Neden:* Raporda
-> "neden böyle yaptınız?" sorusunun cevabı burada hazır olur.
+> Değişen karar silinmez, "Geçersiz, bkz. K-0xx" biçiminde işaretlenir; böylece raporda her kararın gerekçesine ulaşılabilir.
+> Sık geçen kısaltmalar: **TMR** üç kopya ve çoğunluk oyu, **ECC** hata düzeltme kodu, **scrubbing** belleğin düzenli taranıp onarılması,
+> **SEU/MBU** parçacığın bir/birden çok biti çevirmesi, **SAA** radyasyonun yoğun olduğu Güney Atlantik bölgesi, **IWDG** donanım
+> watchdog'u, **nonce** her pakette bir kez kullanılan sayı, **seed** rastgele dizinin başlangıç değeri, **BER** bit hata oranı.
 
 ---
 
 ### K-001 · Dil: C++17, gömülü alt küme
 - **Karar:** C++17; exceptions, RTTI ve başlangıç sonrası dinamik bellek kapalı.
-- **Neden:** OOP isteniyor ve C# bilgisine en yakın dil bu. Sınıf, arayüz, `namespace`, `enum class`, şablon var.
+- **Neden:** Nesne yönelimli tasarım hedeflenmektedir ve C++, önceden kullanılan C#'a yakındır. Sınıf, arayüz, `namespace`, `enum class` ve şablon sunar.
   Yasaklanan özellikler gömülüde öngörülemezlik yaratır (bkz. KOD_STANDART §1).
-- **Vazgeçilen:** Saf C (OOP elle taklit edilmek zorunda kalır), Rust (öğrenme süresi teslim tarihine sığmaz).
+- **Vazgeçilen:** Saf C (OOP elle taklit edilmek zorunda kalır), Rust (öğrenme süresi proje süresine sığmaz).
 
 ### K-002 · Ana kart: NUCLEO-F446RE (yedek: NUCLEO-F411RE)
 - **Karar:** STM32F446RE (Cortex-M4F, 180 MHz, 512 KB Flash, 128 KB RAM). Stokta yoksa F411RE (100 MHz, 512 KB / 128 KB).
 - **Neden:** Kartın üzerinde ST-LINK hata ayıklayıcı ve USB sanal seri port var: ek programlayıcı gerekmez.
   128 KB RAM, FreeRTOS + mbedTLS + ölçüm buffer'ları için rahat. İki kart da aynı STM32F4 ailesinde, kod neredeyse aynı.
   Ayrıca tek sipariş kanalında (direnc.net) bulunuyor.
-- **Vazgeçilen:** NUCLEO-L476RG (Flash'ta donanım ECC'si olması artıydı ama aynı mağazada yok; ECC'yi zaten yazılımla yapıyoruz).
+- **Vazgeçilen:** NUCLEO-L476RG (Flash'ta donanım ECC'si olması artıydı ama aynı mağazada yok; ECC zaten yazılımla sağlanıyor).
   Black Pill F411 (ucuz ama ayrı ST-LINK gerekir, kablolama artar).
 
 ### K-003 · Derleme: CMake + Ninja, iki derleyici
 - **Karar:** Kart için `arm-none-eabi-gcc` (GCC 14.3, VS Code'daki ST eklentisinin `cube` aracıyla kurulur), PC testleri için MinGW-w64 `gcc` (MSYS2).
-- **Neden:** Aynı iş mantığını iki yerde derliyoruz. PC'de test saniyeler sürer, karta yükleyip beklemek dakikalar.
+- **Neden:** Aynı iş mantığı iki ortamda derlenir. PC'de test saniyeler sürer, karta yükleyip beklemek dakikalar.
   CMake, VS Code ile doğrudan çalışır ve STM32CubeMX artık CMake projesi üretebiliyor.
 - **Neden CubeCLT değil:** ST, CubeCLT'nin yerini `cube` aracının alacağını duyurdu. Bu yol ST hesabı da istemiyor.
-- **Vazgeçilen:** STM32CubeIDE (Eclipse tabanlı, VS Code isteğiyle çelişir; ama hata ayıklamada takılırsak yedek).
+- **Vazgeçilen:** STM32CubeIDE (Eclipse tabanlı, VS Code tercihiyle çelişir; hata ayıklamada sorun çıkarsa yedek seçenektir).
 
 ### K-004 · Test stratejisi: üç katman
 - **Karar:** (1) PC'de GoogleTest birim testleri, (2) PC'de Monte Carlo simülasyonları, (3) kart + Python entegrasyon testleri.
@@ -34,18 +36,18 @@
 
 ### K-005 · Hata enjeksiyonu: kart üzerinde yazılımla (SWIFI), QEMU zaman kalırsa
 - **Karar:** Kartta çalışan bir `HataEnjektoru` görevi, yer istasyonundan gelen komutla bit çevirir veya görev kilitler.
-- **Neden:** QEMU, Nucleo kartlarımızın işlemcisini birebir taklit etmiyor ve ayrı bir port gerektiriyor. 19 günde
-  bu ek yük karşılanmaz. Çekirdek algoritmalar zaten PC'de test ediliyor. Kart üstü enjeksiyon gerçek zamanlamayı da gösterir.
+- **Neden:** QEMU, Nucleo kartlarının işlemcisini birebir taklit etmez ve ayrı bir port gerektirir. Bu ek yük proje süresinde
+  karşılanamaz. Çekirdek algoritmalar zaten PC'de test ediliyor. Kart üstü enjeksiyon gerçek zamanlamayı da gösterir.
 - **Vazgeçilen:** GDB ile enjeksiyon (sisteme dokunmaz ama çok yavaş: binlerce deneme için uygun değil).
 
 ### K-006 · Şifreleme: AES-128-GCM (mbedTLS)
 - **Karar:** Telemetri AES-128-GCM ile şifrelenir. Nonce = 4 bayt cihaz kimliği + 8 bayt artan sayaç. 16 baytlık doğrulama etiketi.
-- **Neden:** GCM tek adımda hem gizlilik hem bütünlük/kimlik doğrulama sağlar ("bu paket bizden mi, değişti mi?").
+- **Neden:** GCM tek adımda hem gizlilik hem bütünlük/kimlik doğrulama sağlar (paketin kaynağı ve değiştirilip değiştirilmediği).
   Sayaç tabanlı nonce aynı nonce'un iki kez kullanılmasını önler (GCM'de bu ölümcül bir hatadır) ve replay korumasını da verir.
   mbedTLS yalnızca AES+GCM ile derlenince küçük kalır. Python tarafında `cryptography` kütüphanesi doğrudan çözer.
 - **Vazgeçilen:** AES-CBC + HMAC (iki ayrı işlem, hata yapma ihtimali yüksek), ChaCha20-Poly1305 (iyi bir seçenek, ama AES
   uydu standartlarında, ör. CCSDS SDLS, daha yaygın ve raporda gerekçelendirmesi daha kolay).
-- **Not:** Anahtar şimdilik derleme zamanında gömülü. Gerçek uyduda anahtar yönetimi ayrı bir konu, raporda sınırlama olarak yazılır.
+- **Not:** Anahtar derleme zamanında gömülür (K-037). Gerçek uyduda anahtar yönetimi ayrı bir konudur, raporda sınırlama olarak belirtilir.
 
 ### K-007 · Haberleşme: önce USB sanal seri port, LoRa zaman kalırsa
 - **Karar:** Yer istasyonu = PC. Bağlantı Nucleo'nun ST-LINK sanal COM portu üzerinden UART.
@@ -70,26 +72,26 @@
 
 ### K-011 · İsimlendirme: Türkçe, ASCII
 - **Karar:** Klasör, dosya, sınıf ve değişken isimleri Türkçe; Türkçe karakterler ASCII karşılıklarıyla. Yerleşik terimler İngilizce.
-- **Neden:** Kullanıcı tercihi. ASCII, araç zincirinde (linker, debugger) sorun çıkmasını önler.
+- **Neden:** Projenin dili Türkçedir. ASCII, araç zincirinde (linker, debugger) sorun çıkmasını önler.
 
 ### K-012 · Git: main + faz branch'leri
 - **Karar:** `main` korunur. Her faz `faz-N-isim` branch'inde. Faz testi geçince merge + `faz-N-tamam` etiketi.
-- **Neden:** `main`'de her zaman çalışan bir sürüm olur (demo günü kurtarıcıdır). Faz etiketleri raporda "hangi sonuç hangi
+- **Neden:** `main`'de her zaman çalışan bir sürüm bulunur; sunumda bu sürüm kullanılabilir. Faz etiketleri raporda "hangi sonuç hangi
   koddan çıktı" sorusunu cevaplar.
 
 ### K-013 · Sipariş: tek kanal (direnc.net)
 - **Karar:** Malzemelerin tamamı mümkünse tek bir yerli mağazadan. Kritik parça yoksa ve muadili işi zorlaştırıyorsa ikinci mağaza.
-- **Neden:** Kargo süresi ve maliyeti tek kalemde kalır. Yurt dışı sipariş teslim tarihine yetişmez.
+- **Neden:** Kargo süresi ve maliyeti tek kalemde kalır. Yurt dışı sipariş proje süresine yetişmez.
 
 ### K-014 · Yer istasyonu: çekirdek + görünüm ayrımı, arayüz PySide6
 - **Karar:** Python yer istasyonu iki katman: `cekirdek/` (seri port, çerçeve çözme, paket ayrıştırma, şifre çözme) ve
   `gorunum/` (PySide6 masaüstü arayüzü). Çekirdek arayüzü hiç bilmez. Arayüz Faz 7'de, zaman kalırsa yapılır.
-- **Neden ayrım:** Veri işi (çekirdek) Faz 3–5'te testler ve ölçümler için zaten gerekli. Arayüz onun üstüne giydirilen bir
-  kabuk olursa, zaman yetmediğinde hiçbir emek boşa gitmez. Model eğitim kodu ile dashboard'u ayrı dosyalarda tutmakla aynı fikir.
+- **Neden ayrım:** Veri işi (çekirdek) Faz 3–5'te testler ve ölçümler için zaten gerekli. Arayüz onun üzerinde ayrı
+  bir katman olduğundan, arayüze süre kalmasa da çekirdek kullanılmaya devam eder.
 - **Değişiklik (27 Aralık 2026):** İlk karar Streamlit'ti, PySide6'dan öğrenme süresi yüzünden vazgeçilmişti. PySide6 daha önce
   derste kullanıldığı için bu gerekçe kalktı.
 - **Neden PySide6:** Program sürekli açık duran tek bir süreçtir, seri port ile bağlantı da onunla birlikte yaşar. Streamlit her
-  tıklamada betiği baştan çalıştırdığı için portu ayrıca korumak gerekirdi. Pencere, düğme ve sinyal yapısı C#'taki WinForms/WPF'e yakındır.
+  tıklamada betiği baştan çalıştırdığı için portu ayrıca korumak gerekirdi. Pencere, düğme ve sinyal yapısı WinForms/WPF gibi masaüstü çatılarına yakındır.
 - **Bilinen eksisi ve çözümü:** Pencereyi çizen thread uzun bir iş yaparsa pencere donar. Port okumak da beklemeli bir iştir. Bu yüzden:
   1. Portun tek sahibi bir **arka plan thread'idir** (`Okuyucu`, `QThread`). Sürekli okur, çözülmüş paketleri sinyalle gönderir.
   2. Sinyal, pencerenin thread'indeki olay **kuyruğuna** girer. Ayrı bir `queue.Queue` ve kilit gerekmez.
@@ -113,7 +115,7 @@
 - **Karar:** Kopyalar bütün değer olarak oylanır; üçü de farklıysa `DUZELTILEMEDI` döner. Her kopya kendi 32 bitlik kelimesinde
   ham bayt olarak durur. Oylamadan önce derleyiciye belleğin değişmiş olabileceği bildirilir (compiler barrier).
 - **Neden bütün değer:** Bit bit oylama daha çok hatayı düzeltir, ama üç kopya da bozukken hiçbirinde olmayan bir değer
-  üretebilir. Kritik bir değişkende "bilmiyorum" demek, yanlış bir değeri doğru gibi vermekten iyidir.
+  üretebilir. Kritik bir değişkende değerin bilinmediğini bildirmek, yanlış bir değeri doğru gibi vermekten güvenlidir.
 - **Neden ayrı kelime:** Tek baytlık üç kopya aynı kelimeye sığar ve tek bir çoklu bit hatası (MBU) ikisini birden bozabilir.
   Bedeli, küçük türlerde değişken başına en fazla 9 bayt RAM.
 - **Neden barrier:** Derleyici radyasyonu bilmez; üç kopyanın hep aynı olduğunu kanıtlayıp oylamayı silebilir. PC'de `-O2`
@@ -136,7 +138,7 @@
 
 ### K-018 · Paylaşılan veri: kısa kritik bölge
 - **Karar:** Görevler arasında paylaşılan kritik değişkenler `PaylasilanTmr` ile, ECC'li bölge `BellekTarayici`'ye verilen
-  kilitle korunur. İkisi de `IKilit` arayüzünü kullanır. Kartta bu arayüzün arkasında FreeRTOS kritik bölgesi olacak.
+  kilitle korunur. İkisi de `IKilit` arayüzünü kullanır. Kartta bu arayüz FreeRTOS kritik bölgesiyle gerçeklenir.
 - **Neden gerekli:** Üç kopyanın yazımı yarıdayken başka bir görev okursa yeni değer azınlık sayılıp silinebilir. PC'de iki iş
   parçacığıyla, durmadan yazıp okuyarak denendi: kilit yokken okumaların yaklaşık %4-6'sında hata olmadığı halde uyuşmazlık
   görüldü, kilitle hiç görülmedi. Bu bir zorlama testidir, kartta beklenen oran değildir.
@@ -167,10 +169,10 @@
 - **IWDG görevlerden önce başlar:** Açılış sırasındaki takılmaları da yakalar. Başladıktan sonra reset'e kadar durdurulamaz.
 - **Breakpoint'te IWDG de durur:** Yoksa hata ayıklarken kart resetlenirdi. Hata ayıklayıcı bağlı değilken etkisi yoktur.
 - **Doğrulama hatası kesmeleri kapatır:** Standart `abort()` yalnızca hatalı görevi döngüye sokar, denetleyici IWDG'yi beslemeyi
-  sürdürür ve kart hiç resetlenmezdi. Kendi `abort()`'umuz her şeyi durdurur, IWDG de kartı resetler.
-- **HAL saati TIM6'da:** SysTick'i FreeRTOS kullanacak, ikisi aynı sayacı paylaşmamalı.
+  sürdürür ve kart hiç resetlenmezdi. Projenin kendi `abort()` fonksiyonu her şeyi durdurur, IWDG de kartı resetler.
+- **HAL saati TIM6'da:** SysTick'i FreeRTOS kullanır, ikisi aynı sayacı paylaşmamalıdır.
 - **RTC saati LSI:** Yalnızca reset'e dayanan yedek register'lar gerekiyor, saatin doğru işlemesi önemli değil.
-- **FreeRTOS CubeMX'ten alınmaz:** `ucuncu_parti/` altında submodule olarak eklenir; sürümü ve ayarları bizim denetimimizde kalır.
+- **FreeRTOS CubeMX'ten alınmaz:** `ucuncu_parti/` altında submodule olarak eklenir; sürümü ve ayarları proje tarafından belirlenir.
 
 ### K-021 · FreeRTOS kurulumu ve log
 - **Sürüm:** FreeRTOS-Kernel V11.3.3, git submodule olarak. Sürüm repoda sabittir, kendiliğinden değişmez.
@@ -360,8 +362,8 @@
   şifreleme ve 375 çözme. Çözmede 196 vektörün etiketi bilerek yanlıştır, hepsi reddedildi. Vektörler `testler/birim/veri` altındadır. Ayrıca
   örnek bir paketin başlığında, şifreli yükünde, etiketinde ve anahtarında her bit tek tek çevrildi; 368 denemenin hepsi reddedildi.
 - **Flash bedeli (D6 için):** Kütüphaneyle birlikte 11.404 bayt (`-O0`), 5.236 bayt (`-Os`).
-- **Sınırı:** Sınıf, nonce'un tekrarlanıp tekrarlanmadığını denetlemez. Sayaç 4.3'te korunacak, eski paketin yeniden gönderilmesi 4.4'te
-  reddedilecek. Anahtarın repoya girmeden saklanması da 4.4'te, kart programı şifrelemeyi kullanmaya başlarken eklenecek.
+- **Sınırı:** Sınıf, nonce'un tekrarlanıp tekrarlanmadığını denetlemez. Sayacın korunması K-036'da, eski paketin
+  yeniden gönderilmesinin reddi ve anahtarın repoya girmeden saklanması K-037'de çözülmüştür.
 
 ### K-036 · Paket sayacı reset'ten sonra nasıl geri gitmez
 - **Karar:** 64 bitlik sayacın üst yarısı dönem, alt yarısı o dönemdeki paket numarasıdır. Her açılış, Flash'ta bir kelime işaretleyerek yeni
@@ -423,7 +425,7 @@
 - **Yere inen yön:** Karttan gelen gerçek paketler bilgisayarda bozulup yer istasyonunun çekirdeğine verilir. Saldırıdan önce ve sonra gelen
   gerçek paketlerin kabul edildiği de denetlenir.
 - **Betiğin kendisi de denendi:** Etiketi, sayacı veya dönemi denetlemeyen üç zayıf sahte uydunun üçünde de tam beklenen saldırılar yakalandı.
-- **Sınırları:** Kanal gürültüsü (BER, G7) ölçülmez, zaman kalırsa eklenecek. Şifreleme süresi D6'dadır. Cevap süresine bilgisayarın ve USB'nin
+- **Sınırları:** Kanal gürültüsü (BER, G7) bu deneyde ölçülmez, ayrı deneydedir (K-050). Şifreleme süresi D6'dadır. Cevap süresine bilgisayarın ve USB'nin
   gecikmesi dahildir.
 
 ### K-039 · Karttaki ECC'li bellek ve tarama görevi
@@ -468,7 +470,7 @@
 - **Bellek yerleşimi aynı kalır:** Kullanılmayan kopyalar ve kontrol bitleri yerini korur. Aynı seed ile hatalar iki derlemede aynı baytlara düşer.
   Boş kopyaya düşen hata zararsızdır; korumasız sistem böylece yalnızca kendi kullandığı baytların payına düşen hatayı görür.
 - **IWDG iki derlemede de açıktır:** Kapatılsaydı ilk kilitlenmede kart elle resetlenene kadar ölü kalır, bir saatlik koşu orada biterdi. Yani
-  karşılaştırılan sistem bütünüyle korumasız değildir, sonuç korumalar aleyhine temkinlidir. Raporda böyle yazılacak.
+  karşılaştırılan sistem bütünüyle korumasız değildir, sonuç korumalar aleyhine temkinlidir. Bu durum raporda belirtilecektir.
 - **Ölçümler `Release` (`-Os`) ile yapılır:** `-O0` korumaların bedelini olduğundan yüksek gösterirdi. İki ön ayar da `Release`'dir, yalnızca
   anahtarları farklıdır. Günlük geliştirme `stm32` ile sürer.
 - **Kart hangi derleme olduğunu söyler:** Açılışta `[acilis] koruma tmr 1, ecc 1, watchdog 1` yazar. Betik bunu okur; yanlış program
@@ -484,7 +486,7 @@
 ### K-042 · Yörünge senaryosu
 - **Çizelge:** 90 saniyelik yörüngede 0-30 gölge, 30-90 güneş, 48-60 SAA geçişi, 70-78 yer istasyonu penceresi. 1 saniye 1 dakikadır.
 - **SAA ve pencerenin yeri temsilidir:** Gerçekte her turda değişir, bazı turlarda hiç yaşanmazlar. Pencere süresi 500 km dolayındaki yörüngeler
-  için verilen yaklaşık 4-12 dakikanın içindedir. SAA'nın süresi ve oranı 10 kat artırması varsayımdır; raporda böyle yazılacak veya kaynak bulunacak.
+  için verilen yaklaşık 4-12 dakikanın içindedir. SAA'nın süresi ve oranı 10 kat artırması varsayımdır; raporda böyle belirtilecek veya kaynak gösterilecektir.
 - **Hata oranları (SAA dışında, dakikada):** `seu ecc` 24, `mbu ecc` 1, `seu tmr` 12, `mbu tmr` 1. 24 hata, 39.936 bitte saniyede bit başına 10⁻⁵
   eder; D2'nin kullandığı oranlardan biridir. `tmr` bölgesi bit başına yaklaşık 120 kat daha çok hata alır, yoksa bir saatte neredeyse hiç
   vurulmazdı.

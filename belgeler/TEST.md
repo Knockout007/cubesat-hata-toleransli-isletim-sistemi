@@ -1,7 +1,7 @@
 # Test
 
-> Her fazın sonunda "çalışıyor" demeden önce bu belgedeki faz testini çalıştırırız.
-> Test edilmemiş kod `main`'e girmez.
+> Test katmanlarını, testlerin nasıl çalıştırılacağını ve her fazın geçme ölçütünü tanımlar.
+> Bir faz, bu belgedeki testi geçmeden tamamlanmış sayılmaz; test edilmemiş kod `main` branch'ine girmez.
 
 ## Test katmanları
 
@@ -11,11 +11,12 @@
 | Simülasyon | PC | C++ simülatör + Python grafik | İstatistiksel davranış (D1, D2, D3) |
 | Entegrasyon (HIL) | Kart + PC | Python (`pyserial`, `cryptography`) | Gerçek zamanlama, watchdog, güç, telemetri |
 
-**HIL** (Hardware-in-the-loop): kart gerçek kodu çalıştırır, PC hem yer istasyonu hem test hakemi olur.
+**HIL** (Hardware-in-the-loop): Kart gerçek kodu çalıştırır; PC hem yer istasyonu hem de sonuçları denetleyen test düzeneği olur.
+TMR üç kopyalı oylamayı, ECC hata düzeltme kodunu, CRC bozulmayı algılayan kontrol toplamını ifade eder.
 
 ## Birim testleri çalıştırma
 
-VS Code'da: alt çubukta CMake ön ayarı olarak `masaustu-test` seç → **Build** → **Test**.
+VS Code'da: alt çubukta CMake ön ayarı olarak `masaustu-test` seçilir, sonra **Build** ve **Test** düğmeleri kullanılır.
 Komut satırından (proje kökünde):
 
 ```bash
@@ -34,7 +35,7 @@ cmake --build --preset simulasyon
 ./build/simulasyon/kupuydu_simulator
 ```
 
-Tek deney için `d1`, `d2` veya `d3`, farklı seed için ikinci parametre verilir (ör. `kupuydu_simulator d2 42`).
+Tek deney için `d1`, `d2` veya `d3`, farklı seed için ikinci parametre verilir (ör. `kupuydu_simulator d2 42`; seed, rastgele dizinin başlangıç değeridir).
 Ölçüm, kod commit edildikten **sonra** alınır. Aksi halde CSV'deki commit kimliğinin sonunda `-dirty` yazar.
 
 ## Grafikler
@@ -66,7 +67,7 @@ python -m testler.yer_istasyonu.sahte_arayuz
 
 | Faz | Faz testi | Geçme ölçütü |
 |-----|-----------|--------------|
-| 0 | Birim testleri çalıştır | `100% tests passed` |
+| 0 | Birim testleri | `100% tests passed` |
 | 1 | Birim testleri + `araclar/analiz` ile G1, G2, G3 | Tüm testler yeşil, D1 başarı ölçütleri sağlandı |
 | 2 | `testler/entegrasyon/faz2_watchdog.py` | D5: tüm denemelerde kurtarma |
 | 3 | `testler/entegrasyon/faz3_alt_sistemler.py` | D4 maskeleme %100, D8 mod geçişleri doğru |
@@ -75,7 +76,7 @@ python -m testler.yer_istasyonu.sahte_arayuz
 | 7 | `testler/entegrasyon/faz7_arayuz.py` | Demo akışının 11 adımı da ekranda beklenen sonucu verdi |
 | 9 | `testler/entegrasyon/faz9_kanal.py` | D7 BER taraması: paket başarısı teoriyle uyuşuyor, yanlış veri kabul edilmiyor |
 
-Entegrasyon betikleri ilgili fazda yazılacak.
+Faz 8'in betiği, kart geldiğinde 8.5 adımında yazılacaktır.
 
 ### Faz 2 testi (D5)
 
@@ -113,7 +114,7 @@ python -m testler.entegrasyon.faz4_guvenlik
 python -m araclar.analiz T2
 ```
 
-Sonuçlar `olcumler/ham` altındaki `d7_saldirilar.csv` ve `d7_hat.csv` dosyalarına yazılır. Kısa denemeyi bir dakikadan sık yineleme: üst üste
+Sonuçlar `olcumler/ham` altındaki `d7_saldirilar.csv` ve `d7_hat.csv` dosyalarına yazılır. Kısa deneme bir dakikadan sık yinelenmemelidir: üst üste
 üç hızlı reset kartı güvenli moda alır (K-023).
 
 ### Faz 9 testi (D7, BER taraması)
@@ -201,5 +202,5 @@ python -m araclar.senaryo.oynatici
 ## Test yazma kuralları
 
 - Her test **tek bir davranışı** kontrol eder ve adı bu davranışı anlatır.
-- Düzen: **Hazırla → Çalıştır → Doğrula** (C#'taki Arrange-Act-Assert ile aynı).
-- Rastgelelik kullanan testler sabit seed kullanır. *Neden:* Başarısız test tekrar çalıştırılınca yine başarısız olmalı.
+- Testin düzeni **Hazırla → Çalıştır → Doğrula** biçimindedir (Arrange-Act-Assert).
+- Rastgelelik kullanan testler sabit seed kullanır. *Neden:* Başarısız bir test yeniden çalıştırıldığında aynı sonucu vermelidir.
