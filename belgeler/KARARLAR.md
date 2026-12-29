@@ -667,3 +667,12 @@
 - **Sınırları:** Akım 500 ms'de bir okunur; gerçek uyduda mikrosaniyelerle kesen akım sınırlayıcılı güç anahtarı gerekir. İşlemcinin kendi
   latch-up'ı kapsam dışıdır: kartın beslemesini kendi yazılımı kesemez.
 - **Kartta doğrulanacak:** Yüklerin gerçek akımı, eşik payı, LED'in sönüp yanması, algılama süresi.
+
+### K-054 · Arayüzdeki "Ek Koruma" kartı
+- **Yeri:** Hata Toleransı sayfası, sayaçlar ile grafiklerin arası. Faz 8'in üç koruması tek kartta durur.
+- **İki kaynak:** Kalan yığın ve yük durumu telemetri paketlerinden okunur. Yığın taşması ve yasak yazma, öteki kurtarma sayaçları gibi
+  log satırlarından sayılır (K-046); arayüz açılmadan önceki olaylar görünmez.
+- **Yığınlar azdan çoğa sıralıdır:** Taşmaya en yakın görev başta görünür. Kart saniyede bir görevi bildirdiği için liste birkaç saniyede dolar.
+- **Yeniden açılma anı uydu saatiyledir:** Üstteki "Uydu saati" kartıyla karşılaştırılabilir. Paket saniyede bir gittiği için bir saniyeye
+  kadar geç görünür.
+- **Reset:** Uydu saatinin geri gitmesinden anlaşılır. Yükler açılmış sayılır, olay sayısı silinmez.

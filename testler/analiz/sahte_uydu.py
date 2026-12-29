@@ -16,7 +16,27 @@ MODLAR = ("NORMAL", "DUSUK_GUC", "GUVENLI")
 YUKLER = ("radyo", "isitici", "faydali yuk")
 KAPASITE_UJ = 1_800_000
 PANEL_UW = 100_000
-GOREV_HATALARI = (b"hata dongu", b"hata bloke", b"hata tasma", b"hata yaz kod", b"hata yaz kritik")  # Led görevi kurtarılır.
+# Led görevinin kurtarılan hataları ve kartın kurtarmadan önce yazdığı neden.
+GOREV_HATALARI = {
+    b"hata dongu": None,
+    b"hata bloke": None,
+    b"hata tasma": "yiginini tasirdi",
+    b"hata yaz kod": "korunan bellege eristi, adres 0x08000000, komut 0x08001234",
+    b"hata yaz kritik": "korunan bellege eristi, adres 0x20004100, komut 0x08001234",
+}
+# Görev, kalan ve toplam yığın (bayt). Kalanlar uydurmadır.
+YIGINLAR = (
+    ("Denetleyici", 1240, 2048),
+    ("GucOylayici", 980, 2048),
+    ("Guc1", 620, 1024),
+    ("Guc2", 620, 1024),
+    ("Guc3", 620, 1024),
+    ("Haberlesme", 1460, 4096),
+    ("FaydaliYuk", 540, 1024),
+    ("BellekTarama", 700, 1024),
+    ("Led", 600, 1024),
+    ("Log", 480, 1024),
+)
 
 
 class SahteUydu:
@@ -116,6 +136,8 @@ class SahteUydu:
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in (b"hata hardfault", b"hata denetleyici"):
                 self._reset_bitisi = self._ms + RESET_MS
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in GOREV_HATALARI:
+                if (neden := GOREV_HATALARI[komut.yuk]) is not None:
+                    self._yaz(f"[denetim] Led {neden}")
                 self._yaz(f"[denetim] Led gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman {self._ms} ms")
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk.startswith(b"hata akim "):
                 self._latch_up.add(int(komut.yuk[-1:]) - 1)
@@ -289,8 +311,8 @@ class SahteUydu:
             self._paket(PaketTuru.FAYDALI_YUK, struct.pack("<IBii", *olcum))
 
     def _yigin_gonder(self) -> None:
-        ad = ("Led", "Haberlesme")[self._ms // 1000 % 2]
-        self._paket(PaketTuru.YIGIN, struct.pack("<IHH", self._ms, 600, 1024) + ad.encode())
+        ad, kalan, toplam = YIGINLAR[self._ms // 1000 % len(YIGINLAR)]
+        self._paket(PaketTuru.YIGIN, struct.pack("<IHH", self._ms, kalan, toplam) + ad.encode())
 
     def _yuk_korumasi_gonder(self) -> None:
         if self._yuk_degisti:

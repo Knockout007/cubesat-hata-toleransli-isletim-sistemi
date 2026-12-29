@@ -94,9 +94,9 @@ class DurumSeridi(QWidget):
         self.batarya.goster(durum.doluluk_binde)
         self.yorunge.deger.setText("Güneşte" if durum.guneste else "Gölgede")
         self.faydali_yuk.deger.setText("Açık" if durum.faydali_yuk_acik else "Kapalı")
-        self.saat.deger.setText(_sureyi_yaz(durum.zaman_ms // 1000))
+        self.saat.deger.setText(sureyi_yaz(durum.zaman_ms // 1000))
 
 
-def _sureyi_yaz(saniye: int) -> str:
+def sureyi_yaz(saniye: int) -> str:
     """Kartın açılışından beri geçen süre, ör. 1:02:05."""
     return f"{saniye // 3600}:{saniye // 60 % 60:02}:{saniye % 60:02}"

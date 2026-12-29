@@ -253,7 +253,11 @@ Branch: `faz-8-ek-koruma` · Süre: 1 gün · Ne zaman: Faz 5'ten sonra · Ek ma
   Çıktı: "aşırı akım" komutuyla tetiklenen olayda yük kapanıp açılıyor, olay telemetride görünüyor. (bkz. KARARLAR K-053)
   Durum: yazıldı, yükün kesilip yeniden açıldığı ve olayın telemetriyle geldiği PC'de test edildi, kart için derleniyor. Kartı bekliyor:
   `hata akim 2` komutuyla LED'in sönüp yanması ve yüklerin INA3221 ile ölçülen gerçek akımı.
-- [ ] **8.4 Faz testi.** Üç mekanizma için 10'ar deneme, sonuçlar `olcumler/ham/` altına; DEGERLENDIRME §3 tablosunda
+- [x] **8.4 Arayüzde "Ek Koruma" kartı.** Hata Toleransı sayfasında görevlerin kalan yığını, yakalanan yığın taşması ve yasak yazma sayısı,
+  aşırı akım yüzünden kapatılan yük ve yeniden açıldığı an. (bkz. KARARLAR K-054)
+  Çıktı: Komutlar sayfasından verilen her hata kartta görünüyor.
+  Durum: sahte uyduyla denendi. Gerçek kartla görülmesi bekleniyor.
+- [ ] **8.5 Faz testi.** Üç mekanizma için 10'ar deneme, sonuçlar `olcumler/ham/` altına; DEGERLENDIRME §3 tablosunda
   SEL satırı "Kısmen" yerine "Evet" olur. Merge + `faz-8-tamam`.
 
 ## Faz 9 — Kanal hatası analizi (G7) — zaman kalırsa

@@ -13,6 +13,7 @@ from qt_ortami import UYGULAMA  # Pencereden önce kurulmalı.
 from araclar.yer_istasyonu.cekirdek import paket as p
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay, Reddedilen
 from araclar.yer_istasyonu.gorunum.durum_seridi import DurumKarti
+from araclar.yer_istasyonu.gorunum.ek_koruma import EkKoruma
 from araclar.yer_istasyonu.gorunum.gecmis import PENCERE_S, Seri, TelemetriGecmisi
 from araclar.yer_istasyonu.gorunum.grafikler import GrafikKarti
 from araclar.yer_istasyonu.gorunum.guvenlik_paneli import GuvenlikPaneli
@@ -107,6 +108,38 @@ class HataSayaclariTesti(unittest.TestCase):
         self.assertEqual((ozet.ecc_duzeltilen, ozet.degisken_uyusmazligi), (5, 5))
 
 
+def koruma(zaman_ms: int, kesik: bool, olay: int) -> p.YukKorumasi:
+    """Yalnızca ısıtıcı olay yaşar."""
+    sakin = p.YukDurumu(False, 0, 0)
+    return p.YukKorumasi(zaman_ms, (sakin, p.YukDurumu(kesik, olay, 46_000), sakin))
+
+
+TASMA = "[denetim] Led yiginini tasirdi"
+YASAK_YAZMA = "[denetim] Led korunan bellege eristi, adres 0x08000000, komut 0x08001234"
+
+
+class EkKorumaTesti(unittest.TestCase):
+    def setUp(self):
+        self.veri = EkKoruma()
+
+    def al(self, *icerikler) -> None:
+        for icerik in icerikler:
+            self.veri.isle(icerik)
+
+    def test_reset_olay_sayisini_silmez_ama_yuk_acilmis_sayilir(self):
+        self.al(koruma(9000, True, 2), p.YiginDurumu(9500, "Led", 612, 1024), durum())
+        self.assertTrue(self.veri.yukler[1].kesik)
+        self.al(replace(durum(), zaman_ms=800))
+        self.assertFalse(self.veri.yukler[1].kesik)
+        self.assertEqual(self.veri.yiginlar, {})
+        self.al(koruma(1800, True, 1))
+        self.assertEqual((self.veri.yukler[1].olay_sayisi, self.veri.yukler[1].kesik), (3, True))
+
+    def test_iki_paket_arasinda_kaybolan_olay_da_sayilir(self):
+        self.al(koruma(1000, True, 1), koruma(9000, True, 3))
+        self.assertEqual(self.veri.yukler[1].olay_sayisi, 3)
+
+
 class PencereTesti(unittest.TestCase):
     def setUp(self):
         self.an = 100.0
@@ -155,6 +188,20 @@ class PencereTesti(unittest.TestCase):
             [kart.ayrinti.text() for kart in kartlar],
             ["Düzeltilemeyen: 0", "Görev: 1, değişken: 3, kayıp: 0", "Son görev: Guc2", "Son neden: yazılım"],
         )
+
+    def test_ek_koruma_karti(self):
+        kart = self.pencere.hatalar.ek_koruma
+        self.assertEqual([yazi.text() for yazi in kart.yukler], ["Radyo: olay yok", "Isıtıcı: olay yok", "Faydalı yük: olay yok"])
+        self.al(
+            *(p.YiginDurumu(1000, ad, kalan, 1024) for ad, kalan in (("Led", 612), ("Log", 480), ("Led", 600))),
+            *map(LogSatiri, (TASMA, YASAK_YAZMA, YASAK_YAZMA, KURTARMA)),
+            koruma(60_000, True, 1),
+        )
+        self.assertEqual([yazi.text() for yazi in kart.yiginlar[:3]], ["Log: 480 / 1024", "Led: 600 / 1024", ""])
+        self.assertEqual((kart.tasma.text(), kart.yasak_yazma.text()), ("Yığın taşması: 1", "Yasak yazma: 2"))
+        self.assertEqual(kart.yukler[1].text(), "Isıtıcı: kapatıldı (1. olay)")
+        self.al(koruma(62_000, False, 1))
+        self.assertEqual(kart.yukler[1].text(), "Isıtıcı: 0:01:02 anında yeniden açıldı (1. olay)")
 
     def test_yalnizca_artan_sayac_kisa_sure_vurgulanir(self):
         hatalar = self.pencere.hatalar

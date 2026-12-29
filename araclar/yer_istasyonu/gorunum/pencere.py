@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QGridLayout, QMainWindow, QStackedWidget, QVBoxLay
 
 from araclar.yer_istasyonu.cekirdek.yer_istasyonu import LogSatiri, Olay
 from araclar.yer_istasyonu.gorunum.durum_seridi import DurumSeridi
+from araclar.yer_istasyonu.gorunum.ek_koruma import EkKoruma
 from araclar.yer_istasyonu.gorunum.gecmis import TelemetriGecmisi
 from araclar.yer_istasyonu.gorunum.grafikler import GrafikPaneli
 from araclar.yer_istasyonu.gorunum.guvenlik_paneli import GuvenlikPaneli
@@ -30,6 +31,7 @@ class AnaPencere(QMainWindow):
         self._saat = saat
         self._gecmis = TelemetriGecmisi()
         self._sayaclar = HataSayaclari()
+        self._ek_koruma = EkKoruma()
         self.serit = DurumSeridi()
         self.grafikler = GrafikPaneli(self._gecmis)
         self.hatalar = HataPaneli()
@@ -54,6 +56,7 @@ class AnaPencere(QMainWindow):
     def olaylari_al(self, olaylar: list[Olay]) -> None:
         for olay in olaylar:
             self.guvenlik.olayi_al(olay)
+            self._ek_koruma.isle(olay.icerik)
             if isinstance(olay.icerik, LogSatiri):
                 self._sayaclar.isle(olay.icerik.metin)
             else:
@@ -67,7 +70,7 @@ class AnaPencere(QMainWindow):
     def yenile(self) -> None:
         simdi = self._saat()
         self.serit.yenile(self._gecmis.durum(simdi))
-        self.hatalar.guncelle(self._sayaclar.ozet(), simdi)
+        self.hatalar.guncelle(self._sayaclar.ozet(), self._ek_koruma, simdi)
         self.guvenlik.guncelle(simdi)
         # Çizim en pahalı iş; görünmeyen sayfanın grafikleri boşuna çizilmez.
         self.sayfalar.currentWidget().ciz(simdi)

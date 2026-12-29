@@ -1,9 +1,11 @@
-"""Hata Toleransı sayfası: ECC, TMR, watchdog ve reset sayaçları, altta zaman içindeki artışları."""
+"""Hata Toleransı sayfası: ECC, TMR, watchdog ve reset sayaçları, ek koruma kartı, altta sayaçların zaman içindeki artışı."""
 
 from PySide6.QtWidgets import QGridLayout, QLabel, QWidget
 
 from araclar.analiz.grafik import MAVI, TURUNCU
 from araclar.yer_istasyonu.gorunum.durum_seridi import DurumKarti
+from araclar.yer_istasyonu.gorunum.ek_koruma import EkKoruma
+from araclar.yer_istasyonu.gorunum.ek_koruma_karti import EkKorumaKarti
 from araclar.yer_istasyonu.gorunum.gecmis import Seri
 from araclar.yer_istasyonu.gorunum.grafikler import YOK, GrafikKarti
 from araclar.yer_istasyonu.gorunum.hata_sayaclari import HataOzeti
@@ -58,6 +60,7 @@ class HataPaneli(QWidget):
         self.tmr = SayacKarti("TMR uyuşmazlık")
         self.watchdog = SayacKarti("Watchdog kurtarma")
         self.reset = SayacKarti("Reset")
+        self.ek_koruma = EkKorumaKarti()
         self.bellek = Seri(2)  # ECC düzeltme ve TMR uyuşmazlık.
         self.gorev = Seri(2)  # Watchdog kurtarma ve reset.
         self.grafikler = sayac_grafikleri(self.bellek, self.gorev)
@@ -67,16 +70,18 @@ class HataPaneli(QWidget):
         for sutun, kart in enumerate((self.ecc, self.tmr, self.watchdog, self.reset)):
             duzen.addWidget(kart, 0, sutun)
             duzen.setColumnStretch(sutun, 1)
+        duzen.addWidget(self.ek_koruma, 1, 0, 1, 4)
         for sira, grafik in enumerate(self.grafikler):
-            duzen.addWidget(grafik, 1, 2 * sira, 1, 2)
-        duzen.setRowStretch(1, 1)
+            duzen.addWidget(grafik, 2, 2 * sira, 1, 2)
+        duzen.setRowStretch(2, 1)
 
     def ciz(self, simdi: float) -> None:
         for grafik in self.grafikler:
             grafik.ciz(simdi)
 
-    def guncelle(self, ozet: HataOzeti, simdi: float) -> None:
+    def guncelle(self, ozet: HataOzeti, ek_koruma: EkKoruma, simdi: float) -> None:
         """Sayfa görünmese de her yenilemede çağrılır; grafiğin geçmişi eksik kalmaz."""
+        self.ek_koruma.goster(ek_koruma)
         tmr = ozet.gorev_uyusmazligi + ozet.degisken_uyusmazligi
         self.bellek.ekle(simdi, (ozet.ecc_duzeltilen, tmr))
         self.gorev.ekle(simdi, (ozet.kurtarma, ozet.reset))
