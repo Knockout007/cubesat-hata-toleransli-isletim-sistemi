@@ -86,4 +86,18 @@ telemetri::Yuk yiginYuku(uint32_t zamanMs, const rtos::YiginDurumu& yigin) noexc
     return yuk;
 }
 
+telemetri::Yuk yukKorumasiYuku(uint32_t zamanMs, const YukKorumaDurumlari& yukler) noexcept
+{
+    static_assert((4U + (YUK_SAYISI * 9U)) <= telemetri::EN_UZUN_YUK);
+    telemetri::Yuk yuk;
+    yaz<4U>(yuk, zamanMs);
+    for (const YukKorumaDurumu& durum : yukler)
+    {
+        yaz<1U>(yuk, durum.kesik ? 1U : 0U);
+        yaz<4U>(yuk, durum.olaySayisi);
+        yaz<4U>(yuk, static_cast<uint32_t>(durum.sonAkimUa));
+    }
+    return yuk;
+}
+
 } // namespace kupuydu::alt_sistemler

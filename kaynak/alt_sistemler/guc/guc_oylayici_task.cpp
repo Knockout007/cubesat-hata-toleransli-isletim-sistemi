@@ -42,6 +42,7 @@ void GucOylayiciTask::calis() noexcept
         GucModu karar = GucModu::GUVENLI; // Çoğunluk yoksa değişmez (KOD_STANDART §6).
         const Sonuc sonuc = oylayici.turuBitir(karar);
         m_guc.uygula(karar);
+        yukOlaylariniYaz();
         suphelileriBul(oylayici, harfler);
         turuYaz(sonuc, karar, harfler);
 
@@ -83,6 +84,32 @@ void GucOylayiciTask::suphelileriBul(const Oylayici& oylayici, const OyHarfleri&
             m_kanal.supheliYap(kopya);
         }
     }
+}
+
+void GucOylayiciTask::yukOlaylariniYaz() noexcept
+{
+    const YukKorumaDurumlari simdiki = m_guc.yukKorumasi();
+    for (uint32_t kanal = 0U; kanal < YUK_SAYISI; ++kanal)
+    {
+        const YukKorumaDurumu& yuk = simdiki[kanal];
+        if (yuk == m_yazilanYukler[kanal])
+        {
+            continue;
+        }
+        SatirYazici satir;
+        satir.metin("[guc] ").metin(yukKanaliAdi(static_cast<YukKanali>(kanal)));
+        if (yuk.kesik)
+        {
+            satir.metin(" asiri akim ").isaretliSayi(yuk.sonAkimUa).metin(" uA, yuk kesildi, olay ");
+            satir.sayi(yuk.olaySayisi);
+        }
+        else
+        {
+            satir.metin(" yeniden acildi");
+        }
+        static_cast<void>(m_log.yaz(satir.metin(", zaman ").sayi(simdiMs()).metin(" ms")));
+    }
+    m_yazilanYukler = simdiki;
 }
 
 void GucOylayiciTask::turuYaz(Sonuc sonuc, GucModu karar, const OyHarfleri& harfler) noexcept

@@ -70,3 +70,13 @@ TEST(TelemetriPaketleri, SigmayanYiginBilgisiKesilir)
     EXPECT_EQ(baytlar(yuk)[4], 0xFF);
     EXPECT_EQ(baytlar(yuk)[7], 0xFF);
 }
+
+TEST(TelemetriPaketleri, YukKorumasiYerlesimi)
+{
+    const YukKorumaDurumlari yukler{{{false, 0U, 0}, {true, 258U, 46'000}, {false, 1U, -2}}};
+    EXPECT_EQ(baytlar(yukKorumasiYuku(1000U, yukler)),
+              (Baytlar{0xE8, 0x03, 0,    0,                         //
+                       0,    0,    0,    0, 0, 0,    0,    0,    0, //
+                       1,    0x02, 0x01, 0, 0, 0xB0, 0xB3, 0,    0, //
+                       0,    1,    0,    0, 0, 0xFE, 0xFF, 0xFF, 0xFF}));
+}

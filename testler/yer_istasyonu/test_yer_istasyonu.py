@@ -196,6 +196,13 @@ class KonsolTesti(unittest.TestCase):
         self.assertEqual(konsol.olayi_yaz(mock.Mock(icerik=az)), "     1,0 s YIĞIN   Led: 100 / 1024 bayt boş")
         self.assertIn("612 / 1024", konsol.olayi_yaz(mock.Mock(icerik=bol), hepsi=True))
 
+    def test_yalnizca_olay_yasayan_yukler_basilir(self):
+        yukler = (p.YukDurumu(False, 0, 0), p.YukDurumu(True, 2, 46_000), p.YukDurumu(False, 1, 45_600))
+        self.assertEqual(
+            konsol.olayi_yaz(mock.Mock(icerik=p.YukKorumasi(1000, yukler))),
+            "     1,0 s AKIM    ısıtıcı kesildi (olay 2, 46,0 mA), faydalı yük yeniden açıldı (olay 1, 45,6 mA)",
+        )
+
     def test_yanlis_komut_gonderilmez(self):
         cikti = self.calistir("mod turbo", "")
         self.assertIn("bilinmeyen komut", cikti[0])

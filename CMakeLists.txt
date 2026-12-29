@@ -52,6 +52,7 @@ target_compile_definitions(kupuydu_mbedtls PUBLIC MBEDTLS_CONFIG_FILE="guvenlik/
 
 # Donanımdan bağımsız çekirdek. Yeni .cpp dosyası ekleyince bu listeye yaz.
 add_library(kupuydu_cekirdek STATIC
+    kaynak/alt_sistemler/guc/asiri_akim_korumasi.cpp
     kaynak/alt_sistemler/guc/batarya_modeli.cpp
     kaynak/alt_sistemler/guc/guc_modu.cpp
     kaynak/alt_sistemler/guc/guc_yonetimi.cpp
@@ -64,6 +65,7 @@ add_library(kupuydu_cekirdek STATIC
     kaynak/enjeksiyon/ecc_hakemi.cpp
     kaynak/enjeksiyon/enjeksiyon_komutu.cpp
     kaynak/enjeksiyon/hata_hedefi.cpp
+    kaynak/enjeksiyon/latch_up_taklidi.cpp
     kaynak/guvenlik/donem_defteri.cpp
     kaynak/guvenlik/guvenli_kanal.cpp
     kaynak/guvenlik/komut_suzgeci.cpp

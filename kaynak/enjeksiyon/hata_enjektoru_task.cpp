@@ -83,6 +83,10 @@ void HataEnjektoruTask::uygula(const KomutIstegi& istek) noexcept
     case Komut::GUC_DONGU:
         m_hedefler.gucKopyalari[istek.kopya]->iste(Kilitlenme::DONGU);
         break;
+    case Komut::ASIRI_AKIM:
+        bildirVeBekle(m_hedefler.latchUp.baslat(istek.kopya) ? "asiri_akim basladi"
+                                                             : "yuk kapali, asiri akim olusmadi");
+        break;
     case Komut::BIT_HATASI:
         bitHatasiniAyarla(istek.bitHatasi);
         break;

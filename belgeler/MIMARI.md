@@ -74,6 +74,8 @@ Tek görevin kullandığı değişken `TmrDegisken`, birden çok görevin payla�
 
 Güç biriminin değişkenleri ayrıca bellek koruma birimiyle (MPU) yazmaya kapalıdır; yalnızca kendi kilidi tutulurken açılır (K-052).
 
+Aşırı akım çeken yükü güç birimi keser, bekler ve yeniden açar; bu karar oylamaya girmez (K-053).
+
 ## 5. Telemetri paketi
 
 Sürüm 2, şifreli (K-037). Sınır baytı sıfırdır ve COBS sayesinde paketin içinde hiç geçmez:
@@ -94,6 +96,7 @@ Sürüm 2, şifreli (K-037). Sınır baytı sıfırdır ve COBS sayesinde paketi
 | `0x02` FAYDALI_YUK | Yere | Zaman, sonuç, sıcaklık, basınç |
 | `0x03` CEVAP | Yere | Komutun sayacı ve türü, sonuç |
 | `0x04` YIGIN | Yere | Zaman, bir görevin kalan ve toplam yığını (bayt), görevin adı |
+| `0x05` YUK_KORUMASI | Yere | Zaman, her yük için: kesik mi, olay sayısı, son olayın akımı. Yalnızca değişince gönderilir |
 | `0x81` DURUM_ISTE | Uyduya | Yok |
 | `0x82` MOD_SINIRLA | Uyduya | Güç modu |
 | `0x83` FAYDALI_YUKU_AC | Uyduya | 0 veya 1 |

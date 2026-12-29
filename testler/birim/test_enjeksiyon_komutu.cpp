@@ -44,6 +44,7 @@ TEST(KomutOkuyucu, TumKomutlarTaninir)
     EXPECT_EQ(ver(okuyucu, "hata yaz kod\n"), Komut::YAZMA_KOD);
     EXPECT_EQ(ver(okuyucu, "hata yaz kritik\n"), Komut::YAZMA_KRITIK);
     EXPECT_EQ(ver(okuyucu, "hata hardfault\n"), Komut::HARDFAULT);
+    EXPECT_EQ(ver(okuyucu, "hata akim 3\n"), Komut::ASIRI_AKIM);
     EXPECT_EQ(ver(okuyucu, "hata denetleyici\n"), Komut::DENETLEYICI);
     EXPECT_EQ(ver(okuyucu, "sayac sifirla\n"), Komut::SAYAC_SIFIRLA);
 }
@@ -69,6 +70,7 @@ TEST(KomutOkuyucu, OlmayanKopyaReddedilir)
     EXPECT_EQ(ver(okuyucu, "hata girdi 4\n"), Komut::BILINMEYEN);
     EXPECT_EQ(ver(okuyucu, "hata girdi \n"), Komut::BILINMEYEN);
     EXPECT_EQ(ver(okuyucu, "hata girdi 11\n"), Komut::BILINMEYEN);
+    EXPECT_EQ(ver(okuyucu, "hata akim 4\n"), Komut::BILINMEYEN);
 }
 
 TEST(KomutOkuyucu, SatirBitmedenKomutCalismaz)

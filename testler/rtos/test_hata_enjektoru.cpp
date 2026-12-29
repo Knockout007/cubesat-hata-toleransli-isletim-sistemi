@@ -10,7 +10,9 @@
 #include "enjeksiyon/hata_enjektoru_task.hpp"
 #include "enjeksiyon/hata_hedefi.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
+#include "enjeksiyon/latch_up_taklidi.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
+#include "platform/masaustu/sahte_gpio.hpp"
 #include "rtos/kritik_bolge.hpp"
 
 #include <stream_buffer.h>
@@ -26,11 +28,13 @@ using kupuydu::Sonuc;
 using kupuydu::enjeksiyon::EccHedefi;
 using kupuydu::enjeksiyon::HataEnjektoruTask;
 using kupuydu::enjeksiyon::HataNoktasi;
+using kupuydu::enjeksiyon::LatchUpTaklidi;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::HammingSecded;
 using kupuydu::hata_tolerans::KodKelimesi;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::hata_tolerans::ResetNedeni;
+using kupuydu::masaustu::SahteGpio;
 using kupuydu::rtos::KritikBolge;
 using kupuydu::rtos::LogTask;
 using kupuydu::rtos::Task;
@@ -126,12 +130,25 @@ std::array<KodKelimesi, 1024U> s_bolge;
 std::array<KodKelimesi, 8U> s_ikinciBolge; // Karttaki kritik değişkenlerin yerini tutar.
 EccHedefi s_eccHedefi(s_bolge.data(), 1024U, s_kritikBolge);
 EccHedefi s_ikinciHedef(s_ikinciBolge.data(), 8U, s_kritikBolge);
+class SahteOlcer final : public kupuydu::driver::IGucOlcer
+{
+  public:
+    Sonuc oku(uint32_t, kupuydu::driver::GucOlcumu& cikti) noexcept override
+    {
+        cikti = {3300, 6000};
+        return Sonuc::BASARILI;
+    }
+};
+SahteOlcer s_olcer;
+SahteGpio s_yukPinleri[3];
+LatchUpTaklidi s_latchUp(s_olcer, {&s_yukPinleri[0], &s_yukPinleri[1], &s_yukPinleri[2]});
 HataEnjektoruTask s_enjektor(1U, s_enjektorYigini, s_alici, s_log,
                              {s_nokta,
                               s_denetleyici,
                               s_resetKaydi,
                               {&s_nokta, &s_nokta, &s_nokta},
                               {&s_eccHedefi, &s_ikinciHedef},
+                              s_latchUp,
                               &sahteHardFault});
 
 void tasmayiIsle(TaskHandle_t task) noexcept
@@ -255,6 +272,18 @@ class HakemTask final : public Task
         komutVerVeBekle("sayac sifirla\n");
         bekle(s_resetKaydi.acilisiKaydet(ResetNedeni::DONANIM_WATCHDOG).hizliResetSayisi == 1U,
               "Hizli reset sayaci komutla sifirlandi");
+        s_yukPinleri[0].yaz(true); // Radyo kapalı.
+        komutVerVeBekle("hata akim 1\n");
+        komutVerVeBekle("hata akim 2\n");
+        kupuydu::driver::GucOlcumu radyo;
+        kupuydu::driver::GucOlcumu isitici;
+        const bool okundu =
+            (s_latchUp.oku(0U, radyo) == Sonuc::BASARILI) && (s_latchUp.oku(1U, isitici) == Sonuc::BASARILI);
+        bekle(okundu && (radyo.akimUa == 6000) && (isitici.akimUa > 40'000),
+              "Asiri akim yalnizca acik olan yukte basladi");
+        bekle((gecisSayisi(s_uart.metin(), "asiri_akim basladi") == 1U) &&
+                  (gecisSayisi(s_uart.metin(), "yuk kapali, asiri akim olusmadi") == 1U),
+              "Asiri akim komutlarinin sonucu log'a yazildi");
         komutVerVeBekle("hata hardfault\n");
         bekle(s_hardFaultSayisi == 1U, "HardFault ureticisi bir kez cagrildi");
         komutVerVeBekle("hata denetleyici\n");

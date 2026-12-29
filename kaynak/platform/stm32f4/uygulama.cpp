@@ -23,6 +23,7 @@
 #include "enjeksiyon/hakem_task.hpp"
 #include "enjeksiyon/hata_enjektoru_task.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
+#include "enjeksiyon/latch_up_taklidi.hpp"
 #include "guvenlik/donem_defteri.hpp"
 #include "guvenlik/guvenli_kanal.hpp"
 #include "guvenlik/nonce_sayaci.hpp"
@@ -179,11 +180,17 @@ GpioDriver s_isiticiYuku(YUK_ISITICI_GPIO_Port, YUK_ISITICI_Pin);
 GpioDriver s_faydaliYukPini(YUK_FAYDALI_GPIO_Port, YUK_FAYDALI_Pin);
 YukAnahtarlari s_yukler(s_radyoYuku, s_isiticiYuku, s_faydaliYukPini);
 KritikBolge s_kritikBolge;
+#if defined(KUPUYDU_HATA_ENJEKSIYONU)
+kupuydu::enjeksiyon::LatchUpTaklidi s_latchUp(s_gucOlcer, {&s_radyoYuku, &s_isiticiYuku, &s_faydaliYukPini});
+constexpr kupuydu::driver::IGucOlcer& GUC_OLCER = s_latchUp;
+#else
+constexpr kupuydu::driver::IGucOlcer& GUC_OLCER = s_gucOlcer;
+#endif
 constexpr MpuDriver s_mpu(sizeof(MpuHizali<GucYonetimi>));
 KorunanBellekKilidi s_kritikVeriKilidi(s_kritikBolge, s_mpu);
 // Güç kararının bütün verileri (mod, sınır, yük isteği, batarya) yalnızca bu kilit tutulurken yazılabilir
 // (K-052).
-MpuHizali<GucYonetimi> s_korunanGuc{GucYonetimi(s_gucOlcer, s_yukler, s_kritikVeriKilidi)};
+MpuHizali<GucYonetimi> s_korunanGuc{GucYonetimi(GUC_OLCER, s_yukler, s_kritikVeriKilidi)};
 GucYonetimi& s_guc = s_korunanGuc.nesne;
 GpioDriver s_yesilLed(LED_YESIL_GPIO_Port, LED_YESIL_Pin);
 IwdgDriver s_iwdg;
@@ -267,6 +274,7 @@ kupuydu::enjeksiyon::HataEnjektoruTask
                 s_resetKaydi,
                 {&s_gucHataNoktalari[0], &s_gucHataNoktalari[1], &s_gucHataNoktalari[2]},
                 {&s_eccHedefi, &s_kritikDegiskenler},
+                s_latchUp,
                 &hardFaultUret});
 
 constexpr UBaseType_t HAKEM_ONCELIGI = 1U;

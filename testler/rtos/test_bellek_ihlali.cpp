@@ -228,6 +228,7 @@ class HakemTask final : public Task
         bekle(olculdu && (s_guc.mod() == GucModu::DUSUK_GUC) && !s_guc.durum().guneste &&
                   !s_guc.faydaliYukAcikMi(),
               "Guc birimi korunan bellekte calisiyor");
+        static_cast<void>(s_guc.yukKorumasi());
         for (uint32_t bit = 0U; bit < s_kritikDegiskenler.bitSayisi(); ++bit)
         {
             static_cast<void>(s_kritikDegiskenler.cevir(bit, 1U));

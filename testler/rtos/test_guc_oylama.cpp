@@ -4,6 +4,7 @@
  *
  * @details Senaryo sırayla: her kopyanın girdisi bir turluğuna bozulur; bir kopyanın durumu kalıcı bozulur;
  * bir kopya sonsuz döngüye girer; iki kopya birden bozulur. Güç modu yalnızca sonuncuda değişmelidir.
+ * En sonda ısıtıcı aşırı akım çeker; oylama sürerken kesilip yeniden açılmalıdır.
  */
 #include "rtos_test_ortak.hpp"
 
@@ -12,6 +13,7 @@
 #include "alt_sistemler/guc/guc_yonetimi.hpp"
 #include "alt_sistemler/guc/karar_kanali.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
+#include "enjeksiyon/latch_up_taklidi.hpp"
 #include "hata_tolerans/denetleyici_task.hpp"
 #include "platform/masaustu/sahte_gpio.hpp"
 #include "rtos/kritik_bolge.hpp"
@@ -19,6 +21,7 @@
 #include <atomic>
 
 using kupuydu::Sonuc;
+using kupuydu::alt_sistemler::AsiriAkimKorumasi;
 using kupuydu::alt_sistemler::GucModu;
 using kupuydu::alt_sistemler::GucOylayiciTask;
 using kupuydu::alt_sistemler::GucTask;
@@ -28,6 +31,7 @@ using kupuydu::alt_sistemler::YukAnahtarlari;
 using kupuydu::enjeksiyon::Bozulma;
 using kupuydu::enjeksiyon::HataNoktasi;
 using kupuydu::enjeksiyon::Kilitlenme;
+using kupuydu::enjeksiyon::LatchUpTaklidi;
 using kupuydu::hata_tolerans::DenetleyiciTask;
 using kupuydu::hata_tolerans::ResetKaydi;
 using kupuydu::masaustu::SahteGpio;
@@ -79,7 +83,8 @@ SahteGpio s_isitici;
 SahteGpio s_faydaliYuk;
 YukAnahtarlari s_yukler(s_radyo, s_isitici, s_faydaliYuk);
 KritikBolge s_kritikBolge;
-GucYonetimi s_guc(s_olcer, s_yukler, s_kritikBolge);
+LatchUpTaklidi s_latchUp(s_olcer, {&s_radyo, &s_isitici, &s_faydaliYuk});
+GucYonetimi s_guc(s_latchUp, s_yukler, s_kritikBolge);
 
 KararKanali s_kanal;
 HataNoktasi s_noktalar[3]{HataNoktasi(s_log), HataNoktasi(s_log), HataNoktasi(s_log)};
@@ -110,6 +115,7 @@ class HakemTask final : public Task
         bekle(!s_isitici.oku(), "Isitici hep acik kaldi");
 
         ikiKopyayiBoz();
+        latchUpiDene();
         loguDenetle();
         rtos_test::programiBitir();
     }
@@ -157,6 +163,22 @@ class HakemTask final : public Task
         bekle(s_guc.mod() == GucModu::NORMAL, "Hata gecince mod kendiliginden NORMAL'e dondu");
     }
 
+    static void latchUpiDene()
+    {
+        const uint32_t uyusmazlik = s_oylayici.uyusmazlikSayisi();
+        bekle(s_latchUp.baslat(1U), "Isitici acikken latch-up basladi");
+        vTaskDelay(pdMS_TO_TICKS(IKI_TUR_MS));
+        bekle(s_isitici.oku() && !s_radyo.oku() && !s_faydaliYuk.oku(),
+              "Yalnizca asiri akim ceken yuk kesildi");
+        vTaskDelay(pdMS_TO_TICKS(AsiriAkimKorumasi::BEKLEME_MS + GucOylayiciTask::PERIYOT_MS));
+        bekle(!s_isitici.oku(), "Kesilen yuk bekledikten sonra yeniden acildi");
+        vTaskDelay(pdMS_TO_TICKS(IKI_TUR_MS));
+        bekle(!s_isitici.oku() && (s_guc.yukKorumasi()[1].olaySayisi == 1U),
+              "Gucu kesilen yukte latch-up gecti");
+        bekle((s_guc.mod() == GucModu::NORMAL) && (s_oylayici.uyusmazlikSayisi() == uyusmazlik),
+              "Latch-up oylamayi ve modu etkilemedi");
+    }
+
     static void loguDenetle()
     {
         const std::string log = s_uart.metin();
@@ -166,6 +188,10 @@ class HakemTask final : public Task
         bekle(gecisSayisi(log, "Guc3 gorevi yeniden baslatildi") == 1U,
               "Kilitlenen kopya bir kez baslatildi");
         bekle(gecisSayisi(log, "gorevi yeniden baslatildi") == 2U, "Sucsuz gorev yeniden baslatilmadi");
+        bekle((gecisSayisi(log, "[guc] isitici asiri akim 46000 uA, yuk kesildi, olay 1") == 1U) &&
+                  (gecisSayisi(log, "[guc] isitici yeniden acildi") == 1U) &&
+                  (gecisSayisi(log, "[guc]") == 2U),
+              "Yukun kesilmesi ve acilmasi birer kez yazildi");
         bekle(gecisSayisi(log, "cogunluk yok") == 0U, "Cogunluk hicbir turda kaybolmadi");
     }
 };

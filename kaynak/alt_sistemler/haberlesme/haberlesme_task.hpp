@@ -3,8 +3,9 @@
  * @brief   Yer istasyonuyla konuşan görev: komut alır, telemetri gönderir.
  *
  * @details Saniyede bir durum paketi, telemetri kuyruğunda biriken ölçümler ve bir görevin kalan yığını
- * gider. Çözülebilen her komuta sonucunu bildiren bir CEVAP paketi döner. Bozuk çerçeveye ve sahte, eski veya
- * tekrarlanmış komuta cevap verilmez, yalnızca sayılır: kimden geldikleri bilinemez.
+ * gider; aşırı akım yüzünden bir yük kesilir veya açılırsa o da bildirilir. Çözülebilen her komuta sonucunu
+ * bildiren bir CEVAP paketi döner. Bozuk çerçeveye ve sahte, eski veya tekrarlanmış komuta cevap verilmez,
+ * yalnızca sayılır: kimden geldikleri bilinemez.
  *
  *          Bütün paketler şifrelidir (K-037). Sayaç alınamıyorsa paket gönderilmez; şifresiz yayına dönülmez.
  *
@@ -80,11 +81,13 @@ class HaberlesmeTask final : public rtos::Task
     void durumGonder() noexcept;
     void olcumleriGonder() noexcept;
     void yiginGonder() noexcept;
+    void yukKorumasiGonder() noexcept;
     void gonder(telemetri::PaketTuru tur, const telemetri::Yuk& yuk) noexcept;
 
     const Baglantilar m_baglanti;
     const guvenlik::PaketMuhru m_muhur;
     guvenlik::KomutSuzgeci m_suzgec; // Görev yeniden başlasa da sürer; eski komutlar yeniden geçerli olmasın.
+    YukKorumaDurumlari m_gonderilenYukler{};
     std::atomic<uint32_t> m_bozukCerceve{0U};
     std::atomic<uint32_t> m_reddedilenPaket{0U};
 };

@@ -29,6 +29,9 @@ GOREV_HATALARI = (
     ("Led görevi: yığın taşması", "hata tasma", False),
     ("Led görevi: koda yazma", "hata yaz kod", False),
     ("Led görevi: kritik veriye yazma", "hata yaz kritik", False),
+    ("Radyo: aşırı akım", "hata akim 1", False),
+    ("Isıtıcı: aşırı akım", "hata akim 2", False),
+    ("Faydalı yük: aşırı akım", "hata akim 3", False),
     ("İşlemci: HardFault", "hata hardfault", False),
     ("Denetleyici durur", "hata denetleyici", False),
 )

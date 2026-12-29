@@ -13,6 +13,7 @@ ANAHTAR = bytes(range(16))
 TUR_MS = 500
 RESET_MS = 2000
 MODLAR = ("NORMAL", "DUSUK_GUC", "GUVENLI")
+YUKLER = ("radyo", "isitici", "faydali yuk")
 KAPASITE_UJ = 1_800_000
 PANEL_UW = 100_000
 GOREV_HATALARI = (b"hata dongu", b"hata bloke", b"hata tasma", b"hata yaz kod", b"hata yaz kritik")  # Led görevi kurtarılır.
@@ -63,6 +64,10 @@ class SahteUydu:
         self._akimlar = self._akim_ua
         self._bozuk: dict[int, tuple[str, int]] = {}  # kopya -> (hata, başlangıç)
         self._radyasyon: dict[tuple[str, str], list] = {}  # (tür, bölge) -> [oran, birikim, sıra]
+        self._latch_up: set[int] = set()
+        self._kesik: dict[int, int] = {}  # yük -> yeniden açılacağı an
+        self._yuk_olaylari = [[0, 0, 0] for _ in YUKLER]  # kesik, olay sayısı, son akım
+        self._yuk_degisti = False
         self.enjeksiyonlar: list[tuple[float, str]] = []
 
     def saat(self) -> float:
@@ -112,6 +117,8 @@ class SahteUydu:
                 self._reset_bitisi = self._ms + RESET_MS
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk in GOREV_HATALARI:
                 self._yaz(f"[denetim] Led gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman {self._ms} ms")
+            case PaketTuru.HATA_ENJEKTE_ET if komut.yuk.startswith(b"hata akim "):
+                self._latch_up.add(int(komut.yuk[-1:]) - 1)
             case PaketTuru.HATA_ENJEKTE_ET if komut.yuk[:3] in (b"seu", b"mbu"):
                 self._radyasyonu_ayarla(komut.yuk.decode())
             case PaketTuru.GUNESE_AL:
@@ -182,6 +189,7 @@ class SahteUydu:
                 self._durum_gonder()
                 self._olcum_gonder()
                 self._yigin_gonder()
+                self._yuk_korumasi_gonder()
             if self._derleme is not None and self._kart_ms() % 1000 == 500:
                 self._hakem_yaz()
 
@@ -193,6 +201,8 @@ class SahteUydu:
         self._son_komut = self._reddedilen = 0
         self._guneste = True
         self._radyasyon.clear()
+        self._kesik.clear()
+        self._yuk_olaylari = [[0, 0, 0] for _ in YUKLER]
         self._acilis_ms = self._ms
         self._sdc = self._duzeltilen = self._maske = 0
         self._yaz("merhaba, kup uydu yazilimi basliyor")
@@ -207,13 +217,31 @@ class SahteUydu:
                 ad = self._suclu or f"Guc{kopya + 1}"
                 self._yaz(f"[denetim] {ad} gorevi yeniden baslatildi, sessizlik 1600 ms, deneme 1, zaman {self._ms} ms")
 
+    def _yukleri_koru(self) -> None:
+        """Karttaki AsiriAkimKorumasi'nın kısası: aşırı akım çeken yük kesilir, iki saniye sonra açılır."""
+        for yuk in [yuk for yuk, bitis in self._kesik.items() if self._ms >= bitis]:
+            del self._kesik[yuk]
+            self._yuk_olaylari[yuk][0] = 0
+            self._yuk_degisti = True
+            self._yaz(f"[guc] {YUKLER[yuk]} yeniden acildi, zaman {self._ms} ms")
+        for yuk in [yuk for yuk in sorted(self._latch_up) if self._akimlar[yuk]]:
+            akim = self._akimlar[yuk] + 40_000
+            sira = self._yuk_olaylari[yuk][1] + 1
+            self._kesik[yuk] = self._ms + 2000
+            self._yuk_olaylari[yuk] = [1, sira, akim]
+            self._yuk_degisti = True
+            self._yaz(f"[guc] {YUKLER[yuk]} asiri akim {akim} uA, yuk kesildi, olay {sira}, zaman {self._ms} ms")
+        self._latch_up.clear()
+
     def _oyla(self) -> None:
         self._tur += 1
+        self._yukleri_koru()
         self._akimlar = (
             self._akim_ua[0],
             self._akim_ua[1] if self._mod == 0 else 0,
             self._akim_ua[2] if self._mod < 2 and self._yuk_acik else 0,
         )
+        self._akimlar = tuple(0 if yuk in self._kesik else akim for yuk, akim in enumerate(self._akimlar))
         net_uw = (PANEL_UW if self._guneste else 0) - sum(self._akimlar) * 3300 // 1000
         self._enerji = min(max(self._enerji + net_uw * TUR_MS // 1000, 0), KAPASITE_UJ)
         dogru = max(self._mod_sec(self._doluluk()), self._sinir)
@@ -263,6 +291,12 @@ class SahteUydu:
     def _yigin_gonder(self) -> None:
         ad = ("Led", "Haberlesme")[self._ms // 1000 % 2]
         self._paket(PaketTuru.YIGIN, struct.pack("<IHH", self._ms, 600, 1024) + ad.encode())
+
+    def _yuk_korumasi_gonder(self) -> None:
+        if self._yuk_degisti:
+            alanlar = [alan for yuk in self._yuk_olaylari for alan in yuk]
+            self._paket(PaketTuru.YUK_KORUMASI, struct.pack("<I" + 3 * "BIi", self._ms, *alanlar))
+            self._yuk_degisti = False
 
     def _paket(self, tur: int, yuk: bytes) -> None:
         self._sayac += 1

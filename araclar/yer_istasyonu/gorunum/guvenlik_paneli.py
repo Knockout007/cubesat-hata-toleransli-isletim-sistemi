@@ -19,6 +19,7 @@ PAKET_ADLARI = {
     p.FaydaliYukOlcumu: "ölçüm",
     p.Cevap: "komut cevabı",
     p.YiginDurumu: "kalan yığın",
+    p.YukKorumasi: "yük koruması",
     Anlasilmayan: "anlaşılmayan",
 }
 

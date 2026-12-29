@@ -56,11 +56,14 @@ class GucOylayiciTask final : public rtos::Task
     void suphelileriBul(const Oylayici& oylayici, const OyHarfleri& harfler) noexcept;
     void turuYaz(Sonuc sonuc, GucModu karar, const OyHarfleri& harfler) noexcept;
 
+    void yukOlaylariniYaz() noexcept;
+
     GucYonetimi& m_guc;
     KararKanali& m_kanal;
     rtos::LogTask& m_log;
     std::atomic<uint32_t> m_uyusmazlikSayisi{0U};
     std::array<uint32_t, KararKanali::KOPYA_SAYISI> m_yanlisOylar{};
+    YukKorumaDurumlari m_yazilanYukler{}; // Log'a yazılan son hal.
     uint32_t m_tur = 0U; // Görev yeniden başlasa da artmayı sürdürür; eski oylar yeni tura sayılmaz.
 };
 

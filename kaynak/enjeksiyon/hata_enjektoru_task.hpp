@@ -10,7 +10,7 @@
  *
  * @gereksinim G-07, G-09
  * @bagimlilik driver/i_bayt_alici.hpp,
- *          enjeksiyon/{hata_noktasi,enjeksiyon_komutu,bit_hatasi_ureteci,hata_hedefi}.hpp
+ *          enjeksiyon/{hata_noktasi,enjeksiyon_komutu,bit_hatasi_ureteci,hata_hedefi,latch_up_taklidi}.hpp
  */
 #pragma once
 
@@ -19,6 +19,7 @@
 #include "enjeksiyon/enjeksiyon_komutu.hpp"
 #include "enjeksiyon/hata_hedefi.hpp"
 #include "enjeksiyon/hata_noktasi.hpp"
+#include "enjeksiyon/latch_up_taklidi.hpp"
 #include "hata_tolerans/reset_kaydi.hpp"
 #include "rtos/log_task.hpp"
 #include "rtos/task.hpp"
@@ -45,7 +46,8 @@ class HataEnjektoruTask final : public rtos::Task
         hata_tolerans::ResetKaydi& resetKaydi;
         std::array<HataNoktasi*, GUC_KOPYA_SAYISI> gucKopyalari;
         std::array<IHataHedefi*, HATA_BOLGESI_SAYISI> bellekler; // HataBolgesi sırasıyla.
-        HardFaultUretici hardFaultUret;                          // İşlemciye özgü olduğu için platform verir.
+        LatchUpTaklidi& latchUp;
+        HardFaultUretici hardFaultUret; // İşlemciye özgü olduğu için platform verir.
     };
 
     template <std::size_t KELIME>

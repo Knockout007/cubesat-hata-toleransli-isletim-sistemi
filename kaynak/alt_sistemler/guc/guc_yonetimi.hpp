@@ -11,6 +11,7 @@
  */
 #pragma once
 
+#include "alt_sistemler/guc/asiri_akim_korumasi.hpp"
 #include "alt_sistemler/guc/batarya_modeli.hpp"
 #include "alt_sistemler/guc/guc_modu.hpp"
 #include "alt_sistemler/guc/yuk_anahtarlari.hpp"
@@ -56,15 +57,15 @@ class GucYonetimi
     GucYonetimi(const GucYonetimi&) = delete;
     GucYonetimi& operator=(const GucYonetimi&) = delete;
 
-    // Kanalları ölçer ve batarya hesabını gecenMs kadar ilerletir. Yalnızca tek bir görev çağırır.
-    // Ölçüm başarısızsa bütün yükler açıkmış gibi hesaplanır: batarya olduğundan dolu görünmesin.
-    // Dönüş: ölçümün sonucu.
+    // Kanalları ölçer, batarya hesabını ve aşırı akım korumasını gecenMs kadar ilerletir. Yalnızca tek bir
+    // görev çağırır. Ölçüm başarısızsa bütün yükler açıkmış gibi hesaplanır: batarya olduğundan dolu
+    // görünmesin. Dönüş: ölçümün sonucu.
     [[nodiscard]] Sonuc olc(uint32_t gecenMs) noexcept;
 
     // Kararın bağlı olduğu değerlerin şimdiki hali; kararVer() fonksiyonuna verilir.
     [[nodiscard]] KararGirdisi girdi() noexcept;
 
-    // Modu kaydeder ve yükleri ona göre açıp kapatır. Yalnızca tek bir görev çağırır.
+    // Modu kaydeder, yükleri ona ve aşırı akım korumasına göre açıp kapatır. Yalnızca tek bir görev çağırır.
     void uygula(GucModu mod) noexcept;
 
     // Şimdiki mod. Kayıt kurtarılamaz biçimde bozulduysa GUVENLI döner.
@@ -78,7 +79,8 @@ class GucYonetimi
     // LED bir sonraki uygula() çağrısında değişir.
     void faydaliYukuAc(bool ac) noexcept;
 
-    // Faydalı yük şu an çalışmalı mı? İstek kaydı kurtarılamaz biçimde bozulduysa false döner.
+    // Faydalı yük şu an çalışmalı mı? Aşırı akım yüzünden kesikse veya istek kaydı
+    // kurtarılamaz biçimde bozulduysa false döner.
     [[nodiscard]] bool faydaliYukAcikMi() noexcept;
 
     // Senaryo oynatıcı güneş/gölge geçişini buradan bildirir. Açılışta güneşte sayılır.
@@ -86,10 +88,13 @@ class GucYonetimi
 
     [[nodiscard]] GucDurumu durum() noexcept;
 
+    [[nodiscard]] YukKorumaDurumlari yukKorumasi() noexcept;
+
   private:
     friend class enjeksiyon::KritikDegiskenler;
 
     [[nodiscard]] bool faydaliYukIstendiMi() noexcept;
+    [[nodiscard]] AsiriAkimKorumasi asiriAkimOku() noexcept;
     [[nodiscard]] static GucModu guvenliOku(hata_tolerans::PaylasilanTmr<GucModu>& degisken) noexcept;
 
     driver::IGucOlcer& m_olcer;
@@ -100,6 +105,7 @@ class GucYonetimi
     hata_tolerans::PaylasilanTmr<GucModu> m_sinir;
     hata_tolerans::PaylasilanTmr<YukIstegi> m_faydaliYukIstegi;
     std::atomic<bool> m_guneste{true};
+    AsiriAkimKorumasi m_asiriAkim;
     Sonuc m_olcumSonucu = Sonuc::DONANIM_HATASI;
     std::array<driver::GucOlcumu, driver::IGucOlcer::KANAL_SAYISI> m_kanallar{};
 };

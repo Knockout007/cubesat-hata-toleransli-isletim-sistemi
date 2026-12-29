@@ -250,7 +250,9 @@ Branch: `faz-8-ek-koruma` · Süre: 1 gün · Ne zaman: Faz 5'ten sonra · Ek ma
   Durum: yazıldı, yasak yazmanın durdurulduğu ve görevin kurtarıldığı PC'de Windows'un sayfa korumasıyla test edildi, kart için derleniyor.
   Kartı bekliyor: `hata yaz kod` ve `hata yaz kritik` komutlarıyla gerçek MPU ve MemManage hatası.
 - [ ] **8.3 Latch-up taklidi.** INA3221'in ilgili kanalındaki akım eşiği aşınca güç birimi ilgili yükü (LED) kapatır, bekler, tekrar açar.
-  Çıktı: "aşırı akım" komutuyla tetiklenen olayda yük kapanıp açılıyor, olay telemetride görünüyor.
+  Çıktı: "aşırı akım" komutuyla tetiklenen olayda yük kapanıp açılıyor, olay telemetride görünüyor. (bkz. KARARLAR K-053)
+  Durum: yazıldı, yükün kesilip yeniden açıldığı ve olayın telemetriyle geldiği PC'de test edildi, kart için derleniyor. Kartı bekliyor:
+  `hata akim 2` komutuyla LED'in sönüp yanması ve yüklerin INA3221 ile ölçülen gerçek akımı.
 - [ ] **8.4 Faz testi.** Üç mekanizma için 10'ar deneme, sonuçlar `olcumler/ham/` altına; DEGERLENDIRME §3 tablosunda
   SEL satırı "Kısmen" yerine "Evet" olur. Merge + `faz-8-tamam`.
 

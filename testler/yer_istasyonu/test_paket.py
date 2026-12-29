@@ -73,8 +73,14 @@ class TelemetriTesti(unittest.TestCase):
         yigin = p.telemetriyi_coz(p.Paket(p.PaketTuru.YIGIN, 0, bytes.fromhex("e8030000" "6402" "0004") + b"Led"))
         self.assertEqual(yigin, p.YiginDurumu(1000, "Led", 612, 1024))
 
+    def test_yuk_korumasi(self):
+        yuk = bytes.fromhex("e8030000" "000000000000000000" "0102010000b0b30000" "0001000000feffffff")
+        koruma = p.telemetriyi_coz(p.Paket(p.PaketTuru.YUK_KORUMASI, 0, yuk))
+        yukler = (p.YukDurumu(False, 0, 0), p.YukDurumu(True, 258, 46_000), p.YukDurumu(False, 1, -2))
+        self.assertEqual(koruma, p.YukKorumasi(1000, yukler))
+
     def test_anlasilmayan_icerik(self):
-        for tur, yuk in ((0x01, b"kisa"), (0x03, bytes(8) + b"\x81\xff"), (0x04, bytes(7)), (0x04, bytes(8) + b"\xff"), (0x7F, b"")):
+        for tur, yuk in ((0x01, b"kisa"), (0x03, bytes(8) + b"\x81\xff"), (0x04, bytes(7)), (0x04, bytes(8) + b"\xff"), (0x05, bytes(30)), (0x7F, b"")):
             with self.assertRaises(p.PaketHatasi):
                 p.telemetriyi_coz(p.Paket(tur, 0, yuk))
 

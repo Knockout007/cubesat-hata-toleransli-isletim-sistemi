@@ -1,6 +1,6 @@
 /**
  * @file    telemetri_paketleri.hpp
- * @brief   Uydunun gönderdiği dört paketin yüklerini hazırlar.
+ * @brief   Uydunun gönderdiği beş paketin yüklerini hazırlar.
  *
  * @gereksinim G-05
  * @bagimlilik rtos/yigin_durumu.hpp, telemetri/paket.hpp, telemetri/telemetri_kaydi.hpp,
@@ -42,5 +42,9 @@ struct DurumBilgisi
 // | zaman 4 | kalan bayt 2 | toplam bayt 2 | görev adı 1-15, sonlandırıcısız |
 // Ad gönderildiği için yer istasyonunun görev listesini bilmesi gerekmez.
 [[nodiscard]] telemetri::Yuk yiginYuku(uint32_t zamanMs, const rtos::YiginDurumu& yigin) noexcept;
+
+// | zaman 4 | 3 yük x (kesik 1 | olay sayısı 4 | son olayın akımı uA 4) |
+// Olay değil durum gönderilir: kaybolan paketin bilgisini sonraki paket de taşır.
+[[nodiscard]] telemetri::Yuk yukKorumasiYuku(uint32_t zamanMs, const YukKorumaDurumlari& yukler) noexcept;
 
 } // namespace kupuydu::alt_sistemler

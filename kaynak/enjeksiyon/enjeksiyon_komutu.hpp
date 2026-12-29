@@ -33,6 +33,7 @@ enum class Komut : uint8_t
     GUC_GIRDI,     // "hata girdi N": N. güç kopyasının bir turluk girdisi bozulur.
     GUC_DURUM,     // "hata durum N": kopyanın durumu bozulur, yeniden başlayana kadar yanlış oy verir.
     GUC_DONGU,     // "hata kopya N": kopya sonsuz döngüye girer.
+    ASIRI_AKIM,    // "hata akim N": 1 radyo, 2 ısıtıcı, 3 faydalı yük latch-up'a girer.
     BIT_HATASI,    // "seu|mbu ecc|tmr ORAN [SEED]": belleğe rastgele bit hataları düşer.
 };
 
@@ -62,7 +63,7 @@ struct BitHatasiIstegi
 struct KomutIstegi
 {
     Komut komut = Komut::YOK;
-    uint32_t kopya = 0U; // Yalnızca GUC_ komutlarında anlamlıdır: 0, 1 veya 2 (komutta 1, 2, 3 yazılır).
+    uint32_t kopya = 0U; // GUC_ komutlarında kopya, ASIRI_AKIM'da yük: 0, 1 veya 2 (komutta 1, 2, 3 yazılır).
     BitHatasiIstegi bitHatasi; // Yalnızca BIT_HATASI komutunda anlamlıdır.
 };
 

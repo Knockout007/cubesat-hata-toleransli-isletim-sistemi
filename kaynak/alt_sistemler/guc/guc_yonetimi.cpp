@@ -46,6 +46,7 @@ Sonuc GucYonetimi::olc(uint32_t gecenMs) noexcept
     m_batarya.ilerlet(gecenMs, tuketimUw, m_guneste);
 
     const KilitKoruyucu koruyucu(m_kilit);
+    m_asiriAkim.ilerlet(gecenMs, (sonuc == Sonuc::BASARILI) ? &kanallar : nullptr);
     m_olcumSonucu = sonuc;
     if (sonuc == Sonuc::BASARILI)
     {
@@ -63,7 +64,7 @@ void GucYonetimi::uygula(GucModu mod) noexcept
 {
     const GucModu gecerli = enKisitli(mod, GucModu::NORMAL); // Geçersiz değer GUVENLI olur.
     m_mod.yaz(gecerli);
-    m_yukler.uygula(gecerli, faydaliYukIstendiMi());
+    m_yukler.uygula(gecerli, faydaliYukIstendiMi(), asiriAkimOku());
 }
 
 GucModu GucYonetimi::mod() noexcept
@@ -83,7 +84,8 @@ void GucYonetimi::faydaliYukuAc(bool ac) noexcept
 
 bool GucYonetimi::faydaliYukAcikMi() noexcept
 {
-    return faydaliYukIstendiMi() && YukAnahtarlari::faydaliYukeIzinVarMi(mod());
+    return faydaliYukIstendiMi() && YukAnahtarlari::faydaliYukeIzinVarMi(mod()) &&
+           !asiriAkimOku().kesikMi(YukKanali::FAYDALI_YUK);
 }
 
 bool GucYonetimi::faydaliYukIstendiMi() noexcept
@@ -109,6 +111,17 @@ GucDurumu GucYonetimi::durum() noexcept
     durum.olcumSonucu = m_olcumSonucu;
     durum.kanallar = m_kanallar;
     return durum;
+}
+
+YukKorumaDurumlari GucYonetimi::yukKorumasi() noexcept
+{
+    return asiriAkimOku().durumlar();
+}
+
+AsiriAkimKorumasi GucYonetimi::asiriAkimOku() noexcept
+{
+    const KilitKoruyucu koruyucu(m_kilit);
+    return m_asiriAkim;
 }
 
 GucModu GucYonetimi::guvenliOku(hata_tolerans::PaylasilanTmr<GucModu>& degisken) noexcept

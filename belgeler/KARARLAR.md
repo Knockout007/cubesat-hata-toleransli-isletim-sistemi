@@ -629,7 +629,7 @@
 - **TMR varken neden?** TMR rastgele bit hatasını onarır. Bozuk bir pointer ise üç kopyayı birden ezebilir veya sınıfın kopyasız duran
   adreslerini değiştirebilir. MPU bu yazmayı baştan durdurur.
 - **Korunan yerler:** 1) Flash'taki program. 2) Flash'ın 0 adresinden görünen kopyası; `nullptr`'a yazma böylece yakalanır. 3) `GucYonetimi`
-  nesnesi (128 bayt): mod, sınır, yük isteği, batarya ve ölçümler. Bu bölgeden komut da çalıştırılamaz.
+  nesnesi (K-053 ile 256 baytlık bölge): mod, sınır, yük isteği, batarya ve ölçümler. Bu bölgeden komut da çalıştırılamaz.
 - **Yazma kapısı kilittir:** Güç birimi verisini zaten kilit altında yazıyordu. Ona, alınınca bölgeyi açan ve bırakılınca kapatan bir kilit
   (`KorunanBellekKilidi`) verildi. Bölge yalnızca kesmeler kapalıyken açıktır.
 - **Kurtarma mı, reset mi?** MemManage'ın önceliği bilerek en düşüktür. Kritik bölgede, bir kesmede veya görevler başlamadan oluşan ihlal bu
@@ -647,3 +647,23 @@
 - **Sınırları:** Okuma engellenmez. Koruma, ihlalden önce korunmayan belleğe yapılmış yazmaları göremez. Kilitliyken yapılan yanlış yazma da geçer.
 - **Bedeli:** Her kilitlemede bölge açılıp kapanır; süresi ölçülmedi. D6 karşılaştırmasında MPU iki programda da açıktır, ek yükü o farkta görünmez.
 - **Kartta doğrulanacak:** MPU ayarlarının kendisi, MemManage işleyicisi, iki komutla kurtarma süresi. Bunlar PC'de çalıştırılamaz.
+
+### K-053 · Aşırı akım (latch-up) koruması
+- **Karar:** Akımı 15 mA'yı aşan yükün gücü kesilir, 2 saniye beklenir, güç yeniden verilir. Her yük ayrı izlenir, diğerleri çalışmayı sürdürür.
+- **Neden bekleyip açmak?** Latch-up kısa devre gibi davranır ve ancak güç kesilince geçer. Görevi yeniden başlatmak veya TMR bunu çözmez.
+- **Eşik:** Bir LED kolu yaklaşık 6 mA çeker, INA3221 0,4 mA adımla ölçer. 15 mA normal akımın iki katından fazladır, gürültü bu eşiği aşmaz.
+- **Hata geçmezse:** 10 saniyelik sorunsuz çalışma araya girmeden gelen üçüncü olaydan sonra bekleme 60 saniyeye çıkar. Yük tümden bırakılmaz;
+  kısa devre de sürekli beslenmez.
+- **Radyo da kesilir:** Güç modu radyoyu hiç kapatmaz (K-028), koruma ise kısa süre kapatır. Kilitlenmiş radyo zaten çalışmaz; yeniden açmak
+  haberleşmeyi geri getirmenin tek yoludur.
+- **Oylamanın dışında:** Üç güç kopyası yalnızca modu seçer. Akım tek sensörden gelir, üç kez karşılaştırmak yeni bilgi vermezdi. Korumanın
+  sayaçları üç kopyalı değildir ama MPU bölgesindedir (K-052). Bozulan sayaç yükü en çok bir bekleme süresi yanlış durumda tutar.
+- **Ölçüm yoksa yük kesilmez:** Sensör arızası bütün yükleri kapatmamalıdır. Kesik yükün bekleme süresi ölçümsüz de işler.
+- **Telemetri:** Yeni paket YUK_KORUMASI: üç yükün kesik olup olmadığı, olay sayısı ve son olayın akımı. Yalnızca değişince gönderilir. Durum
+  paketi K-051'deki nedenle büyütülmedi.
+- **Deney komutu:** `hata akim N` (1 radyo, 2 ısıtıcı, 3 faydalı yük). Sensörün okuduğu akıma 40 mA eklenir ve yükün gücü kesilene kadar sürer.
+  Gerçek kısa devre yapılmaz; yükü açıp kapatan pinler ve LED ise gerçektir.
+- **Vazgeçilen:** INA3221'in donanım uyarı ucu (CRITICAL). Daha hızlı haber verirdi ama ek kablo ister ve yazılımla taklit edilemezdi.
+- **Sınırları:** Akım 500 ms'de bir okunur; gerçek uyduda mikrosaniyelerle kesen akım sınırlayıcılı güç anahtarı gerekir. İşlemcinin kendi
+  latch-up'ı kapsam dışıdır: kartın beslemesini kendi yazılımı kesemez.
+- **Kartta doğrulanacak:** Yüklerin gerçek akımı, eşik payı, LED'in sönüp yanması, algılama süresi.

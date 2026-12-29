@@ -111,7 +111,11 @@ class YavasUart final : public kupuydu::driver::IUart
 class SahteOlcer final : public kupuydu::driver::IGucOlcer
 {
   public:
-    Sonuc oku(uint32_t, kupuydu::driver::GucOlcumu&) noexcept override { return Sonuc::DONANIM_HATASI; }
+    Sonuc oku(uint32_t, kupuydu::driver::GucOlcumu& cikti) noexcept override
+    {
+        cikti = {3300, 46'000};
+        return Sonuc::BASARILI;
+    }
 };
 
 constexpr Anahtar ANAHTAR{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
@@ -176,12 +180,14 @@ class HakemTask final : public Task
         uint32_t durum = 0U;
         uint32_t olcum = 0U;
         uint32_t yigin = 0U;
+        uint32_t yukKorumasi = 0U;
         uint32_t cevap = 0U;
         uint32_t bozuk = 0U;
         uint32_t acilmayan = 0U;
         uint32_t sayacAtlamasi = 0U;
         Paket sonCevap;
         Paket sonYigin;
+        Paket sonYukKorumasi;
         std::string metin;
     };
 
@@ -192,6 +198,7 @@ class HakemTask final : public Task
         saldirilariDene();
         enjektoruDene();
         olcumleriDene();
+        yukKorumasiniDene();
         const Ozet ozet = oku();
         bekle(ozet.durum >= 2U, "Durum paketi saniyede bir geliyor");
         const kupuydu::telemetri::Yuk& yigin = ozet.sonYigin.yuk;
@@ -255,6 +262,10 @@ class HakemTask final : public Task
         case PaketTuru::YIGIN:
             ++ozet.yigin;
             ozet.sonYigin = paket;
+            break;
+        case PaketTuru::YUK_KORUMASI:
+            ++ozet.yukKorumasi;
+            ozet.sonYukKorumasi = paket;
             break;
         case PaketTuru::CEVAP:
             ++ozet.cevap;
@@ -430,6 +441,23 @@ class HakemTask final : public Task
         }
         vTaskDelay(pdMS_TO_TICKS(HaberlesmeTask::PERIYOT_MS + CEVAP_MS));
         bekle(oku().olcum == 5U, "Kuyruktaki olcumlerin hepsi gonderildi");
+    }
+
+    // Burada güç görevi yok, ölçüm turunu hakem atar.
+    static void yukKorumasiniDene()
+    {
+        bekle(oku().yukKorumasi == 0U, "Olay yokken yuk korumasi paketi gitmiyor");
+        static_cast<void>(s_guc.olc(1U));
+        vTaskDelay(pdMS_TO_TICKS((2U * HaberlesmeTask::PERIYOT_MS) + CEVAP_MS));
+        const Ozet ozet = oku();
+        const kupuydu::telemetri::Yuk& yuk = ozet.sonYukKorumasi.yuk;
+        bekle((ozet.yukKorumasi == 1U) && (yuk.boyut() == 31U) && (yuk.veri()[4] == 1U),
+              "Kesilen yuk bir kez bildirildi");
+        static_cast<void>(s_guc.olc(kupuydu::alt_sistemler::AsiriAkimKorumasi::BEKLEME_MS));
+        vTaskDelay(pdMS_TO_TICKS(HaberlesmeTask::PERIYOT_MS + CEVAP_MS));
+        const Ozet sonra = oku();
+        bekle((sonra.yukKorumasi == 2U) && (sonra.sonYukKorumasi.yuk.veri()[4] == 0U),
+              "Yeniden acilan yuk de bildirildi");
     }
 
     static void okurkenBaslatmayiDene()

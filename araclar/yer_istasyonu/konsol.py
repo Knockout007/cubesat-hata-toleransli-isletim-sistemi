@@ -20,6 +20,7 @@ from araclar.yer_istasyonu.cekirdek.yer_istasyonu import (
     YerIstasyonu,
 )
 
+YUK_ADLARI = ("radyo", "ısıtıcı", "faydalı yük")
 YIGIN_UYARI_ORANI = 0.1  # Yığınının bu kadarı bile boş kalmayan görev taşmaya yakındır.
 
 YARDIM = """Komutlar:
@@ -70,6 +71,8 @@ def olayi_yaz(olay: Olay, hepsi: bool = False) -> str | None:
             if not hepsi and yigin.kalan_bayt >= yigin.toplam_bayt * YIGIN_UYARI_ORANI:
                 return None
             return f"{_saniye(yigin.zaman_ms)} YIĞIN   {yigin.gorev}: {yigin.kalan_bayt} / {yigin.toplam_bayt} bayt boş"
+        case p.YukKorumasi() as koruma:
+            return f"{_saniye(koruma.zaman_ms)} AKIM    {_yukleri_yaz(koruma)}"
         case Anlasilmayan(neden):
             return f"{'':>10} PAKET   anlaşılamadı: {neden}"
         case Reddedilen(neden):
@@ -94,6 +97,15 @@ def _durumu_yaz(durum: p.Durum) -> str:
             f" kartın reddettiği {durum.reddedilen_paket})"
         )
     return satir
+
+
+def _yukleri_yaz(koruma: p.YukKorumasi) -> str:
+    """Yalnızca olay yaşamış yükler."""
+    return ", ".join(
+        f"{ad} {'kesildi' if yuk.kesik else 'yeniden açıldı'} (olay {yuk.olay_sayisi}, {_ondalik(yuk.son_akim_ua / 1000)} mA)"
+        for ad, yuk in zip(YUK_ADLARI, koruma.yukler)
+        if yuk.olay_sayisi
+    )
 
 
 def _onemli_mi(log: str) -> bool:

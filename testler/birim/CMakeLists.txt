@@ -14,6 +14,7 @@ FetchContent_MakeAvailable(googletest)
 
 # Yeni test dosyası ekleyince bu listeye yaz.
 add_executable(birim_testler
+    test_asiri_akim_korumasi.cpp
     test_bellek_tarayici.cpp
     test_bit_hatasi_ureteci.cpp
     test_bit_islemleri.cpp
@@ -36,6 +37,7 @@ add_executable(birim_testler
     test_komut_suzgeci.cpp
     test_koruma.cpp
     test_korunan_bellek_kilidi.cpp
+    test_latch_up_taklidi.cpp
     test_mbedtls.cpp
     test_mpu_bolgesi.cpp
     test_nonce_sayaci.cpp

@@ -32,11 +32,12 @@ constexpr KomutAdi KOMUTLAR[] = {
     {"sayac sifirla", Komut::SAYAC_SIFIRLA},
 };
 
-// Sonuna kopya numarası (1, 2 veya 3) yazılan komutlar.
+// Sonuna kopya veya yük numarası (1, 2 veya 3) yazılan komutlar.
 constexpr KomutAdi KOPYA_KOMUTLARI[] = {
     {"hata girdi ", Komut::GUC_GIRDI},
     {"hata durum ", Komut::GUC_DURUM},
     {"hata kopya ", Komut::GUC_DONGU},
+    {"hata akim ", Komut::ASIRI_AKIM},
 };
 
 // Satırın ilk kelimesini döndürür ve satırdan çıkarır.

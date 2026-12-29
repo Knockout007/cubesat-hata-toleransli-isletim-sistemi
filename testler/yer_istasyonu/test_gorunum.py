@@ -276,7 +276,8 @@ class KomutPaneliTesti(unittest.TestCase):
             self.bas("Enjekte et")
         kopyali = ["hata girdi 2", "hata durum 2", "hata kopya 2"]
         led = ["hata dongu", "hata bloke", "hata tasma", "hata yaz kod", "hata yaz kritik"]
-        self.assertEqual(self.gonderilen(), [*kopyali, *led, "hata hardfault", "hata denetleyici"])
+        akim = ["hata akim 1", "hata akim 2", "hata akim 3"]
+        self.assertEqual(self.gonderilen(), [*kopyali, *led, *akim, "hata hardfault", "hata denetleyici"])
         self.assertFalse(self.panel.kopya.isEnabled())
 
     def test_listede_yalnizca_secili_satir_kalin_yazilir(self):

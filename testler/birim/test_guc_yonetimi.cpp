@@ -13,6 +13,7 @@
 
 using kupuydu::KilitYok;
 using kupuydu::Sonuc;
+using kupuydu::alt_sistemler::AsiriAkimKorumasi;
 using kupuydu::alt_sistemler::BataryaModeli;
 using kupuydu::alt_sistemler::GucModu;
 using kupuydu::alt_sistemler::GucYonetimi;
@@ -34,7 +35,7 @@ class SahteYukler final : public IGucOlcer
     {
         if (sonuc == Sonuc::BASARILI)
         {
-            cikti = {3300, acikMi(kanal) ? 6000 : 0};
+            cikti = {3300, acikMi(kanal) ? akimUa[kanal] : 0};
         }
         return sonuc;
     }
@@ -42,6 +43,7 @@ class SahteYukler final : public IGucOlcer
     bool acikMi(uint32_t kanal) const { return !pinler[kanal].oku(); }
 
     std::array<SahteGpio, KANAL_SAYISI> pinler; // radyo, ısıtıcı, faydalı yük
+    std::array<int32_t, KANAL_SAYISI> akimUa{6000, 6000, 6000};
     Sonuc sonuc = Sonuc::BASARILI;
 };
 
@@ -173,6 +175,38 @@ TEST_F(GucYonetimiTesti, SinirBosBataryadaYukAcamaz)
     static_cast<void>(turAt(1'000'000U));
     m_guc.sinirla(GucModu::NORMAL);
     EXPECT_EQ(turAt(), GucModu::GUVENLI);
+}
+
+TEST_F(GucYonetimiTesti, AsiriAkimCekenHerYukKesilirVeYenidenAcilir)
+{
+    for (uint32_t kanal = 0U; kanal < IGucOlcer::KANAL_SAYISI; ++kanal)
+    {
+        m_yukler.akimUa[kanal] = 46'000;
+        EXPECT_EQ(turAt(), GucModu::NORMAL);
+        yukleriDogrula(kanal != 0U, kanal != 1U, kanal != 2U);
+        EXPECT_EQ(m_guc.faydaliYukAcikMi(), kanal != 2U);
+        EXPECT_TRUE(m_guc.yukKorumasi()[kanal].kesik);
+
+        m_yukler.akimUa[kanal] = 6000; // Gücü kesilen yükün latch-up'ı geçti.
+        for (uint32_t ms = TUR_MS; ms < AsiriAkimKorumasi::BEKLEME_MS; ms += TUR_MS)
+        {
+            static_cast<void>(turAt());
+            EXPECT_FALSE(m_yukler.acikMi(kanal)) << "kanal " << kanal << ", " << ms << " ms";
+        }
+        static_cast<void>(turAt());
+        yukleriDogrula(true, true, true);
+        EXPECT_EQ(m_guc.yukKorumasi()[kanal].olaySayisi, 1U);
+    }
+}
+
+TEST_F(GucYonetimiTesti, KorumaSuresiDolanYukuModKapaliTutar)
+{
+    m_yukler.akimUa[1] = 46'000;
+    static_cast<void>(turAt());
+    m_guc.sinirla(GucModu::DUSUK_GUC);
+    static_cast<void>(turAt(AsiriAkimKorumasi::BEKLEME_MS));
+    EXPECT_FALSE(m_guc.yukKorumasi()[1].kesik);
+    yukleriDogrula(true, false, true);
 }
 
 // D8'in PC karşılığı: 60 saniye güneş, 30 saniye gölge, üç tur.

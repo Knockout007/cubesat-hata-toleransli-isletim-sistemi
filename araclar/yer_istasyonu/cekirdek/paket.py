@@ -24,6 +24,7 @@ _DURUM = struct.Struct("<IBBHBIII6i")
 _FAYDALI_YUK = struct.Struct("<IBii")
 _CEVAP = struct.Struct("<QBB")
 _YIGIN = struct.Struct("<IHH")  # Ardından görevin adı gelir.
+_YUK_KORUMASI = struct.Struct("<I" + 3 * "BIi")
 
 DURUM_BOYU = _DURUM.size
 EN_UZUN_KODLU = _BASLIK.size + EN_UZUN_YUK + ETIKET_BOYU + _CRC.size + 1
@@ -37,6 +38,7 @@ class PaketTuru(IntEnum):
     FAYDALI_YUK = 0x02
     CEVAP = 0x03
     YIGIN = 0x04
+    YUK_KORUMASI = 0x05
     DURUM_ISTE = 0x81
     MOD_SINIRLA = 0x82
     FAYDALI_YUKU_AC = 0x83
@@ -127,7 +129,22 @@ class YiginDurumu:
     toplam_bayt: int
 
 
-Telemetri = Durum | FaydaliYukOlcumu | Cevap | YiginDurumu
+@dataclass(frozen=True)
+class YukDurumu:
+    kesik: bool  # Yükün gücü aşırı akım yüzünden kapalı.
+    olay_sayisi: int  # Kart açıldığından beri.
+    son_akim_ua: int
+
+
+@dataclass(frozen=True)
+class YukKorumasi:
+    """Yalnızca bir yük kesilince veya yeniden açılınca gelir."""
+
+    zaman_ms: int
+    yukler: tuple[YukDurumu, YukDurumu, YukDurumu]  # radyo, ısıtıcı, faydalı yük
+
+
+Telemetri = Durum | FaydaliYukOlcumu | Cevap | YiginDurumu | YukKorumasi
 
 
 @dataclass(frozen=True)
@@ -204,6 +221,10 @@ def telemetriyi_coz(paket: Paket) -> Telemetri:
             case PaketTuru.YIGIN:
                 zaman, kalan, toplam = _YIGIN.unpack_from(paket.yuk)
                 return YiginDurumu(zaman, paket.yuk[_YIGIN.size :].decode("ascii"), kalan, toplam)
+            case PaketTuru.YUK_KORUMASI:
+                zaman, *alanlar = _YUK_KORUMASI.unpack(paket.yuk)
+                ucluler = (alanlar[i : i + 3] for i in range(0, len(alanlar), 3))
+                return YukKorumasi(zaman, tuple(YukDurumu(bool(kesik), olay, akim) for kesik, olay, akim in ucluler))
     except (struct.error, ValueError) as neden:
         raise PaketHatasi(f"tür {paket.tur:#04x}, {len(paket.yuk)} bayt: {neden}") from neden
     raise PaketHatasi(f"bilinmeyen tür {paket.tur:#04x}")
